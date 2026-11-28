@@ -614,7 +614,7 @@ function cardBody(s){
   const dom=DOMAINS.map(d=>{const x=s.dom[d.id];const sc=x.score;
     const inds=d.cols.map((c,j)=>{const val=x.vals[j];const lab=IND[c]?IND[c][0]:"";const txt=val&&IND[c]?(IND[c][1][val]||["","תקין","בינוני","דורש התערבות"][val]):"לא מולא";
       return `<div class="ind"><span>${lab}</span><span class="p c${val||0}">${txt}</span></div>`}).join("");
-    return `<div><div class="dhead"><span>${d.name}</span><span class="p c${sc}" style="border-radius:20px;padding:0 10px;font-size:12.5px">${["לא מולא","תקין","לשים לב","דורש התערבות"][sc]}</span></div>${x.txt?`<div class="note ${sc<3?'y':''}">✎ ${esc(x.txt)}</div>`:""}${inds}</div>`}).join("");
+    return `<div><div class="dhead"><span>${d.name}</span><span class="p c${sc}" style="border-radius:20px;padding:0 10px;font-size:12.5px">${["לא מולא","תקין","לשים לב","דורש התערבות"][sc]}</span></div>${x.txt?`<div class="note ${sc<3?'y':''}">✎ ${esc(x.txt)}</div>`:""}${inds}${d.id==="ach2"?mathCard(s):""}</div>`}).join("");
   const subjNotes=SUBJ.map(x=>{const t=(s.r[x.c+(x.c==60?4:3)]||"").trim();return t?`<div class="note y"><b>${x.n}:</b> ${esc(t)}</div>`:""}).join("");
   return `   <div class="mb">
     ${STATE.view!=="full"?"":`<div class="good">${esc(s.good)||'<span class="empty">טרם נכתב</span>'}</div>`}
@@ -637,7 +637,7 @@ function openS(i){CUR=i;const s=STATE.rows[i];const L=list();const pos=L.findInd
    <div class="nav2"><button onclick="step(-1)" ${pos<=0?'disabled':''}>→ הקודם</button><button onclick="step(1)" ${pos>=L.length-1?'disabled':''}>הבא ←</button><button onclick="wordCards(${i})" title="הכרטיס כקובץ וורד לעריכה">📄 וורד</button><button onclick="closeS()">✕</button></div></div>
    <div class="mynote"><label for="myNote"><b>✎ ההערות שלי</b> <span class="hint" style="margin:0">· רק את/ה רואה אותן, נשמר אוטומטית</span></label>
      <textarea id="myNote" maxlength="4000" placeholder="מחשבות, דברים לבדוק, מה עלה בישיבה…" oninput="noteSave(this.value)">${esc(NOTES[s.name]||"")}</textarea><span id="noteSt" class="hint" role="status" style="margin:0"></span></div>
-   ${cardBody(s)}${mathCard(s)}`;
+   ${cardBody(s)}`;
   document.getElementById("ov").classList.add("on");
 }
 /* כרטיס מודפס (A5): קודם השורה התחתונה לכל תחום, ורק מה שדורש תשומת לב מפורט. סימן + מילה, כדי שיעבוד בשחור־לבן. */
@@ -1603,7 +1603,7 @@ function mathTopics(md,stus){const T={};md.items.forEach((it,k)=>{if(!it.m)retur
   return Object.values(T).filter(o=>o.max).map(o=>({t:o.t,pct:Math.round(o.got/o.max*100),subs:Object.keys(o.subs)}))}
 function mathFor(name){const md=window._math;if(!md)return null;const st=readingFor(name,md.students);return st?{md,st}:null}
 function mathCard(s){const md=window._math;if(!md)return "";const f=mathFor(s.name);
-  const head=`<div class="sec"><h4>🔢 מיפוי מתמטיקה</h4>`;
+  const head=`<div class="mathmap" style="margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f7fafc"><h4 style="margin:0 0 4px">🔢 מתמטיקה — מיפוי ${esc((md.file||"").replace(/\.xlsx?$/,""))}</h4>`;
   if(!f)return head+`<p class="hint" style="margin:0">לא נמצא בקובץ המיפוי.</p></div>`;
   if(f.st.sc===null)return head+`<p class="hint" style="margin:0">לא נבחן במיפוי.</p></div>`;
   const T=mathTopics(md,[f.st]),str=T.filter(x=>x.pct>=85).sort((a,b)=>b.pct-a.pct).slice(0,3),imp=T.filter(x=>x.pct<55).sort((a,b)=>a.pct-b.pct).slice(0,3);
