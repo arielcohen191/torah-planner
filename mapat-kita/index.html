@@ -289,6 +289,7 @@ body.loading-class .view{opacity:.35;pointer-events:none;transition:opacity .15s
     <h2 class="keep">קול הצוות</h2>
     <p class="hint keep">מתוך השאלונים של אנשי הצוות שעובדים עם הכיתה (חלק א').</p>
     <div id="qview"></div>
+    <div id="mathSec" hidden><h2>מיפוי מתמטיקה</h2><p class="hint" id="mathHint"></p><div id="mathC"></div></div>
     <h2>מוקדים לישיבה</h2>
     <p class="hint">נגזר אוטומטית מהנתונים — נקודות פתיחה לשיחה, לא מסקנות.</p>
     <div class="ins" id="ins"></div>
@@ -516,7 +517,7 @@ function go(view,filter){
 // ---------- renderers ----------
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const chip=s=>`<button class="chip" onclick="openS(${s.i})">${esc(s.name)}</button>`;
-function renderAll(){renderQForm();renderQView();renderTiles();renderDomains();renderInsights();renderStrengths();renderQuality();renderFilterSel();renderMap()}
+function renderAll(){renderMath();renderQForm();renderQView();renderTiles();renderDomains();renderInsights();renderStrengths();renderQuality();renderFilterSel();renderMap()}
 function count(k){return STATE.rows.filter(FILTERS[k].f).length}
 function renderTiles(){
   const T=[["",STATE.rows.length,"תלמידים בכיתה","acc"],["red",count("red"),"דורשים התערבות בתחום אחד לפחות","bad"],["red2",count("red2"),"דורשים התערבות ב־2 תחומים+","bad"],
@@ -636,7 +637,7 @@ function openS(i){CUR=i;const s=STATE.rows[i];const L=list();const pos=L.findInd
    <div class="nav2"><button onclick="step(-1)" ${pos<=0?'disabled':''}>→ הקודם</button><button onclick="step(1)" ${pos>=L.length-1?'disabled':''}>הבא ←</button><button onclick="wordCards(${i})" title="הכרטיס כקובץ וורד לעריכה">📄 וורד</button><button onclick="closeS()">✕</button></div></div>
    <div class="mynote"><label for="myNote"><b>✎ ההערות שלי</b> <span class="hint" style="margin:0">· רק את/ה רואה אותן, נשמר אוטומטית</span></label>
      <textarea id="myNote" maxlength="4000" placeholder="מחשבות, דברים לבדוק, מה עלה בישיבה…" oninput="noteSave(this.value)">${esc(NOTES[s.name]||"")}</textarea><span id="noteSt" class="hint" role="status" style="margin:0"></span></div>
-   ${cardBody(s)}`;
+   ${cardBody(s)}${mathCard(s)}`;
   document.getElementById("ov").classList.add("on");
 }
 /* כרטיס מודפס (A5): קודם השורה התחתונה לכל תחום, ורק מה שדורש תשומת לב מפורט. סימן + מילה, כדי שיעבוד בשחור־לבן. */
@@ -1049,6 +1050,7 @@ async function openClass(c){
   VOICES=d.voices||[];applyView(d);loadPhotos(d.class_name||c);window._pick=d.shiluv?{cls:d.class_name,roster:d.roster||[],picked:d.picked||[]}:null;
   if(d.shiluv&&d.pick_set&&!(d.picked||[]).length){load([],d.class_name,d.teacher||"");document.getElementById("subttl").textContent="";return}
   if(d.shiluv&&!(d.picked||[]).length){load([],d.class_name,d.teacher||"");document.getElementById("subttl").textContent="בחירת התלמידים שלך";openPick();return}
+  window._math=d.math&&d.math.students?d.math:null;
   const rows=mergeReading(d.rows?rowsFromSheet(d.rows):[],d.reading);window._syncUrl=d.sync_url||null;updateSyncBtn();
   document.body.classList.toggle("nodata",!rows.length);
   load(rows,d.class_name,d.teacher||"");
@@ -1510,6 +1512,12 @@ async function renderSources(){
     <input type="file" id="readFile" accept=".xlsm,.xlsx,.xls" onchange="uploadReading(this.files[0])">
     <div id="readMsg" class="hint" style="margin:8px 0 0">${window._readMsg||""}</div>
     ${s.reading.length?`<p class="hint" style="margin:10px 0 0">כבר במערכת: ${s.reading.map(r=>`${esc(r.class_key)} (${r.n})`).join(" · ")} · הועלה ${when(s.reading[0].uploaded_at)}</p>`:""}
+   </div>
+   <div class="box"><h2>מיפוי מתמטיקה</h2>
+    <p class="hint" style="margin:0 0 10px">מעלים את קובצי השכבות ("שכבת ג", "שכבת ד"…) כמו שהם, אפשר כמה יחד. כל לשונית "כיתה …" נקלטת: ציון, חוזקות ונקודות לשיפור לפי נושא. מספרי ת"ז לא נקראים ולא נשמרים. אחרי מיפוי חדש מעלים שוב.</p>
+    <input type="file" id="mathFile" accept=".xlsx,.xlsm,.xls" multiple onchange="uploadMath(this.files)">
+    <div id="mathMsg" class="hint" style="margin:8px 0 0">${window._mathMsg||""}</div>
+    ${(s.math||[]).length?`<p class="hint" style="margin:10px 0 0">כבר במערכת: ${s.math.map(r=>`${esc(r.class_key)} (${r.n})`).join(" · ")} · הועלה ${when(s.math[0].uploaded_at)}</p>`:""}
    </div></div>`;
 }
 async function saveSyncUrl(){
@@ -1556,6 +1564,59 @@ async function uploadReading(f){
     if(!r.error){setTimeout(renderSources,800);if(CUR_CLASS)openClass(CUR_CLASS)}
   }catch(e){m.textContent="⚠ לא הצלחתי לקרוא את הקובץ: "+e.message}
 }
+/* ================= מיפוי מתמטיקה (#61) =================
+   קובץ אקסל לכל שכבה, לשונית לכל כיתה. שורות כותרת (עמודה D): נושא / שאלה / תת שאלה / תת נושא / רמת חשיבה; שורת "מס'" = תלמידים.
+   ניקוד מרבי לכל סעיף = הניקוד הגבוה ביותר שהתקבל בשכבה (בקובץ אין שורת ניקוד מרבי). עמודת ת"ז לא נקראת. */
+function parseMathBook(wb,file){
+  const clean=v=>String(v==null?"":v).replace(/\s+/g," ").trim(),out=[];
+  wb.SheetNames.filter(nm=>/כיתה/.test(nm)).forEach(nm=>{
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:"",raw:true});
+    const hdr=g.findIndex(r=>clean(r[0])==="מס'");if(hdr<0)return;
+    const lab=k=>g.slice(0,hdr).find(r=>clean(r[3])===k)||[];
+    const H=g[hdr].map(clean),sc=H.indexOf("ציון מבחן"),nc=H.findIndex((h,j)=>j>0&&/שם/.test(h)&&!/ת\.?ז/.test(h));
+    const cols=[];H.forEach((h,j)=>{if(h==="ניקוד"&&(sc<0||j<sc))cols.push(j)});
+    let t="",l="";const items=cols.map(j=>{const tt=clean(lab("נושא")[j]),ll=clean(lab("רמת חשיבה")[j]);if(tt)t=tt;if(ll)l=ll;
+      return {q:clean(lab("תת שאלה")[j])||clean(lab("שאלה")[j]).replace(/\.0$/,""),t,s:clean(lab("תת נושא")[j]),l,m:0}});
+    const students=[];
+    g.slice(hdr+1).forEach(r=>{if(!/^\d+(\.0)?$/.test(clean(r[0])))return;const n=clean(r[nc>=0?nc:2]);if(!n)return;
+      const p=cols.map(j=>typeof r[j]==="number"?r[j]:(clean(r[j])!==""&&!isNaN(+clean(r[j]))?+clean(r[j]):null));
+      const took=p.some(x=>x!==null),v=sc>=0?+r[sc]:NaN;students.push({n,p,sc:took?(isNaN(v)?p.reduce((a,b)=>a+(b||0),0):Math.round(v*10)/10):null})});
+    if(students.some(x=>x.sc!==null))out.push({title:nm.replace(/^כיתה\s*/,""),file,items,students});
+  });
+  // ניקוד מרבי לכל סעיף לפי השכבה כולה
+  const mx={};out.forEach(c=>c.items.forEach((it,k)=>{const key=k+"|"+it.q;c.students.forEach(st=>{const v=st.p[k];if(v!=null)mx[key]=Math.max(mx[key]||0,v)})}));
+  out.forEach(c=>c.items.forEach((it,k)=>it.m=mx[k+"|"+it.q]||0));
+  return out;
+}
+async function uploadMath(files){
+  const m=document.getElementById("mathMsg");if(!files||!files.length)return;m.textContent="קורא את הקבצים…";
+  try{await loadXLSX();let cls=[];for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});cls=cls.concat(parseMathBook(wb,f.name))}
+    if(!cls.length){m.textContent="⚠ לא נמצאו בקבצים כיתות עם ציונים";return}
+    const r=await rpc("mk_set_math",{p_phone:SES.phone,p_pin:SES.pin,p_classes:cls});
+    m.innerHTML=window._mathMsg=r.error?"⚠ "+(ERR[r.error]||r.error):`✓ נקלטו ${r.classes} כיתות: ${cls.map(c=>esc(c.title)+" ("+c.students.filter(x=>x.sc!==null).length+" נבחנו)").join(" · ")}`;
+    if(!r.error){setTimeout(renderSources,800);if(CUR_CLASS)openClass(CUR_CLASS)}
+  }catch(e){m.textContent="⚠ לא הצלחתי לקרוא את הקובץ: "+e.message}
+}
+/* אחוז הצלחה לפי נושא, לתלמיד אחד או לכיתה */
+function mathTopics(md,stus){const T={};md.items.forEach((it,k)=>{if(!it.m)return;const o=T[it.t]=T[it.t]||{t:it.t,got:0,max:0,subs:{}};
+  stus.forEach(st=>{const v=st.p[k];if(v==null&&st.sc===null)return;o.got+=v||0;o.max+=it.m;if(stus.length===1&&(v||0)<it.m*0.5&&it.s)o.subs[it.s]=1})});
+  return Object.values(T).filter(o=>o.max).map(o=>({t:o.t,pct:Math.round(o.got/o.max*100),subs:Object.keys(o.subs)}))}
+function mathFor(name){const md=window._math;if(!md)return null;const st=readingFor(name,md.students);return st?{md,st}:null}
+function mathCard(s){const md=window._math;if(!md)return "";const f=mathFor(s.name);
+  const head=`<div class="sec"><h4>🔢 מיפוי מתמטיקה</h4>`;
+  if(!f)return head+`<p class="hint" style="margin:0">לא נמצא בקובץ המיפוי.</p></div>`;
+  if(f.st.sc===null)return head+`<p class="hint" style="margin:0">לא נבחן במיפוי.</p></div>`;
+  const T=mathTopics(md,[f.st]),str=T.filter(x=>x.pct>=85).sort((a,b)=>b.pct-a.pct).slice(0,3),imp=T.filter(x=>x.pct<55).sort((a,b)=>a.pct-b.pct).slice(0,3);
+  return head+`<div style="font-size:18px;font-weight:700;margin:2px 0 6px">ציון ${esc(String(f.st.sc))}</div>`+
+    `<div class="tags" style="margin-bottom:6px"><b style="margin-left:6px">חוזקות:</b>${str.map(x=>`<span>${esc(x.t)} · ${x.pct}%</span>`).join("")||'<span class="empty">—</span>'}</div>`+
+    `<div><b>לשיפור:</b> ${imp.length?imp.map(x=>`${esc(x.t)} (${x.pct}%${x.subs.length?": "+x.subs.slice(0,3).map(esc).join(", "):""})`).join(" · "):'<span class="empty">—</span>'}</div></div>`}
+function renderMath(){const sec=document.getElementById("mathSec");if(!sec)return;const md=window._math;sec.hidden=!md;if(!md)return;
+  const took=md.students.filter(x=>x.sc!==null),avg=took.length?Math.round(took.reduce((a,b)=>a+b.sc,0)/took.length):0;
+  const band=[[86,100,"86–100"],[70,85.99,"70–85"],[55,69.99,"55–69"],[0,54.99,"0–54"]].map(([a,b,l])=>[l,took.filter(x=>x.sc>=a&&x.sc<=b).length]);
+  const T=mathTopics(md,took).sort((a,b)=>a.pct-b.pct);
+  document.getElementById("mathHint").textContent=`נבחנו ${took.length} מתוך ${md.students.length} · ממוצע ${avg}`+(md.uploaded_at?" · הועלה "+new Date(md.uploaded_at).toLocaleDateString("he-IL"):"")+". לחיצה על שם תלמיד פותחת את הכרטיס, ובו החוזקות והנקודות לשיפור שלו.";
+  document.getElementById("mathC").innerHTML=`<div class="tags" style="margin-bottom:10px">${band.map(([l,n])=>`<span>${l}: <b>${n}</b></span>`).join("")}</div>`+
+    `<h4 style="margin:8px 0 4px">אחוז הצלחה לפי נושא (החלש ראשון)</h4>`+T.map(x=>`<div class="srow" style="cursor:default"><div class="lab">${esc(x.t)}</div><div class="tr"><span style="width:${x.pct}%"></span></div><div class="num" style="width:44px">${x.pct}%</div></div>`).join("")}
 function updateSyncBtn(){const b=document.getElementById("syncNowBtn");if(b)b.hidden=!(USER&&USER.role!=="teacher"&&window._syncUrl)}
 
 document.querySelector(".hero").hidden=false;
