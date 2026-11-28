@@ -115,6 +115,7 @@ table.map{border-collapse:separate;border-spacing:3px;width:100%}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(20,30,35,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto;z-index:20}
 .ov.on{display:flex}
+body.embed .app,body.embed .kfb-btn,body.embed .rch-btn{display:none!important}body.embed .ov{background:#fff;padding:0}body.embed .modal{max-width:none;width:100%;border-radius:0;box-shadow:none;margin:0}body.embed::after{content:"טוען את הכרטיס…";position:fixed;top:40%;left:0;right:0;text-align:center;color:#667;font-size:18px}body.embed:has(.ov.on)::after,body.embed:has(#gate:not([hidden]))::after{display:none}body.embed #embMsg{padding:30px 20px;text-align:center;font-size:17px;color:#445}
 .modal{background:var(--paper);border-radius:16px;max-width:980px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
 .mh{background:var(--grad);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mh h3{margin:0;font-size:24px}
@@ -243,6 +244,7 @@ body.loading-class .view{opacity:.35;pointer-events:none;transition:opacity .15s
 </style>
 </head>
 <body class="proj">
+<script>if(/[?&]embed=1/.test(location.search))document.body.classList.add("embed")</script>
 <div class="app">
   <aside class="rail">
     <div class="brand" role="link" tabindex="0" title="לדף הראשי" style="cursor:pointer" onclick="location.href='/hanhala/'" onkeydown="if(event.key==='Enter')location.href='/hanhala/'"><div class="mark"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח"></div><div><b>מפת כיתה</b><small>כנפי רוח · ישיבות פדגוגיות</small></div></div>
@@ -697,7 +699,7 @@ function printCards(){
   window.addEventListener("afterprint",done);setTimeout(()=>window.print(),60);
 }
 function step(d){const L=list();const pos=L.findIndex(x=>x.i==CUR);const n=L[pos+d];if(n)openS(n.i)}
-function closeS(){document.getElementById("ov").classList.remove("on");CUR=-1}
+function closeS(){document.getElementById("ov").classList.remove("on");CUR=-1;if(document.body.classList.contains("embed")&&!window._embKeep){try{parent.postMessage("mk-close",location.origin)}catch(e){}}}
 document.getElementById("ov").onclick=e=>{if(e.target.id=="ov")closeS()};
 document.addEventListener("keydown",e=>{if(CUR<0)return;if(e.key=="Escape")closeS();if(e.key=="ArrowLeft")step(1);if(e.key=="ArrowRight")step(-1)});
 
@@ -1421,7 +1423,7 @@ async function openStuLink(){const m=/^#stu=(.+)$/.exec(location.hash);if(!m||!U
   history.replaceState(null,"",location.pathname);const k=v.indexOf("|"),cls=v.slice(0,k),name=v.slice(k+1);if(!cls)return;
   if(STATE.cls!==cls||CUR_CLASS!==cls)await openClass(cls);
   const want=_swk(name),i=STATE.rows.findIndex(r=>_swk(r.name)===want);
-  if(i>=0)openS(i);else{const t=document.getElementById("subttl");if(t)t.textContent="לא מצאתי את "+name+" במפה של "+cls+(STATE.view==="shiluv"?" (מוצגים רק התלמידים שבחרת)":"")}}
+  if(i>=0)openS(i);else if(document.body.classList.contains("embed")){document.getElementById("modal").innerHTML=`<div id="embMsg">לא מצאתי את <b>${esc(name)}</b> במפה של ${esc(cls)}.${STATE.view==="shiluv"?"<br>מוצגים רק התלמידים שבחרת.":""}</div>`;document.getElementById("ov").classList.add("on")}else{const t=document.getElementById("subttl");if(t)t.textContent="לא מצאתי את "+name+" במפה של "+cls+(STATE.view==="shiluv"?" (מוצגים רק התלמידים שבחרת)":"")}}
 {const _al=afterLogin;afterLogin=function(){const r=_al.apply(this,arguments);if(/^#stu=/.test(location.hash))setTimeout(openStuLink,0);return r}}
 window.addEventListener("hashchange",()=>{if(/^#stu=/.test(location.hash))openStuLink()});
 

@@ -179,6 +179,7 @@ td:first-child{border-radius:0 var(--r-sm) var(--r-sm) 0}td:last-child{border-ra
 }
 @media print{nav.rail,.acts,.noprint,.kfb-btn{display:none!important}main{padding:0}}
 .mklink{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}.mklink:hover{color:var(--brand-dark)}
+#mkov{position:fixed;inset:0;z-index:80;background:#fff;display:none;flex-direction:column}#mkov.on{display:flex}#mkov .mkbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:#f6f8fb}#mkov iframe{flex:1;border:0;width:100%}@media print{#mkov{display:none!important}}
 #psheet{display:none}
 @media print{@page{size:A4;margin:12mm}body.psm>*:not(#psheet){display:none!important}body.psm #psheet{display:block}}
 #psheet .ps-page{break-after:page;page-break-after:always}#psheet .ps-page:last-child{break-after:auto;page-break-after:auto}#psheet h1{font-size:18pt;margin:0 0 2mm}#psheet .ps-sub{font-size:10pt;color:#444;margin-bottom:4mm}
@@ -841,7 +842,17 @@ function modalHtml(){const m=S.modal,d=S.d;
 
 /* ----- אירועים ----- */
 async function act(fn,args,msg){if(S.busy)return;S.busy=true;try{await rpc(fn,args);if(msg)toast(msg);S.modal=null;await load()}catch(e){toast(errMsg(e))}S.busy=false;S.keepScroll=true;render()}
+/* הצצה לכרטיס התלמיד בלי לעזוב את יום ההורים: מפת הכיתה נפתחת בחלון צף מעל היומן */
+function openMk(href){let o=document.getElementById('mkov');
+  if(!o){o=document.createElement('div');o.id='mkov';o.innerHTML='<div class="mkbar"><b>כרטיס תלמיד · מפת הכיתה</b><button type="button" class="btn sec sm" id="mkx">חזרה ליום ההורים ✕</button></div><iframe id="mkfr" title="כרטיס תלמיד"></iframe>';document.body.appendChild(o);
+    o.querySelector('#mkx').onclick=closeMk;document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&o.classList.contains('on'))closeMk()})}
+  const fr=o.querySelector('#mkfr'),u=href.replace('/mapat-kita/','/mapat-kita/?embed=1');
+  if(fr.contentWindow&&fr.src&&fr.src.split('#')[0]===location.origin+'/mapat-kita/?embed=1'){fr.contentWindow.location.hash=u.split('#')[1]}else fr.src=u;
+  o.classList.add('on');document.body.style.overflow='hidden'}
+function closeMk(){const o=document.getElementById('mkov');if(o)o.classList.remove('on');document.body.style.overflow=''}
+window.addEventListener('message',ev=>{if(ev.origin===location.origin&&ev.data==='mk-close')closeMk()});
 function staffClick(e){
+  {const mk=e.target.closest('a.mklink');if(mk&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openMk(mk.getAttribute('href'));return}}
   const g=e.target.closest('[data-go]');if(g){S.view=g.dataset.go;S.filter=null;render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='addsubj'){if(!confirm('להוסיף את כל המורים המקצועיים (שאינם מחנכים) עם הכיתות שלהם, ולבנות להם משבצות?'))return;if(S.busy)return;S.busy=true;
