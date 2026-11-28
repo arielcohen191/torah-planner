@@ -404,8 +404,11 @@ const DOMAINS=[
  {id:"emo",name:"רגשי-התנהגותי",short:"רגשי-התנהגותי",cols:[18,33,32,31],txt:19},
  {id:"soc",name:"חברתי",short:"חברתי",cols:[20],txt:21},
  {id:"learn",name:"תפקוד לימודי (תלמידאות)",short:"תלמידאות",cols:[22,23,34],txt:35},
- {id:"ach",name:"הישגים בחינוך הלשוני",short:"חינוך לשוני",cols:[36]},
- {id:"ach2",name:"הישגים במקצועות נוספים",short:"מקצועות נוספים",cols:[40,44,48]},
+ {id:"ach",name:"הישגים בחינוך הלשוני",short:"חינוך לשוני",cols:[36],ach:1},
+ // כל מקצוע בפס משלו (במקום "מקצועות נוספים"): אפור כל עוד המורה המקצועי לא הזין. במתמטיקה גם הציון מקובץ המיפוי (עמודה מדומה 90)
+ {id:"math",name:"הישגים במתמטיקה",short:"מתמטיקה",cols:[40,90],ach:1},
+ {id:"eng",name:"הישגים באנגלית",short:"אנגלית",cols:[44],ach:1},
+ {id:"sci",name:"הישגים במדעים",short:"מדעים",cols:[48],ach:1},
  {id:"val",name:"ערכי-תורני",short:"ערכי",cols:[28,29,30]}
 ];
 const SUBJ=[{n:"חינוך לשוני",c:36},{n:"מתמטיקה",c:40},{n:"אנגלית",c:44},{n:"מדעים",c:48},{n:"אחר",c:52},{n:"ללא כותרת (BE–BH)",c:56},{n:"חנ\"ג",c:60}];
@@ -463,6 +466,8 @@ function load(rows,cls,teacher){
 }
 /* רמת שילוב: 1 ללא זכאות, 2 זכאות מסל השילוב המוסדי, 3 סל אישי/כיתת חנ"מ. גם "חנמ" או "סל אישי" שנכתבו במילים נחשבים 3 */
 const shiluvLvl=x=>{x=String(x||"").trim();if(/^[1-3]$/.test(x))return +x;if(/חנ|סל אישי/.test(x))return 3;if(/שילוב/.test(x))return 2;return null};
+/* רמת מתמטיקה מקובץ המיפוי (אם הועלה לכיתה): 85+ תקין, 60–84 לשים לב, מתחת ל־60 דורש התערבות */
+const mathLvl=name=>{const f=typeof mathFor==="function"&&window._math?mathFor(String(name||"").trim()):null;if(!f||f.st.sc===null||f.st.sc===""||isNaN(+f.st.sc))return null;const x=+f.st.sc;return x>=85?1:x>=60?2:3};
 const v=(r,c)=>{const x=(r[c]||"").trim();return /^[1-4]$/.test(x)?+x:null};
 function buildStudent(r,i){
   const s={i,r,num:r[1],name:r[2].trim(),first:r[2].trim(),good:r[3]||"",hob:(r[5]||"").trim(),prev:(r[6]||"").trim(),
@@ -470,7 +475,7 @@ function buildStudent(r,i){
     maane:(r[26]||"").replace(/["()]/g,"").split(/,(?![^()]*\))/).map(x=>x.trim()).filter(Boolean).map(x=>x.split(" (")[0].split("(")[0].trim()),
     extra:(r[27]||"").trim(),dom:{}};
   DOMAINS.forEach(d=>{
-    const vals=d.cols.map(c=>{let x=v(r,c);if(x===4)x=null;return x});
+    const vals=d.cols.map(c=>{let x=c===90?mathLvl(r[2]):v(r,c);if(x===4)x=null;return x});
     const filled=vals.filter(x=>x!==null);
     s.dom[d.id]={score:filled.length?Math.max(...filled):0,filled:filled.length,total:d.cols.length,vals,txt:d.txt?(r[d.txt]||"").trim():""};
   });
@@ -555,8 +560,8 @@ function renderInsights(){
   if(unclear.length)I.push(["n","הערות שדורשות דיוק",`בעמודות הפירוט מופיע "??" או "..." — שווה שהמחנך ישלים לפני הישיבה:`,unclear]);
   const mil=R.filter(FILTERS.miluim.f);
   if(mil.length)I.push(["n","הקשר: מילואים",`${mil.length} תלמידים (${Math.round(mil.length/R.length*100)}%) עם הורה במערך המילואים/ביטחון. כדאי לקרוא את שאר הנתונים שלהם בהקשר הזה.`,mil]);
-  const ach2=STATE.view==="subject"?-1:R.filter(s=>s.dom.ach2.filled==0).length;
-  if(ach2==R.length)I.push(["n","חסר: הישגים במקצועות נוספים",`מורי המקצועות עוד לא מילאו את עמודות החשבון, האנגלית והמדעים, ולכן אין עדיין תמונת הישגים במקצועות האלה.`,[]]);
+  const miss=STATE.view==="subject"?[]:DOMAINS.filter(d=>d.ach&&R.length&&R.every(s=>s.dom[d.id].filled==0)).map(d=>d.short);
+  if(miss.length)I.push(["n","חסר: הישגים ב"+miss.join(", "),`המורים המקצועיים עוד לא הזינו נתונים ב${miss.join(", ")}, ולכן הפסים האלה אפורים.`,[]]);
   const good=R.filter(FILTERS.allgood.f);
   I.push(...qInsights(R));
   I.push(["g","כוחות הכיתה",`${good.length} תלמידים תקינים בכל התחומים שמולאו. החוזקה השכיחה בכיתה: "${topStrength()[0]}" (${topStrength()[1]} תלמידים).`,[]]);
@@ -616,7 +621,7 @@ function cardBody(s){
   const dom=DOMAINS.map(d=>{const x=s.dom[d.id];const sc=x.score;
     const inds=d.cols.map((c,j)=>{const val=x.vals[j];const lab=IND[c]?IND[c][0]:"";const txt=val&&IND[c]?(IND[c][1][val]||["","תקין","בינוני","דורש התערבות"][val]):"לא מולא";
       return `<div class="ind"><span>${lab}</span><span class="p c${val||0}">${txt}</span></div>`}).join("");
-    return `<div><div class="dhead"><span>${d.name}</span><span class="p c${sc}" style="border-radius:20px;padding:0 10px;font-size:12.5px">${["לא מולא","תקין","לשים לב","דורש התערבות"][sc]}</span></div>${x.txt?`<div class="note ${sc<3?'y':''}">✎ ${esc(x.txt)}</div>`:""}${inds}${d.id==="ach2"?mathCard(s):""}</div>`}).join("");
+    return `<div><div class="dhead"><span>${d.name}</span><span class="p c${sc}" style="border-radius:20px;padding:0 10px;font-size:12.5px">${["לא מולא","תקין","לשים לב","דורש התערבות"][sc]}</span></div>${x.txt?`<div class="note ${sc<3?'y':''}">✎ ${esc(x.txt)}</div>`:""}${inds}${d.id==="math"?mathCard(s):""}</div>`}).join("");
   const subjNotes=SUBJ.map(x=>{const t=(s.r[x.c+(x.c==60?4:3)]||"").trim();return t?`<div class="note y"><b>${x.n}:</b> ${esc(t)}</div>`:""}).join("");
   return `   <div class="mb">
     ${STATE.view!=="full"?"":`<div class="good">${esc(s.good)||'<span class="empty">טרם נכתב</span>'}</div>`}
@@ -648,7 +653,7 @@ function printCard(s){
   const sub=STATE.view!=="full",noMaane=STATE.view==="subject",li=(t,v)=>v?`<div class="pc-li"><b>${t}</b> ${v}</div>`:"";
   const rows=DOMAINS.map(d=>{const x=s.dom[d.id],st=P_ST[x.score]||P_ST[0];
     const det=d.cols.map((c,j)=>{const val=x.vals[j],lab=IND[c]?IND[c][0]:"";if(!val)return "";
-      const txt=IND[c]?(IND[c][1][val]||P_ST[val][1]):"";const ach=d.id==="ach"||d.id==="ach2";
+      const txt=IND[c]?(IND[c][1][val]||P_ST[val][1]):"";const ach=!!d.ach;
       return (ach||val>=2)?`<span class="pc-d ${val>=3&&!ach?'b':''}">${esc(lab)}: ${esc(txt)}</span>`:""}).filter(Boolean).join("");
     return `<tr class="pc-${st[2]}"><th>${d.name}</th><td class="pc-st"><span>${st[0]}</span> ${st[1]}</td><td>${det||(x.score===1?'<span class="pc-muted">הכול תקין</span>':'')}${x.txt&&!sub?`<div class="pc-note">✎ ${esc(x.txt)}</div>`:""}</td></tr>`}).join("");
   const flags=s.flags.map(f=>`<span class="pc-tag ${f.s?'sens':''}">${esc(f.t)}</span>`).join("");
@@ -1012,12 +1017,12 @@ function applyView(d){
   const sub=d.limited===true||d.view==="subject",shiluv=d.shiluv===true,ok=new Set(d.grades||[]);
   if(shiluv)ALL_SUBJ.forEach(x=>ok.add(x.c)); // מורה שילוב: כל ההישגים
   (d.subjects||[]).forEach(n=>{const k=String(n||"").replace(/[^א-ת]/g,""),c=SUBJ_COL[k];if(c)ok.add(c)});
-  if(ok.has(36))ok.add(66);
+  if(ok.has(36))ok.add(66);if(ok.has(40))ok.add(90);
   STATE.view=shiluv?"shiluv":sub?"subject":"full";
   DOMAINS.length=0;ALL_DOMAINS.forEach(x=>{
     if(!sub){DOMAINS.push({...x,cols:[...x.cols]});return}
     if(x.id==="val")return;
-    const y={...x,cols:x.id==="ach"||x.id==="ach2"?x.cols.filter(c=>ok.has(c)):[...x.cols]};
+    const y={...x,cols:x.ach?x.cols.filter(c=>ok.has(c)):[...x.cols]};
     if(!y.cols.length)return;
     if(x.id==="emo"||x.id==="soc")delete y.txt;
     DOMAINS.push(y)});
@@ -1453,6 +1458,7 @@ async function photoSet(i,data){const s=STATE.rows[i];window._phFor=i;
 IND[66]=["קריאה — הבנת הנקרא",{1:"85–100",2:"60–84",3:"מתחת ל־60"}];
 DOMAINS.find(d=>d.id==="ach").cols.push(66);DOMAINS.find(d=>d.id==="ach").txt=70;
 SUBJ.push({n:"מיפוי קריאה (שפה)",c:66});
+IND[90]=["מתמטיקה — מיפוי",{1:"85–100",2:"60–84",3:"מתחת ל־60"}];
 const PROF_SHORT=["שטף + כישורי שפה","כישורי שפה","שטף קריאה","ניטור הבנה והבעה","קוראים מיומנים"];
 const rtoks=t=>String(t||"").replace(/\([^)]*\)?/g," ").replace(/[^א-תa-zA-Z\s]/g," ").split(/\s+/).filter(Boolean);
 const hnorm=w=>w.length<2?w:w[0]+w.slice(1).replace(/[אוי]/g,"");
