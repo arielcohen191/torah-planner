@@ -254,7 +254,7 @@ function icsFor(items,ev){
       'SUMMARY:'+('יום הורים · '+tName(it.teacher)+' · '+it.stu).replace(/[,;]/g,' '),
       'LOCATION:'+('כנפי רוח'+(it.room?' · '+it.room:'')).replace(/[,;]/g,' '),
       'DESCRIPTION:'+('המקום בתור: '+(it.link||'')).replace(/[,;]/g,' '),
-      'BEGIN:VALARM','TRIGGER:-PT60M','ACTION:DISPLAY','DESCRIPTION:תזכורת: יום הורים','END:VALARM','END:VEVENT')});
+      'BEGIN:VALARM','TRIGGER:-PT60M','ACTION:DISPLAY','DESCRIPTION:תזכורת: יום הורים','END:VALARM','BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:בעוד רבע שעה: יום הורים','END:VALARM','END:VEVENT')});
   lines.push('END:VCALENDAR');return lines.join('\r\n');
 }
 function downloadIcs(items,ev){const b=new Blob([icsFor(items,ev)],{type:'text/calendar'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='yom-horim.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -423,7 +423,7 @@ function renderDone(){
     schoolMap(false)+
     '<div>שמרו את הקישור האישי. בו תראו את המקום בתור ביום עצמו, ומשם אפשר גם לבטל:</div>'+
     '<div class="row"><a class="btn sm" href="'+esc(myLink(r.ptoken))+'">לקישור האישי</a><button class="btn sec sm" data-act="copylink" data-l="'+esc(myLink(r.ptoken))+'">העתקת הקישור</button></div>'+
-    '<div class="row"><button class="btn sec sm" data-act="icsall">הוספה ליומן בטלפון (עם תזכורת שעה לפני)</button>'+items.map(i=>'<a class="link" target="_blank" rel="noopener" href="'+esc(gcalLink(i,ev))+'">ליומן גוגל · '+esc(i.t)+'</a>').join('')+'</div>'+
+    '<div class="row"><button class="btn sec sm" data-act="icsall">הוספה ליומן בטלפון (עם תזכורת שעה ורבע שעה לפני)</button>'+items.map(i=>'<a class="link" target="_blank" rel="noopener" href="'+esc(gcalLink(i,ev))+'">ליומן גוגל · '+esc(i.t)+'</a>').join('')+'</div>'+
     '<button class="btn sec wide" data-act="another">קביעת פגישה לילד נוסף</button></section>'+bubbles();
   root.innerHTML=parentShell(h);
 }
@@ -613,12 +613,16 @@ function slotRow(s){
 
 /* ----- היום עצמו ----- */
 /* ----- טיימר לפגישה: כמה זמן נשאר, וצפצוף לפני הסוף (משוב #50) ----- */
-const BEEP=(()=>{try{return Object.assign({on:true,min:2},JSON.parse(localStorage.getItem('yh_beep')||'{}'))}catch(e){return {on:true,min:2}}})();
+const BEEP=(()=>{const z={on:true,min:2,tone:'bell',vol:0.6,vib:'short'};try{return Object.assign(z,JSON.parse(localStorage.getItem('yh_beep')||'{}'))}catch(e){return z}})();
 const saveBeep=()=>{try{localStorage.setItem('yh_beep',JSON.stringify(BEEP))}catch(e){}};
 let ACX=null;const BEEPED={};
-function beep(n){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
-  for(let i=0;i<(n||2);i++){const o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime+i*0.35;o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+0.3)}}catch(e){}
-  try{navigator.vibrate&&navigator.vibrate([200,120,200])}catch(e){}}
+/* צליל דרך עוצמת המדיה: נשמע גם כשהטלפון על שקט/רטט (באנדרואיד), וצלצולים אחרים לא מפריעים */
+const TONES={bell:{f:[880,1320],w:'sine',d:0.6},beep:{f:[1000],w:'square',d:0.18},soft:{f:[660],w:'triangle',d:0.45}};
+const VIBS={short:[200,120,200],long:[600,200,600,200,600],off:null};
+function beep(n){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();const T=TONES[BEEP.tone]||TONES.bell,V=Math.max(0.05,Math.min(1,+BEEP.vol||0.6));
+  for(let i=0;i<(n||2);i++)T.f.forEach((fq,k)=>{const o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime+i*(T.d+0.15)+k*0.12;o.type=T.w;o.frequency.value=fq;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(V*(T.w==='square'?0.35:1),t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+T.d);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+T.d+0.05)})}catch(e){}
+  try{const v=VIBS[BEEP.vib];if(v&&navigator.vibrate)navigator.vibrate(v)}catch(e){}}
 function lvTimer(id,start,len){return '<span class="lvt" id="lvt" data-id="'+id+'" data-s="'+start+'" data-l="'+len+'" style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums"></span>'}
 setInterval(()=>{const el=document.getElementById('lvt');if(!el)return;const end=+el.dataset.s+(+el.dataset.l)*60000,left=Math.round((end-Date.now())/1000),id=el.dataset.id;
   const a=Math.abs(left),txt=(left<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');
@@ -637,7 +641,10 @@ function viewLive(){
   let h='<header class="card topbar"><div><h1>היום עצמו</h1><div class="muted">'+esc(tName(p.name))+' · '+tLine(p)+'</div></div>'+tsel()+'</header>';
   if(dp)h+='<section class="card box noprint"><div class="row"><b>איזה יום?</b>'+dp+'</div></section>';
   h+='<section class="card box noprint"><label class="check"><input type="checkbox" data-act="nolive"'+(p.no_live?' checked':'')+(tid===d.tid||d.admin?'':' disabled')+'> <span><b>בלי לחיצות: אני לא מעדכן/ת כניסה ויציאה</b><br><span class="small muted">'+(p.no_live?'ההורים רואים רק את השעה שנקבעה, בלי תור ובלי איחורים. המסך הזה מתקדם לפי השעון.':'כשמסומן, ההורים יראו רק את השעה שנקבעה ולא זמן משוער. מתאים למי שלא רוצה ללחוץ "התחלתי" ו"סיימתי".')+'</span></span></label>'+
-    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="bp_on"'+(BEEP.on?' checked':'')+'> <span><b>צפצוף לפני סוף הפגישה</b></span></label><select id="bp_min" style="min-height:40px;width:auto">'+[1,2,3].map(m=>'<option value="'+m+'"'+(BEEP.min===m?' selected':'')+'>'+(m===1?'דקה':m===2?'שתי דקות':'3 דקות')+' לפני</option>').join('')+'</select><button class="btn sec xs" data-act="bptest">בדיקת צליל</button></div></section>';
+    '<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="bp_on"'+(BEEP.on?' checked':'')+'> <span><b>צפצוף לפני סוף הפגישה</b></span></label><select id="bp_min" style="min-height:40px;width:auto">'+[1,2,3].map(m=>'<option value="'+m+'"'+(BEEP.min===m?' selected':'')+'>'+(m===1?'דקה':m===2?'שתי דקות':'3 דקות')+' לפני</option>').join('')+'</select></div><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><select id="bp_tone" style="min-height:40px;width:auto">'+[['bell','צליל: פעמון'],['beep','צליל: צפצוף'],['soft','צליל: רך']].map(o=>'<option value="'+o[0]+'"'+(BEEP.tone===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    '<select id="bp_vol" style="min-height:40px;width:auto">'+[[0.25,'עוצמה: חלשה'],[0.6,'עוצמה: בינונית'],[1,'עוצמה: חזקה']].map(o=>'<option value="'+o[0]+'"'+(+BEEP.vol===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    '<select id="bp_vib" style="min-height:40px;width:auto">'+[['short','רטט: קצר'],['long','רטט: ארוך'],['off','בלי רטט']].map(o=>'<option value="'+o[0]+'"'+(BEEP.vib===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    '<button class="btn sec xs" data-act="bptest">בדיקת צליל</button></div><div class="small muted" style="margin-top:4px">הצליל משתמש בעוצמת המדיה של הטלפון. כך הוא נשמע גם כשהטלפון על שקט, וצלצולים והודעות אחרים לא מפריעים. באייפון צריך שהמסך יישאר פתוח.</div></section>';
   if(!isDay)h+='<div class="info">המסך הזה נועד ליום ההורים עצמו ('+esc(longDate(S.dday))+'). אפשר לנסות אותו כבר עכשיו. ההורים רואים את העדכונים בקישור האישי שלהם.</div>';
   if(p.no_live){const nm=new Date(),nowM=nm.getHours()*60+nm.getMinutes();
     const live=sl.filter(s=>!s.b.no_show),curC=isDay?live.find(s=>mins(s.t)<=nowM&&nowM<mins(s.t)+L):null,nxt=live.filter(s=>!isDay||mins(s.t)>nowM);
@@ -654,7 +661,7 @@ function viewLive(){
   if(!cur&&!next.length)h+='<div class="okbox">'+(sl.length?'סיימת את כל הפגישות. תודה!':'אין פגישות שנקבעו.')+'</div>';
   h+='<section class="card box"><h2>כל הפגישות</h2><div class="slots">'+sl.map(s=>{const b=s.b;const c=b.no_show?'ns':b.ended?'done':b.started?'now':'taken';
     return '<div class="slot '+c+'"><span class="tm">'+s.t+'</span><div class="who"><b>'+stuA(b)+'</b><span class="small muted">'+esc(b.cls)+' · '+esc(b.parent)+'</span></div><div class="acts">'+
-      (b.ended||b.no_show?'<span class="tag '+(b.no_show?'r':'g')+'">'+(b.no_show?'לא הגיע':'הסתיים')+'</span><button class="link" data-act="live" data-id="'+b.id+'" data-a="reset">החזרה לתור</button>':b.started?'<button class="btn ok xs" data-act="live" data-id="'+b.id+'" data-a="end">סיימתי</button>':'<button class="btn sec xs" data-act="live" data-id="'+b.id+'" data-a="start">התחלתי</button>')+noteBtn(s,b)+
+      (b.ended||b.no_show?'<span class="tag '+(b.no_show?'r':'g')+'">'+(b.no_show?'לא הגיע':'הסתיים')+'</span><button class="link" data-act="live" data-id="'+b.id+'" data-a="reset">החזרה לתור</button>':b.started?'<button class="btn ok xs" data-act="live" data-id="'+b.id+'" data-a="end">סיימתי</button>':'<button class="btn sec xs" data-act="live" data-id="'+b.id+'" data-a="start">התחלתי</button><button class="btn sec xs" data-act="move" data-id="'+b.id+'">הזזה</button><button class="btn bad xs" data-act="scancel" data-id="'+b.id+'">ביטול</button>')+noteBtn(s,b)+
       '</div>'+noteLine(b)+'</div>'}).join('')+'</div></section>';
   return h;
 }
@@ -834,9 +841,11 @@ function modalHtml(){const m=S.modal,d=S.d;
       '<div class="small muted">רואים את ההערה: המורה של הפגישה, מחנך/ת הכיתה וההנהלה. ההורים לא רואים אותה.</div></div>'+
       '<div class="mfoot"><button class="btn ok" data-act="notesave">שמירה</button><button class="btn sec" data-act="close">ביטול</button></div></div></div>'}
   if(m.kind==='move'){
-    const s0=d.slots.find(s=>s.b&&s.b.id===m.bid);const fr=(d.byT[s0.tid]||[]).filter(s=>!s.b&&!s.brk);
+    const s0=d.slots.find(s=>s.b&&s.b.id===m.bid);const fr=(d.byT[s0.tid]||[]).filter(s=>!s.b&&!s.brk);const tk=(d.byT[s0.tid]||[]).filter(s=>s.b&&s.b.id!==m.bid&&!s.b.ended&&!s.b.no_show);
     return '<div class="overlay" data-act="close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="mhead" id="mh">הזזת הפגישה של '+esc(s0.b.stu)+'</div><div class="mbody"><div>עכשיו: <b>'+esc(sT(s0))+'</b>. לאיזו שעה?</div>'+
-      '<div class="times">'+fr.map(s=>'<button data-act="mvto" data-id="'+s.id+'">'+esc(sT(s))+'</button>').join('')+'</div><div class="small muted">כדאי לעדכן את ההורה. הקישור האישי שלו מתעדכן לבד.</div></div><div class="mfoot"><button class="btn sec" data-act="close">ביטול</button></div></div></div>'}
+      (fr.length?'<div class="times">'+fr.map(s=>'<button data-act="mvto" data-id="'+s.id+'">'+esc(sT(s))+'</button>').join('')+'</div>':'<div class="small muted">אין שעות פנויות.</div>')+
+      (tk.length?'<div style="margin-top:12px"><b>או החלפה עם הורה אחר</b> <span class="small muted">(שניהם מתחלפים בשעות)</span></div><div class="slots" style="margin-top:6px">'+tk.map(s=>'<button class="slot taken" style="width:100%;text-align:start;cursor:pointer" data-act="swapto" data-id="'+s.b.id+'"><span class="tm">'+esc(sT(s))+'</span><span class="who"><b>'+esc(s.b.stu)+'</b><span class="small muted">'+esc(s.b.parent||'')+'</span></span></button>').join('')+'</div>':'')+
+      '<div class="small muted" style="margin-top:8px">כדאי לעדכן את ההורה. הקישור האישי שלו מתעדכן לבד.</div></div><div class="mfoot"><button class="btn sec" data-act="close">ביטול</button></div></div></div>'}
   return '';
 }
 
@@ -886,6 +895,7 @@ function staffClick(e){
   if(a==='mbook'){const s=S.d.slots.find(x=>x.id===+b.dataset.id);S.modal={kind:'book',slot:s.id,cls:S.d.P[s.tid].classes[0]};return render()}
   if(a==='cbook'){S.modal={kind:'book',cls:S.cls,stu:b.dataset.n};return render()}
   if(a==='move'){S.modal={kind:'move',bid:+b.dataset.id};return render()}
+  if(a==='swapto')return act('yh_staff_swap',{p_phone:S.phone,p_a:S.modal.bid,p_b:+b.dataset.id},'ההורים הוחלפו');
   if(a==='mvto')return act('yh_staff_move',{p_phone:S.phone,p_booking:S.modal.bid,p_slot:+b.dataset.id},'הפגישה הוזזה');
   if(a==='mdo'){const m=S.modal,slot=m.slot||+(document.getElementById('m_slot')||{}).value;const cls=(document.getElementById('m_cls')||{}).value||m.cls;
     if(!slot){document.getElementById('m_err').textContent='אין שעה פנויה.';return}
@@ -969,6 +979,7 @@ function staffChange(e){const t=e.target;
   if(t.id==='b_min'){document.getElementById('b_xw').style.display=t.value==='x'?'':'none';return}
   if(t.id==='bp_on'){BEEP.on=t.checked;saveBeep();if(t.checked)beep(1);return}
   if(t.id==='bp_min'){BEEP.min=+t.value;saveBeep();return}
+  if(t.id==='bp_tone'||t.id==='bp_vol'||t.id==='bp_vib'){BEEP[t.id.slice(3)]=t.id==='bp_vol'?+t.value:t.value;saveBeep();beep(1);return}
   if(t.classList&&t.classList.contains('hday')){const a=t.parentNode.querySelector('.halt');a.style.display=t.value==='alt'?'':'none';if(t.value==='alt')a.focus();return}
   if(t.id==='lnote'){S.lnote={id:+t.dataset.id,v:t.value};return}
   if(t.dataset.act==='tsel'){const v=t.value.trim(),ps=S.d.participants,p=ps.find(x=>tName(x.name)===v)||ps.find(x=>tName(x.name).includes(v)||x.name.includes(v));if(p){if(p.tid!==S.tid){S.tid=p.tid;setTimeout(render,0)}}else toast('לא נמצא מורה בשם הזה')}

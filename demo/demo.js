@@ -186,6 +186,7 @@
       case 'yh_staff_book':{const x=o.slots.find(y=>y.id===a.p_slot),ph=digits(a.p_pphone);yhCheck(o,x,a.p_student,ph);
         const tok=(o.bk.find(b=>ph&&b.phone===ph)||{}).ptoken||'demo-n'+(++o.ntok);
         o.bk.push({id:++o.nid,slot:x.id,cls:CLS,stu:a.p_student,parent:(a.p_parent||'').trim()||'הורה',phone:ph,consent:false,ptoken:tok,by_staff:ME,started:null,ended:null,no_show:false,note:null});yhSave(o);return {ptoken:tok}}
+      case 'yh_staff_swap':{const A=o.bk.find(y=>y.id===a.p_a),B=o.bk.find(y=>y.id===a.p_b);if(!A||!B||A===B)yhErr('no_booking');if(yhSl(o,A).tid!==yhSl(o,B).tid)yhErr('no_slot');const t=A.slot;A.slot=B.slot;B.slot=t;yhSave(o);return null}
       case 'yh_staff_move':{const b=o.bk.find(y=>y.id===a.p_booking),x=o.slots.find(y=>y.id===a.p_slot);if(!b)yhErr('no_booking');if(!x||x.tid!==yhSl(o,b).tid)yhErr('no_slot');if(x.brk||yhB(o,x.id))yhErr('taken');b.slot=x.id;yhSave(o);return null}
       case 'yh_staff_cancel':{const i=o.bk.findIndex(y=>y.id===a.p_booking);if(i>=0)o.bk.splice(i,1);yhSave(o);return null}
       case 'yh_note_set':{const b=o.bk.find(y=>y.id===a.p_booking);if(!b)yhErr('no_booking');if(yhSl(o,b).tid!==YH_TID)yhErr('forbidden');b.note=String(a.p_note||'').trim().slice(0,2000)||null;yhSave(o);return null}
