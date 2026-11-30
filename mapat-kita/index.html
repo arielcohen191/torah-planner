@@ -198,6 +198,8 @@ table.staff td{height:auto;padding:4px 6px;background:transparent}
 .pst{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--sunk);color:var(--muted);white-space:nowrap}
 .pst.ok{background:var(--ok-bg);color:var(--ok)}.pst.mid{background:var(--mid-bg);color:#8a5a00}.pst.bad{background:var(--bad-bg);color:var(--bad)}
 body.nodata #v-overview>:not(#qview):not(.keep){display:none}
+table.sch td.c{min-width:64px;font-size:13px}table.sch td.nm small{color:var(--muted)}
+.c2.soft{opacity:.75}.cnt{display:inline-block;min-width:22px;border-radius:99px;padding:0 6px;margin:0 2px;font-weight:700;font-size:12.5px;line-height:20px;color:#fff}.cnt.r{background:var(--bad)}.cnt.y{background:var(--mid)}.tile.sel{outline:3px solid var(--primary);outline-offset:-3px}.chip.on{background:var(--primary);color:#fff}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 @media (max-width:820px){.mb,.sgrid{grid-template-columns:1fr}main{padding:14px}header{padding:14px 14px 0}}
 #printCards{display:none}
@@ -250,6 +252,7 @@ body.loading-class .view{opacity:.35;pointer-events:none;transition:opacity .15s
     <div class="brand" role="link" tabindex="0" title="לדף הראשי" style="cursor:pointer" onclick="location.href='/hanhala/'" onkeydown="if(event.key==='Enter')location.href='/hanhala/'"><div class="mark"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח"></div><div><b>מפת כיתה</b><small>כנפי רוח · ישיבות פדגוגיות</small></div></div>
     <h6>ניווט</h6>
     <nav class="nav" id="nav">
+      <button data-v="school" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01"/></svg>מפת בית הספר</button>
       <button data-v="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>תמונת כיתה</button>
       <button data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18M9 3v18"/></svg>מפת תלמידים</button>
       <button data-v="strengths"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>כוחות הכיתה</button>
@@ -281,6 +284,10 @@ body.loading-class .view{opacity:.35;pointer-events:none;transition:opacity .15s
         <div class="sub" id="subttl"></div>
         
       </div>
+  <section class="view" id="v-school">
+    <p class="hint">מבט על כל הכיתות יחד. הנתונים נטענים מאותן טבלאות כמו מפת הכיתה.</p>
+    <div id="schoolBox"></div>
+  </section>
   <section class="view on" id="v-overview">
     <h2>במבט אחד</h2>
     <p class="hint">כל אריח לחיץ — פותח את מפת התלמידים מסוננת.</p>
@@ -518,7 +525,7 @@ function go(view,filter){
   document.querySelector(".hero").hidden=view!="overview";
   document.querySelectorAll("#nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v==view);if(b.dataset.v==view){const t=b.textContent.trim();document.getElementById("pageTitle").textContent=t;document.getElementById("crumbT").textContent="מפת כיתה / "+t}});
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id=="v-"+view));
-  if(view=="map")renderMap();if(view=="manage")renderManage();if(view=="q")renderQForm();if(view=="me")renderMeView();window.scrollTo(0,0);
+  if(view=="map")renderMap();if(view=="school")loadSchool();if(view=="manage")renderManage();if(view=="q")renderQForm();if(view=="me")renderMeView();window.scrollTo(0,0);
 }
 
 // ---------- renderers ----------
@@ -999,7 +1006,7 @@ function afterLogin(){
   document.querySelector('#nav [data-v="manage"]').hidden=!USER.can_manage;
   {const b=document.getElementById("asBtn");if(b)b.hidden=!((USER.is_dev||USER.role==="principal")&&!(window.KR_AS&&KR_AS.get()))}
   const meBtn=document.querySelector('#nav [data-v="me"]');meBtn.hidden=USER.role!=="principal";
-  loadMyQ();
+  loadMyQ();initSchool();
   const isMgmt=USER.role!=="teacher";
   document.getElementById("classBox").hidden=!isMgmt&&!USER.classes.length;
   if(!isMgmt)document.querySelector("#classBox h6").textContent="הכיתות שלי";
@@ -1626,6 +1633,92 @@ function renderMath(){const sec=document.getElementById("mathSec");if(!sec)retur
   document.getElementById("mathC").innerHTML=`<div class="tags" style="margin-bottom:10px">${band.map(([l,n])=>`<span>${l}: <b>${n}</b></span>`).join("")}</div>`+
     `<h4 style="margin:8px 0 4px">אחוז הצלחה לפי נושא (החלש ראשון)</h4>`+T.map(x=>`<div class="srow" style="cursor:default"><div class="lab">${esc(x.t)}</div><div class="tr"><span style="width:${x.pct}%"></span></div><div class="num" style="width:44px">${x.pct}%</div></div>`).join("")}
 function updateSyncBtn(){const b=document.getElementById("syncNowBtn");if(b)b.hidden=!(USER&&USER.role!=="teacher"&&window._syncUrl)}
+
+// ================= מפת בית הספר — מנהל: כל בית הספר + סינון לפי בתים · מנהלת בית: הבית שלה =================
+let SCOPE=null,SCHOOL=null,SCH_F={house:"",grade:"",list:null};
+async function initSchool(){
+  const b=document.querySelector('#nav [data-v="school"]');if(!b)return;
+  try{const r=await rpc("mk_school_scope",{p_phone:SES.phone,p_pin:SES.pin});SCOPE=r&&r.scope?r:null}catch(e){SCOPE=null}
+  b.hidden=!SCOPE;if(SCOPE)b.lastChild.textContent=SCOPE.scope==="all"?"מפת בית הספר":"מפת הבית שלי";
+}
+const gradeOf=c=>nrm(c).charAt(0);
+async function loadSchool(force){
+  const el=document.getElementById("schoolBox");if(!SCOPE){el.innerHTML='<p class="empty">אין לך הרשאה למפת בית הספר.</p>';return}
+  if(SCHOOL&&!force){renderSchool();return}
+  const cls=SCOPE.classes;let done=0;el.innerHTML=`<p class="hint" id="schProg">טוען את הכיתות… 0/${cls.length}</p>`;
+  const out=new Array(cls.length);let k=0;
+  async function worker(){while(k<cls.length){const i=k++;try{out[i]={cls:cls[i],d:await rpc("mk_get",{p_phone:SES.phone,p_pin:SES.pin,p_class:cls[i]})}}catch(e){out[i]={cls:cls[i],d:{error:"net"}}}
+    const p=document.getElementById("schProg");if(p)p.textContent=`טוען את הכיתות… ${++done}/${cls.length}`}}
+  await Promise.all([1,2,3,4,5,6].map(worker));
+  // חישוב לכל כיתה עם אותה לוגיקה של מפת הכיתה (כולל מיפוי קריאה ומתמטיקה)
+  const svR=window._reading,svM=window._math;
+  SCHOOL=out.map(({cls,d})=>{
+    if(!d||d.error)return {cls,err:true,stu:[]};
+    window._math=d.math&&d.math.students?d.math:null;
+    const rows=mergeReading(d.rows?rowsFromSheet(d.rows):[],d.reading);
+    const stu=rows.map((r,i)=>{const s=buildStudent(r,i);s.cls=d.class_name||cls;return s});
+    const voices=(d.voices||[]).length;
+    return {cls:d.class_name||cls,teacher:d.teacher||"",synced:d.synced_at,stu,voices,disc:(d.voices||[]).flatMap(v=>(v.discuss||[]).map(x=>x.stu))};
+  });
+  window._reading=svR;window._math=svM;
+  renderSchool();
+}
+function schClasses(){return (SCHOOL||[]).filter(c=>{const g=gradeOf(c.cls);
+  if(SCH_F.grade&&g!==SCH_F.grade)return false;
+  if(SCH_F.house){const h=SCOPE.houses.find(x=>x.id===SCH_F.house);if(h&&!h.layers.includes(g))return false}
+  return true})}
+const SCH_LISTS={
+  red:{n:"דורשים התערבות (תחום אחד לפחות)",f:s=>s.reds.length>0},
+  red2:{n:"דורשים התערבות ב־2 תחומים ומעלה",f:s=>s.reds.length>=2},
+  nomaane:{n:"דורשים התערבות — ללא מענה רשום",f:s=>s.reds.length>0&&!s.maane.length},
+  maane:{n:"מקבלים מענה",f:s=>s.maane.length>0},
+  shiluv:{n:"שילוב / סל אישי",f:s=>s.flags.some(x=>x.k=="shiluv")},
+  miluim:{n:"הורה במילואים",f:s=>s.flags.some(x=>x.k=="miluim")},
+  alg:{n:"אלרגיה / רגישות",f:s=>s.flags.some(x=>x.k=="alg")}
+};
+function setSch(k,v){SCH_F[k]=SCH_F[k]===v?"":v;if(k!=="list")SCH_F.list=null;renderSchool()}
+function renderSchool(){
+  const el=document.getElementById("schoolBox");if(!SCHOOL)return;
+  const C=schClasses(),S=C.flatMap(c=>c.stu),N=S.length,cnt=k=>S.filter(SCH_LISTS[k].f).length;
+  const noData=C.filter(c=>!c.err&&!c.stu.length);
+  const houses=SCOPE.scope==="all"?SCOPE.houses:[];
+  const grades=[...new Set((SCOPE.layers||[]))].filter(g=>SCHOOL.some(c=>gradeOf(c.cls)===g));
+  const hStat=h=>{const st=SCHOOL.filter(c=>h.layers.includes(gradeOf(c.cls))).flatMap(c=>c.stu);return {n:st.length,red:st.filter(SCH_LISTS.red.f).length,nm:st.filter(SCH_LISTS.nomaane.f).length}};
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const dcell=(c,d)=>{const n=c.stu.length;if(!n)return '<td class="c c0">—</td>';const r=c.stu.filter(s=>s.dom[d.id].score===3).length,y=c.stu.filter(s=>s.dom[d.id].score===2).length,f=c.stu.filter(s=>s.dom[d.id].score>0).length;
+    if(!f)return '<td class="c c0" title="לא מולא">—</td>';
+    const p=r/n;const cl=p>=.2?"c3":p>0?"c2":y?"c2 soft":"c1";
+    return `<td class="c ${cl}" style="cursor:pointer" data-c="${esc(c.cls)}" onclick="schList(this.dataset.c,'${d.id}')" title="${esc(c.cls)} · ${esc(d.name)}: ${r} דורשים התערבות, ${y} לשים לב (מתוך ${f} שמולאו)">${r?`<span class="cnt r">${r}</span>`:""}${y?`<span class="cnt y">${y}</span>`:""}${!r&&!y?"✓":""}</td>`};
+  const T=[["",N,"תלמידים","acc"],["red",cnt("red"),"דורשים התערבות","bad"],["red2",cnt("red2"),"ב־2 תחומים ומעלה","bad"],["nomaane",cnt("nomaane"),"דורשים התערבות בלי מענה","bad"],["maane",cnt("maane"),"מקבלים מענה","acc"],["shiluv",cnt("shiluv"),"שילוב / סל אישי","mid"],["miluim",cnt("miluim"),"הורה במילואים",""]];
+  const L=SCH_F.list;let listHtml="";
+  if(L){const st=L.dom?C.filter(c=>c.cls===L.cls).flatMap(c=>c.stu).filter(s=>s.dom[L.dom].score>=2):(L.cls?C.filter(c=>c.cls===L.cls):C).flatMap(c=>c.stu).filter(SCH_LISTS[L.k].f);
+    const title=L.dom?`${L.cls} · ${(DOMAINS.find(d=>d.id===L.dom)||{}).name||""} (דורשים התערבות / לשים לב)`:(L.cls?L.cls+" · ":"")+SCH_LISTS[L.k].n;
+    const by={};st.forEach(s=>(by[s.cls]=by[s.cls]||[]).push(s));
+    listHtml=`<div class="box" style="margin-top:14px" id="schList"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(title)} · ${st.length}</h2><button class="chip" onclick="SCH_F.list=null;renderSchool()">✕ סגירה</button></div>
+      ${st.length?Object.entries(by).map(([c,a])=>`<div style="margin:10px 0"><b>${esc(c)}</b> ${a.map(s=>`<button class="chip" data-c="${esc(c)}" data-n="${esc(s.name)}" onclick="schOpenStudent(this.dataset.c,this.dataset.n)">${esc(s.name)}${s.reds.length>1?` <small>(${s.reds.length})</small>`:""}</button>`).join("")}</div>`).join(""):'<p class="empty">אין תלמידים.</p>'}</div>`}
+  el.innerHTML=`
+   ${houses.length?`<div class="dgrid" style="margin-bottom:14px">${houses.map(h=>{const s=hStat(h);return `<button class="tile ${SCH_F.house===h.id?"sel":""}" style="text-align:right" onclick="setSch('house','${h.id}')"><div class="l" style="font-weight:700;color:var(--ink)">${esc(h.label)}</div><div class="l">${esc(h.who||"")}</div>
+      <div style="display:flex;gap:16px;margin-top:6px"><span><b class="v" style="font-size:22px">${s.n}</b> <span class="l">תלמידים</span></span><span><b class="v" style="font-size:22px;color:var(--bad)">${pct(s.red,s.n)}%</b> <span class="l">התערבות</span></span><span><b class="v" style="font-size:22px;color:var(--bad)">${s.nm}</b> <span class="l">בלי מענה</span></span></div></button>`}).join("")}</div>`:""}
+   <div class="filters">${houses.length?`<button class="chip ${!SCH_F.house&&!SCH_F.grade?"on":""}" onclick="SCH_F.house='';SCH_F.grade='';SCH_F.list=null;renderSchool()">כל בית הספר</button>`:""}
+     ${grades.map(g=>`<button class="chip ${SCH_F.grade===g?"on":""}" onclick="setSch('grade','${g}')">שכבה ${g}'</button>`).join("")}
+     <span class="hint" style="margin:0">${C.length} כיתות · ${N} תלמידים${noData.length?` · ${noData.length} כיתות בלי נתונים מהטבלה`:""}</span>
+     <button class="chip" onclick="SCHOOL=null;loadSchool(true)" title="טעינה מחדש של כל הכיתות">🔄 רענון</button></div>
+   <div class="tiles">${T.map(t=>`<button class="tile ${t[3]} ${L&&!L.cls&&L.k===t[0]?"sel":""}" onclick="${t[0]?`SCH_F.list={k:'${t[0]}'};renderSchool();document.getElementById('schList').scrollIntoView({behavior:'smooth'})`:""}"><div class="v">${t[1]}</div><div class="l">${t[2]}${t[0]&&N?` · ${pct(t[1],N)}%`:""}</div></button>`).join("")}</div>
+   <h2>כל הכיתות לפי תחומי תפקוד</h2>
+   <p class="hint">בכל תא: <span class="cnt r">3</span> = דורשים התערבות · <span class="cnt y">5</span> = לשים לב · ✓ = כולם תקינים · רקע אדום = 20% ומעלה מהכיתה דורשים התערבות. לחיצה על תא מציגה את התלמידים, ולחיצה על שם כיתה פותחת את המפה שלה.</p>
+   <div class="box" style="overflow-x:auto"><table class="map sch">
+    <tr><th style="text-align:right">כיתה</th><th>תלמידים</th>${DOMAINS.map(d=>`<th>${esc(d.short)}</th>`).join("")}<th>בלי מענה</th><th>⭐ לדיון</th><th>שאלוני צוות</th></tr>
+    ${C.map(c=>{const n=c.stu.length,nm=c.stu.filter(SCH_LISTS.nomaane.f).length;return `<tr><td class="nm" data-c="${esc(c.cls)}" onclick="schOpenClass(this.dataset.c)"><b>${esc(c.cls)}</b><small style="display:block;font-weight:400">${esc(c.teacher||"")}</small></td>
+      <td>${c.err?"⚠":n||'<span class="hint" style="margin:0">אין נתונים</span>'}</td>${DOMAINS.map(d=>dcell(c,d)).join("")}
+      <td class="c ${nm?"c3":n?"c1":"c0"}" ${nm?`style="cursor:pointer" data-c="${esc(c.cls)}" onclick="schOnly(this.dataset.c)"`:""}>${n?nm||"✓":"—"}</td>
+      <td>${c.disc&&c.disc.length?c.disc.length:""}</td><td>${c.voices||""}</td></tr>`}).join("")}
+   </table></div>
+   ${listHtml}`;
+}
+function schList(cls,dom){SCH_F.list={cls,dom,k:null};renderSchool();document.getElementById("schList").scrollIntoView({behavior:"smooth"})}
+function schOnly(cls){SCH_F.list={cls,k:"nomaane"};renderSchool();document.getElementById("schList").scrollIntoView({behavior:"smooth"})}
+async function schOpenClass(c){await openClass(c);go("overview")}
+async function schOpenStudent(c,name){await openClass(c);go("map");const s=STATE.rows.find(x=>x.name===name);if(s)openS(s.i)}
 
 document.querySelector(".hero").hidden=false;
 (async function(){if(await googleReturn())return;const s=ses();if(s&&s.phone){SES=s;doLogin(s.phone,s.pin,true)}else showGate()})();

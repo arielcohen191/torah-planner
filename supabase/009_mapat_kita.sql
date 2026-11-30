@@ -15,3 +15,5 @@
 --   mk_get_settings / mk_set_sync_url (קישור Web App ל"עדכון עכשיו") · mk_get מחזיר גם reading ו-sync_url.
 -- עדכון (mapat_kita_extra_grades): mk_access.extra_grades — שכבות נוספות למורי שילוב/בעלי תפקיד ('*' = כל ביה"ס),
 --   מצטרפות ב-_mk_teacher_classes לכיתות ממערכת השעות (תצוגת מורה מקצועי). mk_staff_set_grades · mk_staff_list כולל גם אנשים שנוספו ידנית.
+-- עדכון (mapat_kita_school_scope): mk_school_scope — מפת בית הספר. מנהל/מנהל מערכת: כל ביה"ס + סינון לפי בתים;
+--   מנהלת בית: השכבות של הבית שלה (לפי hanhala_staff_roles / hanhala_roles.layers). החישוב עצמו בצד הלקוח מ-mk_get לכל כיתה.
