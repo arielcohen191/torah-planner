@@ -1385,7 +1385,7 @@ function viewFeedback(){
     kpiBtn('k-orange','בטיפול','בעבודה',c('doing'),'fb-filter','doing','הצג',f==='doing')+kpiBtn('k-green','טופלו','סגורים',c('done'),'fb-filter','done','הצג',f==='done')+'</section>';
   if(S.fbErr)h+='<div class="note bad" role="alert">'+esc(S.fbErr)+'</div>';
   h+='<section class="card tool"><div class="thead"><h2>דוח משובים</h2></div><div class="tbody"><div class="small muted">'+
-    (open.length?open.length+' משובים פתוחים'+(unr?', מתוכם '+unr+' עוד לא דורגו':', כולם דורגו')+'. הדוח מסודר לפי דחיפות ואז לפי כלי, ובכל כלי הקטנים קודם.':'אין משובים פתוחים, אין מה להפיק.')+'</div>'+
+    (open.length?open.length+' משובים פתוחים'+(unr?', מתוכם '+unr+' עוד לא דורגו':', כולם דורגו')+'. הדוח מסודר לפי דחיפות ואז לפי כלי, ובכל כלי הקטנים קודם.':'🎉 אין משובים פתוחים, הכל טופל!')+'</div>'+
     (()=>{const tools=[...new Set(open.map(x=>x.tool))].sort((a,b)=>a.localeCompare(b,'he'));if(tools.length<2){S.fbTool=null;return ''}if(S.fbTool&&!tools.includes(S.fbTool))S.fbTool=null;
       return '<div class="chips" role="group" aria-label="דוח לכלי" style="margin-top:10px"><span class="small muted">דוח עבור:</span>'+
         '<button class="btn sec sm" data-act="fb-tool" data-v="" aria-pressed="'+!S.fbTool+'">כל הכלים ('+open.length+')</button>'+
@@ -1406,7 +1406,7 @@ function viewFeedback(){
       '<label class="small muted" style="display:block;margin-top:8px">הערת מפתח (נכנסת לדוח)<textarea data-fbnote="'+x.id+'" maxlength="1000" rows="2" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);border:1.5px solid #c9d1db;border-radius:10px;padding:8px 10px">'+esc(x.dev_note||'')+'</textarea></label>'+
       '<div class="chips" style="margin-top:8px">'+['new','doing','done'].filter(s=>s!==x.status).map(s=>'<button class="btn sec sm" data-act="fb-set" data-id="'+x.id+'" data-v="'+s+'">'+(s==='new'?'החזרה לחדש':s==='doing'?'סימון בטיפול':'סימון טופל')+'</button>').join('')+
       (x.phone?'<a class="btn sec sm" href="'+wa(x.phone)+'" target="_blank" rel="noopener">מענה בוואטסאפ</a>':'')+'</div></div>'}).join('')
-    :'<div class="empty">'+(f?'אין משובים במצב הזה.':'אין משובים פתוחים.')+'</div>';
+    :'<div class="empty">'+(f?'אין משובים במצב הזה.':'🎉 אין משובים פתוחים. הכל טופל!')+'</div>';
   return h+panel(f?'משובים: '+FBS[f]:'משובים פתוחים (חדשים ובטיפול)',b);
 }
 /* סדר התפריט ותיקיות: נשמר בהעדפות האישיות (prefs.nav). כלי שלא מופיע בהעדפה נוסף לפני התיקייה הראשונה (או בסוף כשאין תיקיות), כדי שכלי חדש לא ייעלם */
@@ -1461,7 +1461,24 @@ function formsRestore(snap){snap.forEach(x=>{const f=root.querySelector('form[da
   x.v.forEach(([n,val,st])=>{const L=[...f.elements].filter(e=>e.name===n);
     if(val!==null){const e=L.find(e=>e.value===val);if(e&&e.checked!==st){e.checked=st;e.dispatchEvent(new Event('change',{bubbles:true}))}}
     else{const i=used[n]||0;used[n]=i+1;const e=L.filter(e=>e.type!=='checkbox'&&e.type!=='radio')[i];if(e&&st!=='')e.value=st}})})}
-function render(){const snap=formsSnap();render0();if(snap.length)formsRestore(snap)}
+function render(){const snap=formsSnap();render0();if(snap.length)formsRestore(snap);fbParty()}
+/* חגיגה כשאין משובים פתוחים: קונפטי וזיקוקים פעם אחת בכל כניסה למסך המשובים */
+function fbParty(){const z=S.view==='feedback'&&S.fb&&isDev()&&!fbOpenList().length;if(!z){S.fbPartyOn=false;return}if(S.fbPartyOn)return;S.fbPartyOn=true;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cv=document.createElement('canvas'),x=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let W=innerWidth,H=innerHeight;
+  cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';
+  cv.width=W*dpr;cv.height=H*dpr;x.scale(dpr,dpr);document.body.appendChild(cv);
+  const C=['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ec407a'],R=(a,b)=>a+Math.random()*(b-a),P=[];
+  for(let i=0;i<160;i++)P.push({t:'c',x:R(0,W),y:R(-H*.6,-10),vx:R(-1.5,1.5),vy:R(2,5),r:R(0,6.28),vr:R(-.2,.2),w:R(6,11),h:R(4,8),c:C[i%C.length]});
+  const boom=()=>{const bx=R(W*.15,W*.85),by=R(H*.12,H*.45),c=C[Math.random()*C.length|0];for(let i=0;i<60;i++){const a=i/60*6.28,v=R(2,6);P.push({t:'f',x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c})}};
+  [0,350,700,1100,1500,1900,2300].forEach(d=>setTimeout(boom,d));
+  const t0=performance.now();
+  (function f(now){const el=now-t0;x.clearRect(0,0,W,H);
+    for(let i=P.length-1;i>=0;i--){const p=P[i];
+      if(p.t==='c'){p.x+=p.vx+Math.sin((now+i*40)/300)*.6;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();if(p.y>H+20)P.splice(i,1)}
+      else{p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.06;p.l-=.013;if(p.l<=0){P.splice(i,1);continue}x.globalAlpha=p.l;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.4,0,6.28);x.fill();x.globalAlpha=1}}
+    if(el<7000&&P.length)requestAnimationFrame(f);else cv.remove()})(t0);
+}
 function render0(){
   if(!S.phone)return renderLogin();
   if(!S.user){root.innerHTML=S.err.data?'<div class="login"><div class="card"><h1>לוח הנהלה</h1><div class="err">אין חיבור לשרת כרגע.</div><button class="btn wide" data-act="refresh">ניסיון נוסף</button></div></div>':'<div class="loading">טוען…</div>';return}
