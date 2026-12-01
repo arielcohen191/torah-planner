@@ -30,6 +30,14 @@ h1{margin:0;font-size:24px}
 .duty .lay{display:inline-block;border-radius:6px;padding:0 8px;margin-top:2px;font-size:14px}
 .L-א{background:var(--La)}.L-ב{background:var(--Lb)}.L-ג{background:var(--Lc)}.L-ד{background:var(--Ld)}.L-ה{background:var(--Le)}.L-ו{background:var(--Lf)}
 .none{color:var(--muted);font-size:15px}
+.gate{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(31,42,55,.1);padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+.gate label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.gate input{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;direction:ltr;text-align:right}
+.gate button{font:inherit;font-weight:700;font-size:17px;min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;cursor:pointer}
+.gate button.sec{background:transparent;color:var(--brand);min-height:40px;font-weight:600}
+.gate .msg{color:#a3221a;font-size:15px;min-height:1.2em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.out{font:inherit;font-size:14px;background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:8px}
 .err{background:#fdecea;border:1px solid #f3b4ae;color:#a3221a;border-radius:12px;padding:16px}
 </style>
 </head>
@@ -48,19 +56,52 @@ function shiftTime(sh,d){
   if(sh.id==='e1')return d===5?'סיום 11:55':'סיום 12:55';
   return sh.label.replace('הפסקה ראשונה (10)','הפסקה 10:00').replace('הפסקה שנייה (12)','הפסקה 12:00').replace('בוקר ','בוקר ');
 }
+const SES_KEYS=['toranut-me','mapat-kita-session'];
+function ses(v){try{if(v===undefined){const own=JSON.parse(localStorage.getItem('toranut-me')||'null');if(own&&own.out)return null;for(const k of SES_KEYS){const x=JSON.parse(localStorage.getItem(k)||'null');if(x&&x.phone&&x.pin)return x}return null}
+  if(v===null){localStorage.setItem('toranut-me',JSON.stringify({out:true}));return}localStorage.setItem('toranut-me',JSON.stringify(v))}catch(e){return null}}
+async function rpc(fn,args){
+  const res=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!res.ok){const e=new Error(res.status===400?'bad_link':'net');throw e}
+  return res.json();
+}
+const ERR={bad:'הסיסמה לא נכונה',locked:'יותר מדי ניסיונות. נסו שוב בעוד רבע שעה.',none:'המספר הזה לא מופיע בלוח התורנויות. פנו להנהלה.',pin_format:'סיסמה של 4 תווים לפחות'};
+function gate(step,phone,msg){
+  let h='<header><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">תורנויות חצר · כנפי רוח</div></div></header><form class="gate" id="g" autocomplete="on">';
+  if(step==='phone')h+='<label>מספר טלפון<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="'+esc(phone||'')+'" placeholder="05X-XXXXXXX"></label><button>המשך</button>';
+  if(step==='pin')h+='<div class="muted small">'+esc(phone)+'</div><label>סיסמה<input name="pin" type="password" autocomplete="current-password" required autofocus></label><div class="small muted">אותה סיסמה של מפת כיתה, אם יש לך.</div><button>כניסה</button><button type="button" class="sec" data-back>מספר אחר</button>';
+  if(step==='new')h+='<div class="muted small">'+esc(phone)+' · כניסה ראשונה — בחרו סיסמה (4 תווים לפחות)</div><label>סיסמה חדשה<input name="n1" type="password" autocomplete="new-password" minlength="4" required autofocus></label><label>שוב, לאימות<input name="n2" type="password" autocomplete="new-password" minlength="4" required></label><button>שמירה וכניסה</button><button type="button" class="sec" data-back>מספר אחר</button>';
+  h+='<div class="msg" id="msg">'+esc(msg||'')+'</div></form>';
+  app.innerHTML=h;
+  const f=document.getElementById('g'),m=document.getElementById('msg');
+  const back=f.querySelector('[data-back]');if(back)back.onclick=()=>gate('phone',phone);
+  f.onsubmit=async e=>{e.preventDefault();m.textContent='רגע…';
+    try{
+      if(step==='phone'){const ph=f.phone.value.replace(/\D/g,'');const r=await rpc('toranut_me_check',{p_phone:ph});
+        if(r.status==='none'){m.textContent=ERR.none;return}gate(r.status==='pin'?'pin':'new',ph);return}
+      if(step==='pin'){const r=await rpc('toranut_me_login',{p_phone:phone,p_pin:f.pin.value});
+        if(r.error){m.textContent=ERR[r.error]||'שגיאה';return}ses({phone,pin:f.pin.value});show(r,true);return}
+      if(step==='new'){if(f.n1.value!==f.n2.value){m.textContent='הסיסמאות לא זהות';return}
+        const r=await rpc('toranut_me_create',{p_phone:phone,p_new_pin:f.n1.value});
+        if(r.error){m.textContent=ERR[r.error]||'שגיאה';return}ses({phone,pin:f.n1.value});show(r,true);return}
+    }catch(err){m.textContent='אין חיבור. נסו שוב בעוד רגע.'}
+  };
+}
 async function load(){
-  if(!/^[a-f0-9]{20,}$/.test(token))return fail('הקישור לא תקין');
-  let r;
-  try{
-    const res=await fetch(CFG.url+'/rest/v1/rpc/toranut_my',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:token})});
-    if(!res.ok)return fail(res.status===400?'הקישור הזה כבר לא פעיל':'לא הצלחנו לטעון. נסו שוב בעוד רגע.');
-    r=await res.json();
-  }catch(e){return fail('אין חיבור. נסו שוב בעוד רגע.')}
+  if(token){
+    if(!/^[a-f0-9]{20,}$/.test(token))return fail('הקישור לא תקין');
+    try{show(await rpc('toranut_my',{p_token:token}),false)}catch(e){fail(e.message==='bad_link'?'הקישור הזה כבר לא פעיל':'לא הצלחנו לטעון. נסו שוב בעוד רגע.')}
+    return;
+  }
+  const s=ses();
+  if(s){try{const r=await rpc('toranut_me_login',{p_phone:s.phone,p_pin:s.pin});if(!r.error){show(r,true);return}}catch(e){}}
+  gate('phone',s&&s.phone);
+}
+function show(r,logged){
   const cfg=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG));if(r.yards&&Object.keys(r.yards).length)cfg.yards=r.yards;
   const order=Object.fromEntries(cfg.shifts.map((s,i)=>[s.id,i]));
   const by={};(r.keys||[]).forEach(k=>{const [sh,d,st]=k.split('@');(by[+d]=by[+d]||[]).push({sh,st})});
   const td=new Date().getDay();
-  let h='<header><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">'+esc(r.name||'')+' · תורנויות חצר · כנפי רוח</div></div></header>';
+  let h='<header class="top"><div style="display:flex;gap:12px;align-items:center"><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">'+esc(r.name||'')+' · תורנויות חצר · כנפי רוח</div></div></div>'+(logged?'<button class="out" id="out">יציאה</button>':'')+'</header>';
   const n=(r.keys||[]).length;
   h+='<div class="muted small">'+(n?n+' תורנויות בשבוע':'אין לך תורנויות בלוח הנוכחי')+(r.updated_at?' · עודכן '+new Date(r.updated_at).toLocaleDateString('he-IL'):'')+'</div>';
   [0,1,2,3,4,5].forEach(d=>{
@@ -77,8 +118,9 @@ async function load(){
     });
     h+='</section>';
   });
-  h+='<div class="muted small">הקישור אישי — לא להעביר הלאה. החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
+  h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
+  const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
 }
 load();
 </script>
