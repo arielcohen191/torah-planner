@@ -29,7 +29,7 @@
       { id: 'grass',   name: 'מגרש דשא',                           shifts: ['b1', 'b2'], yard: 'מגרש דשא' },
       { id: 'backUp',  name: 'חצר אחורית א׳ (ליד מבנה 3)',         shifts: ['b1', 'b2'], yard: 'חצר אחורית א' },
       { id: 'backLo',  name: 'חצר אחורית ב׳ (ליד מבנה 1, פינג פונג)', shifts: ['b1', 'b2'], yard: 'חצר אחורית ב' },
-      { id: 'concr',   name: 'שביל ראשי (ספסלי בטון)',             shifts: ['b1', 'b2'], seat: true, yard: 'שביל ראשי' },
+      { id: 'concr',   name: 'ספסלי בטון (בפינה מעל המבנה החדש)',  shifts: ['b1', 'b2'], seat: true, prio: 3 },
       { id: 'flA',     name: 'קומת שכבה א',                        shifts: ['b1', 'b2'], layer: 'א', floor: true },
       { id: 'flB',     name: 'קומת שכבה ב',                        shifts: ['b1', 'b2'], layer: 'ב', floor: true },
       { id: 'flC',     name: 'קומת שכבה ג',                        shifts: ['b1', 'b2'], layer: 'ג', floor: true },
@@ -68,7 +68,7 @@
       { key: 'בין המבנים', name: 'בין המבנים (בין מבנה 2 ל־3) — כדורסל', st: 'flE' },
       { key: 'חצר אחורית א', name: 'חצר אחורית א׳ — ליד מבנה 3', st: 'backUp' },
       { key: 'חצר אחורית ב', name: 'חצר אחורית ב׳ — ליד מבנה 1 + שולחנות פינג פונג', st: 'backLo' },
-      { key: 'שביל ראשי', name: 'שביל ראשי', st: 'concr' },
+      { key: 'שביל ראשי', name: 'שביל ראשי', st: null },
       { key: 'מגרש דשא', name: 'מגרש דשא', st: 'grass' }
     ]
   };
@@ -268,7 +268,7 @@
       return '';
     });
     if (/אחמ"?ש/.test(t)) add('ahmash');
-    if (/(^|\/)\s*חצר\s*(\/|$)/.test(t)) add('office', 'synth', 'grass', 'backUp', 'backLo', 'flE', 'concr');
+    if (/(^|\/)\s*חצר\s*(\/|$)/.test(t)) add('office', 'synth', 'grass', 'backUp', 'backLo', 'flE');
     if (/קומת ד\s*\/\s*מרכז למידה/.test(t)) { add('flD2'); t = t.replace(/קומת ד\s*\/\s*מרכז למידה/, ''); }
     if (/דשא גדול|מגרש דשא(?! סינטטי)/.test(t)) add('grass');
     if (/סינטטי/.test(t)) add('synth');
@@ -280,7 +280,6 @@
     if (/תחתון|פינג|אחורית ב/.test(t)) add('backLo');
     if (/מקורה/.test(t)) add('office');
     if (/בין המבנים/.test(t)) add('flE');
-    if (/שביל ראשי/.test(t)) add('concr');
     if (/(^|\s)שער/.test(t)) { add('synth'); out.flags.push('"שער" — בהפסקות שובץ בספסל דשא סינטטי (צופה על רחבת השער)'); }
     (t.match(/קומת (?:שכבה )?([אבגדהו])/g) || []).forEach(m => add(...FLOOR[m.slice(-1)]));
     (t.match(/(?:^|[^ת] )שכבה ([אבגדהו])/g) || []).concat(t.match(/^שכבה ([אבגדהו])/) ? [t.match(/^שכבה ([אבגדהו])/)[0]] : []).forEach(m => { const l = m.slice(-1); add(...FLOOR[l]); if (!out.layers.includes(l)) out.layers += l; });

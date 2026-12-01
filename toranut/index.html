@@ -647,7 +647,7 @@ function viewYards(){
         const v=((Y[b]||{})[r.key]||[])[d]||'',c=layCls(v),k=b+'@'+d+'@'+r.st;
         const stOn=S.cfg.stations.some(x=>x.id===r.st);
         return '<td class="ly '+c+'" data-act="yEdit" data-b="'+b+'" data-y="'+esc(r.key)+'" data-d="'+d+'" title="עריכת שכבה">'+esc(v)+'</td>'+
-          '<td class="nm '+c+(stOn&&!A[k]?' empty':'')+'"'+(stOn?' data-act="cell" data-k="'+k+'"':'')+'>'+(stOn?(nm(k)||'חסר'):'<span class="muted">עמדה כבויה</span>')+'</td>'}).join('')+'</tr>';
+          '<td class="nm '+c+(stOn&&!A[k]?' empty':'')+'"'+(stOn?' data-act="cell" data-k="'+k+'"':'')+'>'+(stOn?(nm(k)||'חסר'):'<span class="muted">'+(r.st?'עמדה כבויה':'אין תורן קבוע')+'</span>')+'</td>'}).join('')+'</tr>';
     });
   });
   h+='</tbody></table></div><div class="printonly">שיבוץ: '+(S.data.plan.at?stamp(S.data.plan.at):'—')+' · הודפס: '+stamp(Date.now())+'</div><div class="legend" style="margin-top:8px">'+[...LAY].map(l=>'<span class="L-'+l+'">שכבה '+l+'׳</span>').join('')+'<span class="L-multi">כמה שכבות</span></div><figure class="ymap"><img src="yards-map.jpg" alt="מפת חצרות בית הספר"></figure></div>';
