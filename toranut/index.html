@@ -388,7 +388,7 @@ function viewBoard(){
   const EK=new Set(emptyKeys());if(S.onlyEmpty)show=show.filter(sh=>[...EK].some(k=>k.startsWith(sh.id+'@')));
   const R2=S.R.people.reduce((m,p)=>(m[p.id]=p,m),{});
   const people=S.data.staff.filter(s=>!prof(s.id).excluded).slice().sort((a,b)=>a.name.localeCompare(b.name,'he'));
-  let h='<div class="card topbar noprint"><div><h1>לוח תורנויות</h1><div class="muted small">לחיצה על משבצת: החלפת תורן. שיבוץ ידני ננעל ונשמר בהרצה הבאה.</div></div><div class="row"><button class="btn sm" data-act="print" title="הלוח הקבוע, בלי נעדרים ומחליפים של היום">הדפסה לפרסום</button><button class="btn sec sm" data-act="printNow" title="כולל הנעדרים והמחליפים של היום">הדפסת מצב היום</button><button class="btn sec sm" data-act="ppAll" title="דף לכל איש צוות: הלוח כולו, והתורנויות שלו מסומנות">הדפסה אישית לכל הצוות</button><button class="btn sec sm" data-act="csv">הורדה לאקסל</button></div></div>'+
+  let h='<div class="card topbar noprint"><div><h1>לוח תורנויות</h1><div class="muted small">לחיצה על משבצת: החלפת תורן. שיבוץ ידני ננעל ונשמר בהרצה הבאה.</div></div><div class="row"><button class="btn sm" data-act="print" title="הלוח הקבוע, בלי נעדרים ומחליפים של היום">הדפסה לפרסום</button><button class="btn sec sm" data-act="printNow" title="כולל הנעדרים והמחליפים של היום">הדפסת מצב היום</button><button class="btn sec sm" data-act="lnOpen" title="קישור אישי לכל איש צוות — רואה רק את התורנויות שלו">קישורים אישיים</button><button class="btn sec sm" data-act="ppAll" title="דף לכל איש צוות: הלוח כולו, והתורנויות שלו מסומנות">הדפסה אישית לכל הצוות</button><button class="btn sec sm" data-act="csv">הורדה לאקסל</button></div></div>'+
     '<div class="card noprint focusbar"><label for="focusSel"><b>תצוגה לפי איש צוות</b></label><select id="focusSel" data-ch="focus"><option value="">— כל הצוות —</option>'+
       people.map(s=>'<option value="'+s.id+'"'+(F&&F.id===s.id?' selected':'')+'>'+esc(s.name)+' ('+R2[s.id].got+'/'+R2[s.id].target+')</option>').join('')+'</select>'+
       (F?'<button class="btn sec sm" data-act="focusPrev">‹ הקודם</button><button class="btn sec sm" data-act="focusNext">הבא ›</button><button class="btn sec sm" data-act="unfocus">ניקוי</button><button class="btn sm" data-act="ppOne">הדפסה אישית ל'+esc(F.name)+'</button>':'')+'</div>'+
@@ -453,6 +453,25 @@ function mergeStaff(keepId,dupId){
   S.data.staff=S.data.staff.filter(x=>x.id!==dupId);
   S.data.plan.stale=true;recompute();save(true);render();toast('אוחדו: '+k.name+' = '+d.name);
 }
+/* קישור סודי אישי: me.html?t=… — רואה רק את התורנויות שלו, בלי כניסה ובלי עריכה */
+function linkUrl(t){return location.origin+location.pathname.replace(/[^/]*$/,'')+'me.html?t='+t}
+function linkMsg(s,t){return 'שלום '+s.name.split(' ')[0]+', זה הקישור האישי שלך לתורנויות החצר (מתעדכן אוטומטית):\n'+linkUrl(t)+'\nהקישור אישי — לא להעביר הלאה.'}
+async function openLinks(){
+  try{const r=await rpc('toranut_links_get',{p_phone:S.phone});S.links=r||{};S.modal={kind:'links',q:''};render()}
+  catch(e){toast('לא הצלחתי ליצור קישורים: '+(e.message||e))}
+}
+function linksModal(){
+  const q=S.modal.q||'',A=curAssign(),cnt={};Object.values(A).forEach(id=>cnt[id]=(cnt[id]||0)+1);
+  const L=S.data.staff.filter(s=>!q||s.name.includes(q)).slice().sort((a,b)=>a.name.localeCompare(b.name,'he'));
+  return '<div class="overlay" data-act="close"><div class="modal" role="dialog" aria-modal="true" data-act="noop" style="max-width:720px"><div class="mhead">קישורים אישיים לצוות</div><div class="mbody">'+
+    '<div class="small muted">כל איש צוות רואה בקישור שלו רק את התורנויות שלו, מתעדכן אוטומטית אחרי כל שיבוץ. בלי כניסה ובלי אפשרות עריכה. "חידוש" מבטל את הקישור הקודם.</div>'+
+    '<input type="search" id="mq" class="fsel" placeholder="חיפוש שם" value="'+esc(q)+'">'+
+    '<div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px">'+L.map(s=>{const t=S.links[s.id],ph=phoneOf(s);
+      return '<div class="row small" style="justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line)"><div><b>'+esc(s.name)+'</b> <span class="muted">· '+(cnt[s.id]||0)+' תורנויות</span></div><div class="row" style="gap:6px">'+
+        (t?(ph?'<a class="btn sm" style="background:#1f8f4e;text-decoration:none;min-height:36px" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(linkMsg(s,t))+'">וואטסאפ</a>':'')+
+        '<button class="btn sec sm" style="min-height:36px" data-act="lnCopy" data-id="'+s.id+'">העתקה</button><a class="btn sec sm" style="min-height:36px;text-decoration:none" target="_blank" rel="noopener" href="'+esc(linkUrl(t))+'">צפייה</a><button class="btn sec sm" style="min-height:36px" data-act="lnRenew" data-id="'+s.id+'">חידוש</button>':'<span class="muted">אין קישור</span>')+'</div></div>'}).join('')+'</div>'+
+    '</div><div class="mfoot"><button class="btn sec sm" data-act="lnCopyAll">העתקת כל הקישורים</button><button class="btn sm" data-act="close">סגירה</button></div></div></div>'}
+function copyText(t){try{navigator.clipboard.writeText(t);toast('הועתק')}catch(e){prompt('להעתקה:',t)}}
 function personModal(){
   const M=S.modal,used=new Set(S.data.staff.filter(x=>x.form||x.manual).map(x=>x.tt).filter(Boolean));
   const tts=Object.keys(S.tt).filter(n=>!used.has(n)).sort();
@@ -1080,6 +1099,7 @@ function renderModal(){
   if(S.modal.kind==='fixplan')return fixPlanModal();
   if(S.modal.kind==='import')return importModal();
   if(S.modal.kind==='person')return personModal();
+  if(S.modal.kind==='links')return linksModal();
   if(S.modal.kind==='confirm')return '<div class="overlay" data-act="close"><div class="modal" role="alertdialog" aria-modal="true" data-act="noop"><div class="mhead">'+esc(S.modal.title)+'</div><div class="mbody"><p>'+esc(S.modal.text)+'</p></div><div class="mfoot"><button class="btn sec sm" data-act="close">ביטול</button><button class="btn sm" data-act="cyes" style="background:var(--red)">'+esc(S.modal.yes)+'</button></div></div></div>';
   const M=S.modal,[sid,dd,stid]=M.k.split('@'),sh=shiftOf(sid),st=stOf(stid),d=+dd;
   const A=S.data.plan.assign,cur=A[M.k];
@@ -1205,6 +1225,10 @@ root.addEventListener('click',async e=>{
   if(S.preview&&!(a==='cyes'&&S.modal&&S.modal.restore)&&/^(run|pNew|pSave|pDel|import|yImport|pick|clear|unlock|place|placeAt|fix|kFix|radd|redit|rdel|rreset|rsave|rconfirm|cyes|yEdit|ySave|yClear|impPaste|vSave|abAdd|abEnd|abOpenEnd|abBack|abOk|subPick|subClear|subAuto|subSet|fixNow|fixApply|ttApply|ttUndo|mRem|mDel)$/.test(a)){toast('זו גרסה ישנה (קריאה בלבד). לחצו "שחזור" כדי לעבוד עליה, או "חזרה לנוכחית".');return}
   if(S.preview&&a==='cell'){toast('קריאה בלבד — זו גרסה ישנה');return}
   if(a==='printYards'){printYards();return}
+  if(a==='lnOpen'){openLinks();return}
+  if(a==='lnCopy'){const s=S.data.staff.find(x=>x.id===b.dataset.id);copyText(linkMsg(s,S.links[s.id]));return}
+  if(a==='lnCopyAll'){copyText(S.data.staff.filter(s=>S.links[s.id]).map(s=>s.name+': '+linkUrl(S.links[s.id])).join('\n'));return}
+  if(a==='lnRenew'){const s=S.data.staff.find(x=>x.id===b.dataset.id);if(!confirm('ליצור קישור חדש ל'+s.name+'? הקישור הקודם יפסיק לעבוד.'))return;rpc('toranut_link_renew',{p_phone:S.phone,p_staff:s.id}).then(t=>{S.links[s.id]=t;render();toast('נוצר קישור חדש')}).catch(e=>toast('שגיאה: '+(e.message||e)));return}
   if(a==='pNew'){S.modal={kind:'person',role:'teacher'};render();return}
   if(a==='pSave'){personSave();return}
   if(a==='pDel'){const s=S.data.staff.find(x=>x.id===b.dataset.id);if(!s||!confirm('להסיר את '+s.name+' מהצוות? השיבוצים שלו/ה יתפנו.'))return;const A=S.data.plan.assign;Object.keys(A).forEach(k=>{if(A[k]===s.id){delete A[k];delete S.data.plan.locked[k]}});S.data.rules=S.data.rules.filter(r=>!(r.src==='personal'&&r.who.ids&&r.who.ids[0]===s.id));S.data.staff=S.data.staff.filter(x=>x!==s);S.data.plan.stale=true;recompute();save(true);render();return}
