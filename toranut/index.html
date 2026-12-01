@@ -306,7 +306,7 @@ function viewSum(){
 function levers(){
   const c=S.cfg,L=[];
   const concr=c.stations.find(x=>x.id==='concr');
-  if(concr){const n=c.shifts.filter(sh=>concr.shifts.includes(sh.id)).reduce((a,sh)=>a+sh.days.length,0);L.push('לוותר על <b>ספסלי הבטון (חדש)</b> — חוסך '+n+' עמדות (מסך "עמדות")')}
+  if(concr){const n=c.shifts.filter(sh=>concr.shifts.includes(sh.id)).reduce((a,sh)=>a+sh.days.length,0);L.push('לוותר על <b>ספסלי הבטון</b> — חוסך '+n+' עמדות (מסך "עמדות")')}
   const aides=S.R.people.filter(p=>p.status==='in'&&p.role==='aide').length;L.push('תורנות נוספת לסייעות — מוסיף עד '+aides+' (מסך "כללים")');
   return '<h3>אפשרויות לסגור את הפער</h3><ul>'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
 }
