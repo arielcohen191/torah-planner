@@ -61,11 +61,11 @@
   var ME=null,HIST=[],pan,btn,body,inp,busy=false;
   function addMsg(cls,html){var m=document.createElement('div');m.className='rch-m '+cls;m.innerHTML=html;body.appendChild(m);body.scrollTop=body.scrollHeight;return m}
   function greet(){body.innerHTML='';
-    addMsg('bot','<b>שלום '+esc(ME.greet)+', כאן רוחי 🪶</b><br>אני עוזר טכני לכלים של כנפי רוח. אפשר לשאול אותי איך עושים משהו באתר, או למה משהו מוצג ככה.<br>במה אפשר לעזור?');
+    addMsg('bot','<b>שלום '+esc(ME.greet)+', כאן רוחי 🪶</b><br>אני '+(ME.fem?'עוזרת טכנית':'עוזר טכני')+' לכלים של כנפי רוח. אפשר לשאול אותי איך עושים משהו באתר, או למה משהו מוצג ככה.<br>במה אפשר לעזור?');
     var c=document.createElement('div');c.className='rch-chips';c.innerHTML=(CHIPS[TOOL]||[]).map(function(q){return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('');body.appendChild(c)}
   function send(q){q=String(q||'').trim();if(!q||busy)return;busy=true;inp.value='';
     var ch=body.querySelector('.rch-chips');if(ch)ch.remove();
-    addMsg('me',br(q));var w=addMsg('bot wait','רוחי חושב…');
+    addMsg('me',br(q));var w=addMsg('bot wait','רוחי '+(ME.fem?'חושבת':'חושב')+'…');
     ask({phone:phone(),tool:TOOL,page:location.pathname+location.hash,q:q,history:HIST}).then(function(r){w.remove();busy=false;
       if(r&&r.answer){HIST.push({role:'user',content:q},{role:'assistant',content:r.answer});HIST=HIST.slice(-8);var bm=addMsg('bot',br(r.answer));
         if(r.feedback)fbLink(bm,r.feedback);return}
