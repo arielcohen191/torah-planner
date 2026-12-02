@@ -754,7 +754,7 @@
     })));
     const valid = (k, id) => { const s = by[id]; if (!s) return false; const [a, d, b] = k.split('@'); return !canStand(cfg, s, C.P[id], tt, a, +d, b); };
     // שיבוץ ידני (נעול) גובר על כללים והעדפות — נשבר רק אם האדם לא נמצא בבית הספר בזמן הזה או הוחרג
-    const lockedOk = (k, id) => { const s = by[id]; if (!s || C.P[id].excluded) return false; const [a, d] = k.split('@'); const sh = cfg.shifts.find(x => x.id === a); return !!sh && presence(s, sh, +d, tt).ok; };
+    const lockedOk = (k, id) => { const s = by[id]; if (!s) return false; /* שיבוץ ידני נעול גובר גם על החרגה */ const [a, d] = k.split('@'); const sh = cfg.shifts.find(x => x.id === a); return !!sh && presence(s, sh, +d, tt).ok; };
     const A = {}, broken = [], lockBroken = [];
     keys.forEach(k => { const id = assign[k]; if (!id) return; const isL = locked && locked[k] === id;
       if (isL ? lockedOk(k, id) : valid(k, id)) A[k] = id; else { broken.push(k); if (isL) lockBroken.push(k); } });

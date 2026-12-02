@@ -1169,10 +1169,12 @@ function renderModal(){
   const A=S.data.plan.assign,cur=A[M.k];
   const R2=S.R.people.reduce((m,p)=>(m[p.id]=p,m),{});
   const busy={};Object.keys(A).forEach(k=>{if(k.startsWith(sid+'@'+d+'@')&&k!==M.k)busy[A[k]]=1});
-  const cands=S.data.staff.filter(s=>!prof(s.id).excluded).map(s=>{
-    const f=T.formAllows(s,sh,d,prof(s.id)),pr=T.presence(s,sh,d,S.tt,prof(s.id));
-    const ok=!f&&pr.ok&&!busy[s.id];const p=R2[s.id];
-    return {s,ok,why:f||(!pr.ok&&pr.why)||(busy[s.id]&&'כבר משובץ/ת בעמדה אחרת באותו זמן')||'',p,free:p.got<p.target};
+  // מוחרגים לא נכנסים לשיבוץ האוטומטי, אבל אפשר לשבץ אותם ידנית (מופיעים ב"להציג גם מי שלא זמין/ה")
+  const cands=S.data.staff.map(s=>{
+    const P0=prof(s.id),ex=P0.excluded,PP=ex?Object.assign({},P0,{excluded:false}):P0;
+    const f=T.formAllows(s,sh,d,PP),pr=T.presence(s,sh,d,S.tt,PP);
+    const ok=!ex&&!f&&pr.ok&&!busy[s.id];const p=R2[s.id]||{got:0,target:0};
+    return {s,ok,why:(ex&&!f&&pr.ok&&!busy[s.id]?'מחוץ לשיבוץ האוטומטי — אפשר לשבץ ידנית':'')||f||(!pr.ok&&pr.why)||(busy[s.id]&&'כבר משובץ/ת בעמדה אחרת באותו זמן')||'',p,free:p.got<p.target};
   }).filter(c=>c.ok||M.all||c.s.id===S.focus).sort((a,b)=>((b.s.id===S.focus)-(a.s.id===S.focus))||(b.ok-a.ok)||(b.free-a.free)||(a.p.got-b.p.got));
   return '<div class="overlay" data-act="close"><div class="modal" role="dialog" aria-modal="true" data-act="noop"><div class="mhead">'+esc(st.name)+' · '+esc(sh.label)+' · '+D[d]+'</div><div class="mbody">'+
    '<div class="row"><input type="search" id="mq" placeholder="חיפוש" value="'+esc(M.q||'')+'"><label class="small"><input type="checkbox" data-act="mall"'+(M.all?' checked':'')+'> להציג גם מי שלא זמין/ה</label></div>'+

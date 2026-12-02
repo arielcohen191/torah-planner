@@ -45,6 +45,7 @@ h1{margin:0;font-size:24px}
 .ap textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
 .ap .chk{display:flex;flex-wrap:wrap;gap:6px}.ap .chk label{display:flex;gap:6px;align-items:center;background:#f2f5f9;border-radius:8px;padding:6px 10px;font-size:15px}
 .sw .st{font-size:13px;border-radius:999px;padding:1px 8px;margin-inline-start:6px;white-space:nowrap}
+.apl .row2{display:flex;gap:8px}.apl .row2 button{flex:1;min-height:42px;font-size:16px}
 .sw{border-top:1px solid var(--line);padding-top:8px;font-size:15px;display:flex;flex-direction:column;gap:6px}
 .sw .row2{display:flex;gap:8px}.sw .row2 button{flex:1;min-height:42px;font-size:16px}
 .pick{display:flex;flex-direction:column;gap:6px}.pick label{display:flex;gap:8px;align-items:center;background:#f2f5f9;border-radius:8px;padding:8px 10px;font-size:15px}
@@ -183,6 +184,23 @@ async function swaps(r,cfg,lbl,logged){
         if(x.error){m.textContent=E[x.error]||'לא נשלח';return}L.swaps=x.swaps;f.remove();draw();box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
   };
 }
+/* אחראי/ת חלוקת החצרות (למשל נירית): רואה ועונה על כל המשובים על החצרות, בלי גישה לכלי */
+async function yardReview(logged){
+  const box=document.getElementById('yrv');if(!box)return;
+  const auth=()=>{const s=ses();return logged?{p_phone:s.phone,p_pin:s.pin,p_token:null}:{p_phone:null,p_pin:null,p_token:token}};
+  let R;try{R=await rpc('toranut_yf_list',auth())}catch(e){return}
+  if(!R||!R.reviewer)return;
+  const draw=()=>{const I=R.items||[],n=I.filter(x=>x.status==='new').length;
+    box.innerHTML='<section class="act ap"><b>משובים על חלוקת החצרות — לטיפולך'+(n?' ('+n+' חדשים)':'')+'</b><div class="small muted">התשובה מופיעה לאיש הצוות בדף שלו. ההנהלה רואה גם כן.</div>'+
+      (I.length?I.map(a=>'<div class="apl"><div><b>'+esc(a.name||'')+'</b> <span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'חדש')+'</span></div><div>'+esc(a.body)+'</div>'+
+        (a.reply?'<div class="rep"><b>תשובה'+(a.replied_by?' ('+esc(a.replied_by)+')':'')+':</b> '+esc(a.reply)+'</div>':'')+
+        '<textarea data-yr="'+a.id+'" placeholder="תשובה (לא חובה)" style="min-height:50px;margin-top:6px"></textarea><div class="row2" style="margin-top:6px"><button class="ok" data-yrs="'+a.id+'">שליחה וסימון כטופל</button>'+(a.status==='done'?'<button class="sec" data-yro="'+a.id+'">פתיחה מחדש</button>':'')+'</div></div>').join(''):'<div class="muted small">אין משובים עדיין</div>')+'</section>';
+    const go=async(id,txt,done)=>{try{const x=await rpc('toranut_yf_reply',Object.assign(auth(),{p_id:+id,p_reply:txt,p_done:done}));if(x&&x.items){R=x;draw()}}catch(e){}};
+    box.querySelectorAll('[data-yrs]').forEach(b=>b.onclick=()=>{b.disabled=true;go(b.dataset.yrs,(box.querySelector('[data-yr="'+b.dataset.yrs+'"]')||{}).value||'',true)});
+    box.querySelectorAll('[data-yro]').forEach(b=>b.onclick=()=>{b.disabled=true;go(b.dataset.yro,'',false)});
+  };
+  draw();
+}
 function show(r,logged){
   const cfg=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG));if(r.yards&&Object.keys(r.yards).length)cfg.yards=r.yards;
   const order=Object.fromEntries(cfg.shifts.map((s,i)=>[s.id,i]));
@@ -210,7 +228,7 @@ function show(r,logged){
     });
     h+='</section>';
   });
-  h+='<div id="sws"></div><div id="aps"></div>';
+  h+='<div id="yrv"></div><div id="sws"></div><div id="aps"></div>';
   h+='<section class="act"><button class="sec" id="yfOpen">💬 משוב על חלוקת החצרות</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
@@ -226,6 +244,7 @@ function show(r,logged){
       ((a.keys||[]).length?'<div class="small muted">'+a.keys.map(k=>esc(lbl(k))).join(' · ')+'</div>':'')+'<div>'+esc(a.body)+'</div>'+(a.reply?'<div class="rep"><b>תשובת ההנהלה:</b> '+esc(a.reply)+'</div>':'')+'</div>').join('')+'</section>':''};
   call('appeals','appeals',{}).then(x=>list(x.appeals)).catch(()=>{});
   swaps(r,cfg,lbl,logged);
+  yardReview(logged);
   const yo=document.getElementById('yfOpen');if(yo)yo.onclick=()=>{
     if(document.getElementById('yfForm'))return;
     const areas=(cfg.yardRows||[]).map(y=>y.name);
