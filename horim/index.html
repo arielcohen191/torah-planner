@@ -999,7 +999,11 @@ async function staffStart(){
   const s=document.createElement('script');s.src='/feedback/badge.js';s.defer=true;document.body.appendChild(s);
 }
 
-if(P.tok||P.ptok||P.ttok){root.addEventListener('click',parentClick);parentStart()}else staffStart();
+/* יום ההורים מושבת עד יום ההורים הבא (2.12.2026). כדי להפעיל מחדש: YH_CLOSED=false, ובשרת — ההוראות בסוף supabase/075_kr_enforce_horim_off.sql.
+   לפני ההפעלה חובה להוסיף לכניסת הצוות כאן את מסך הסיסמה (KRAuth.gate, כמו במילוי מקום): השרת כבר דורש כניסה בסיסמה. */
+const YH_CLOSED=true;
+if(YH_CLOSED)root.innerHTML='<div class="login"><div class="card" style="text-align:center">'+LOGO.replace('>',' style="height:64px">')+'<h1>יום הורים</h1><p style="font-size:18px;margin:8px 0">יום ההורים הסתיים. תודה לכל מי שהגיע!</p><p class="muted">הכלי סגור עד יום ההורים הבא.</p></div></div>';
+else if(P.tok||P.ptok||P.ttok){root.addEventListener('click',parentClick);parentStart()}else staffStart();
 </script>
 </body>
 </html>

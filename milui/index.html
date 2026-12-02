@@ -178,6 +178,7 @@ td select,td input{min-height:44px;font-size:16px;padding:0 10px}
 </head>
 <body>
 <div id="root"><div class="loading">טוען…</div></div>
+<script src="/assets/kr-auth.js"></script>
 <script src="/as/as.js"></script>
 <script>
 const CFG={url:'https://onocjgbtensczpdbeanf.supabase.co',key:'sb_publishable_JpV-E-qPnV9ZdnRnY9Kv8Q_TaRzCnyc'};
@@ -293,10 +294,9 @@ function render(){
   const f=root.querySelector('[autofocus]');if(f)f.focus();
 }
 function renderLogin(err){
-  root.innerHTML='<div class="login"><form class="card" id="loginForm"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>מילוי מקום</h1><div class="muted">כנפי רוח · כניסה לצוות הניהול</div>'+
-   '<label for="ph" style="font-weight:600">מספר טלפון</label><input id="ph" name="tel" type="tel" inputmode="tel" autocomplete="tel" required autofocus>'+
-   (err?'<div class="err">'+esc(err)+'</div>':'')+'<button class="btn wide" type="submit">כניסה</button></form></div>';
-  root.querySelector('#ph').focus();
+  KRAuth.gate({root,err,phone:S.phone,head:'<img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>מילוי מקום</h1><div class="muted">כנפי רוח · כניסה בטלפון ובסיסמה אישית</div>',
+    verify:ph=>rpc('milui_login',{p_phone:ph}).then(n=>n?null:'המספר הזה לא מורשה להיכנס.',()=>'אין חיבור לשרת. נסו שוב.'),
+    ok:async ph=>{S.phone=ph;try{localStorage.setItem('milui_phone',ph)}catch(x){};try{await load(true);render();checkNotices()}catch(x){renderLogin('אין חיבור לשרת. נסו שוב.')}}});
 }
 function kpi(cls,title,sub,n,go,pressed){return '<button type="button" class="kpi '+cls+'" data-act="kpi" data-k="'+go+'"'+(pressed!=null?' aria-pressed="'+pressed+'"':'')+'><div><b>'+title+'</b><span>'+sub+'</span><span class="go">'+({open:'מצא מחליף ←',asking:'לרשימה ←',done:'לרשימה ←',absent:'להיעדרויות ←',undone:'הצג ←',paid:'הצג ←',all:'הצג הכול ←'}[go])+'</span></div><span class="n">'+n+'</span></button>'}
 
@@ -593,7 +593,7 @@ function handleErr(e){
   if(e.message==='no_access'){logout('המספר הזה לא מורשה להיכנס.');return}
   console.error(e);toast('משהו לא הצליח. בדקו חיבור לאינטרנט ונסו שוב.');
 }
-function logout(msg){S.phone=null;S.data=null;try{localStorage.removeItem('milui_phone')}catch(e){};renderLogin(msg)}
+function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.data=null;try{localStorage.removeItem('milui_phone')}catch(e){};renderLogin(msg)}
 async function saveTeacher(id){const g=f=>{const el=root.querySelector('[data-f="'+f+'"][data-id="'+id+'"]');return el?(el.value.trim()||null):null};
   const t=S.data.T[id];t.phone=g('phone');t.email=g('email');t.nick=g('nick');
   try{await rpc('milui_save_teacher',{p_phone:S.phone,p:{id,phone:t.phone,email:t.email,channel:t.channel,gender:t.gender||'',nick:t.nick||''}});toast('נשמר: '+t.name)}catch(e){handleErr(e)}}

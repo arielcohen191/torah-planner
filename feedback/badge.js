@@ -140,5 +140,7 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
   /* רוחי (בוט העזרה) נטען יחד עם כפתור המשוב בכל הכלים */
-  (function(){var sc=document.createElement('script');sc.src='/help/ruchi.js';sc.defer=true;document.head.appendChild(sc)})();
+  /* רוחי מזדהה עם אסימון הכניסה, ולכן kr-auth נטען לפניו גם בדפים שלא טוענים אותו בעצמם */
+  (function(){function go(){var sc=document.createElement('script');sc.src='/help/ruchi.js';sc.defer=true;document.head.appendChild(sc)}
+    if(window.KRAuth)return go();var k=document.createElement('script');k.src='/assets/kr-auth.js';k.onload=go;k.onerror=go;document.head.appendChild(k)})();
 })();

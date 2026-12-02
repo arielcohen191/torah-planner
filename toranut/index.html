@@ -151,6 +151,7 @@ html.pfit nav.rail,html.pfit .noprint,html.pfit .toast,.pfit .noprint{display:no
 </head>
 <body>
 <div id="root"><div class="loading">טוען…</div></div>
+<script src="/assets/kr-auth.js"></script>
 <script src="/as/as.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -302,9 +303,9 @@ function render(){
   const m2=document.querySelector('.modal .mbody');if(m2&&S.modal&&S.modal.keepScroll)m2.scrollTop=mScroll;
 }
 function renderLogin(err){
-  root.innerHTML='<div class="login"><form class="card" id="loginForm"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>תורנויות חצר</h1><div class="muted">כנפי רוח · כניסה לצוות הניהול</div>'+
-   '<label for="ph" style="font-weight:600">מספר טלפון</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" required autofocus>'+
-   (err?'<div class="err">'+esc(err)+'</div>':'')+'<button class="btn" type="submit">כניסה</button></form></div>';
+  KRAuth.gate({root,err,phone:S.phone,head:'<img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>תורנויות חצר</h1><div class="muted">כנפי רוח · כניסה לצוות הניהול בטלפון ובסיסמה אישית</div>',
+    verify:ph=>rpc('milui_login',{p_phone:ph}).then(n=>n?null:'המספר הזה לא מורשה להיכנס.',()=>'אין חיבור לשרת. נסו שוב.'),
+    ok:async ph=>{S.phone=ph;try{localStorage.setItem('milui_phone',ph)}catch(x){}render();try{await load();render()}catch(x){renderLogin('אין חיבור לשרת. נסו שוב.')}}});
 }
 
 /* ---------- איפה תקוע ---------- */
@@ -1343,7 +1344,7 @@ root.addEventListener('click',async e=>{
   if(a==='vRestore'){const id=b.dataset.id,meta=(S.versions||[]).find(v=>String(v.id)===String(id));S.modal={kind:'confirm',title:'שחזור גרסה',text:'לשחזר את הגרסה '+(meta?(meta.label||stamp(meta.at)):'')+'? השיבוץ, הכללים וחלוקת החצרות יחזרו למצב של אז. המצב הנוכחי יישמר קודם כגרסה.',yes:'לשחזר',fn:null,restore:id};render();return}
   if(a==='vSave'){const l=((document.getElementById('vlabel')||{}).value||'').trim();addVersion('שמירה ידנית',l).then(()=>{toast('הגרסה נשמרה');loadVersions()});return}
   if(a==='nav'){S.view=b.dataset.v;if(S.view==='hist')S.versions=null;render();window.scrollTo(0,0)}
-  else if(a==='logout'){try{localStorage.removeItem('milui_phone')}catch(x){}S.phone=null;S.data=null;render()}
+  else if(a==='logout'){if(window.KRAuth)KRAuth.out();try{localStorage.removeItem('milui_phone')}catch(x){}S.phone=null;S.data=null;render()}
   else if(a==='run')run();
   else if(a==='import'){S.modal=null;render();importSheet()}
   else if(a==='impPaste'){const t=(document.getElementById('pasteBox')||{}).value||'';if(t.trim())applyImport(parseCSV(t))}

@@ -117,7 +117,7 @@
     w.addEventListener('keydown',function(e){if(e.key==='Escape')done(false)})}
   /* נבדק גם אחרי כניסה לכלי (הטלפון נשמר רק אחרי ההתחברות), בלי לרענן את הדף */
   var tried='';
-  function init(){var ph=phone();if(!ph||ph===tried||ME)return;tried=ph;
+  function init(){var ph=phone();if(!ph||ME)return;var key=ph+'|'+(window.KRAuth&&KRAuth.session()?1:0);if(key===tried)return;tried=key;
     rpc('ruchi_me',{phone:ph}).then(function(r){if(!r||!r.ok)return;ME=r;build();announce(r.pending)}).catch(function(){tried=''})}
   setInterval(init,3000);addEventListener('storage',init);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(init,400)});else setTimeout(init,400);

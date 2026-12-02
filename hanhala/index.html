@@ -259,6 +259,7 @@ div.tl{display:flex;flex-direction:column;align-items:stretch;gap:8px;border:0;b
 <div id="root"><div class="loading">טוען…</div></div>
 <script src="/toranut/engine.js"></script>
 <script src="/demo/demo.js"></script>
+<script src="/assets/kr-auth.js"></script>
 <script>
 'use strict';
 const CFG={url:'https://onocjgbtensczpdbeanf.supabase.co',key:'sb_publishable_JpV-E-qPnV9ZdnRnY9Kv8Q_TaRzCnyc'};
@@ -1343,9 +1344,10 @@ function viewAs(){
     '<div class="frow"><label>חיפוש לפי שם או תפקיד<input type="search" id="asQ" value="'+esc(S.asQ||'')+'" placeholder="למשל: גילה, מחנכת, רכזת" autocomplete="off"></label></div><div class="plist" id="asList">'+peopleList()+'</div>');
 }
 function resetData(){Object.assign(S,{maintShot:null,maintPh:null,maint:null,maintMsg:null,maintErr:null,maintF:null,maintDraft:null,team:null,teamF:null,todoPeople:null,todoDraft:null,todo:null,todoEdit:null,todoDel:null,todoMsg:null,todoErr:null,todoF:null,ped:null,pedNew:null,pedMsg:null,pedErr:null,user:null,house:null,milui:null,tor:null,mk:null,say:null,plans:null,admin:null,dataMonth:null,my:null,myMonth:null,fb:null,fbOpen:0,edit:null,filter:0,saved:null})}
-function startAs(p){S.realPhone=S.phone;S.phone=p.phone;S.asName=p.name;try{localStorage.setItem('kr_as',JSON.stringify({real:S.realPhone,phone:p.phone,name:p.name}))}catch(e){}
+async function startAs(p){let tok;try{tok=await KRAuth.asStart(p.phone)}catch(e){S.peopleErr=e.message==='no_target'?'לאיש הצוות הזה אין כניסה לכלים.':'לא ניתן להתחיל צפייה כרגע. נסו שוב.';render();return}
+  S.realPhone=S.phone;S.phone=p.phone;S.asName=p.name;try{localStorage.setItem('kr_as',JSON.stringify({real:S.realPhone,phone:p.phone,name:p.name,tok}))}catch(e){}
   resetData();S.view='home';history.pushState(null,'',location.pathname);render();refresh(true);window.scrollTo(0,0)}
-function stopAs(){S.phone=S.realPhone;S.realPhone=null;S.asName=null;try{const a=JSON.parse(localStorage.getItem('kr_as')||'null');localStorage.removeItem('kr_as');if(a&&a.mk)rpc('mk_as_stop',{p_token:a.mk}).catch(()=>{})}catch(e){}
+function stopAs(){S.phone=S.realPhone;S.realPhone=null;S.asName=null;try{const a=JSON.parse(localStorage.getItem('kr_as')||'null');localStorage.removeItem('kr_as');KRAuth.asStop(a);if(a&&a.mk)rpc('mk_as_stop',{p_token:a.mk}).catch(()=>{})}catch(e){}
   resetData();S.view='viewas';history.pushState(null,'','#viewas');render();refresh(true).then(()=>loadPeople().then(render))}
 /* ---------- משובים מהצוות (מנהל מערכת בלבד) ---------- */
 const FBK={bug:['תקלה','red'],idea:['רעיון','green'],question:['שאלה','orange']};
@@ -1501,12 +1503,11 @@ function render0(){
   root.innerHTML=shell(h);
 }
 function renderLogin(err){
-  root.innerHTML='<div class="login"><form class="card" id="loginForm"><img src="/icons/kanfei-ruach-logo.png" alt="" class="llogo"><h1>כנפי רוח</h1><div class="muted">הדף האישי של אנשי הצוות ולוח ההנהלה · כניסה עם מספר הטלפון שלך</div>'+
-   '<label for="ph" style="font-weight:600">מספר טלפון</label><input id="ph" name="tel" type="tel" inputmode="tel" autocomplete="tel" required autofocus>'+
-   (err?'<div class="err" role="alert">'+esc(err)+'</div>':'')+'<button class="btn wide" type="submit">כניסה</button></form></div>';
-  root.querySelector('#ph').focus();
+  KRAuth.gate({root,err,phone:S.phone,head:'<img src="/icons/kanfei-ruach-logo.png" alt="" class="llogo"><h1>כנפי רוח</h1><div class="muted">הדף האישי של אנשי הצוות ולוח ההנהלה · כניסה בטלפון ובסיסמה אישית</div>',
+    verify:ph=>rpc('hanhala_me',{p_phone:ph}).then(()=>null,x=>x.message==='no_access'?'המספר הזה לא מורשה להיכנס.':'אין חיבור לשרת. נסו שוב.'),
+    ok:ph=>{S.phone=ph;try{localStorage.setItem('hanhala_phone',ph)}catch(x){}refresh(true)}});
 }
-function logout(msg){S.phone=null;S.user=null;S.house=null;S.milui=null;S.tor=null;S.mk=null;S.say=null;S.plans=null;S.admin=null;S.dataMonth=null;S.my=null;S.myMonth=null;S.todo=null;S.todoEdit=null;S.team=null;S.todoDraft=null;S.maint=null;S.maintDraft=null;try{localStorage.removeItem('hanhala_phone')}catch(e){};renderLogin(msg)}
+function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.user=null;S.house=null;S.milui=null;S.tor=null;S.mk=null;S.say=null;S.plans=null;S.admin=null;S.dataMonth=null;S.my=null;S.myMonth=null;S.todo=null;S.todoEdit=null;S.team=null;S.todoDraft=null;S.maint=null;S.maintDraft=null;try{localStorage.removeItem('hanhala_phone')}catch(e){};renderLogin(msg)}
 async function refresh(force){
   S.busy=true;render();
   try{await loadAll(force)}catch(e){S.busy=false;if(e.message==='no_access'){if(S.realPhone)return stopAs();return logout('המספר הזה לא מורשה להיכנס.')}console.error(e)}
