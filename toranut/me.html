@@ -42,6 +42,10 @@ h1{margin:0;font-size:24px}
 .act button{font:inherit;font-weight:700;font-size:17px;min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;cursor:pointer}
 .act button.ok{background:var(--today)}.act button.sec{background:#e8eef5;color:var(--ink)}
 .acked{color:#1d7a46;font-weight:600}
+.ap textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
+.ap .chk{display:flex;flex-wrap:wrap;gap:6px}.ap .chk label{display:flex;gap:6px;align-items:center;background:#f2f5f9;border-radius:8px;padding:6px 10px;font-size:15px}
+.apl{border-top:1px solid var(--line);padding-top:8px;font-size:15px}.apl .st{font-size:13px;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+.st-new{background:#fff3cd;color:#7a5a00}.st-done{background:#d9f0d0;color:#1d6a3a}.rep{background:#eef4fb;border-radius:8px;padding:8px 10px;margin-top:6px}
 .err{background:#fdecea;border:1px solid #f3b4ae;color:#a3221a;border-radius:12px;padding:16px}
 </style>
 </head>
@@ -136,7 +140,7 @@ function show(r,logged){
   if(n){
     h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
       :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+
-      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
+      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="apOpen">✍️ יש לי השגה על התורנויות</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
   }
   [0,1,2,3,4,5].forEach(d=>{
     const L=(by[d]||[]).sort((a,b)=>order[a.sh]-order[b.sh]);
@@ -152,6 +156,7 @@ function show(r,logged){
     });
     h+='</section>';
   });
+  h+='<div id="aps"></div>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
@@ -159,6 +164,25 @@ function show(r,logged){
     try{const s=ses();const x=logged?await rpc('toranut_me_ack',{p_phone:s.phone,p_pin:s.pin}):await rpc('toranut_my_ack',{p_token:token});
       if(x.error)throw 0;show(x,logged)}catch(e){ak.disabled=false;ak.textContent='לא נשמר — לנסות שוב'}};
   const cb=document.getElementById('cal');if(cb)cb.onclick=()=>calendar(r,cfg);
+  const call=(fn1,fn2,extra)=>{const s=ses();return logged?rpc('toranut_me_'+fn1,Object.assign({p_phone:s.phone,p_pin:s.pin},extra)):rpc('toranut_my_'+fn2,Object.assign({p_token:token},extra))};
+  const lbl=k=>{const [shId,dd,stId]=k.split('@'),d=+dd,sh=cfg.shifts.find(x=>x.id===shId),st=cfg.stations.find(x=>x.id===stId);return sh&&st?'יום '+DAYS[d]+' · '+shiftTime(sh,d)+' · '+st.name:k};
+  const box=document.getElementById('aps');
+  const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>ההשגות שלי</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
+      ((a.keys||[]).length?'<div class="small muted">'+a.keys.map(k=>esc(lbl(k))).join(' · ')+'</div>':'')+'<div>'+esc(a.body)+'</div>'+(a.reply?'<div class="rep"><b>תשובת ההנהלה:</b> '+esc(a.reply)+'</div>':'')+'</div>').join('')+'</section>':''};
+  call('appeals','appeals',{}).then(x=>list(x.appeals)).catch(()=>{});
+  const ao=document.getElementById('apOpen');if(ao)ao.onclick=()=>{
+    if(document.getElementById('apForm'))return;
+    const f=document.createElement('section');f.className='act ap';f.id='apForm';
+    f.innerHTML='<b>השגה על התורנויות</b><div class="small muted">ההשגה נשלחת להנהלה, והתשובה תופיע כאן. אפשר לסמן את התורנויות שהיא נוגעת להן.</div>'+
+      '<div class="chk">'+(r.keys||[]).map(k=>'<label><input type="checkbox" value="'+esc(k)+'"> '+esc(lbl(k))+'</label>').join('')+'</div>'+
+      '<textarea id="apBody" placeholder="מה הבעיה? למשל: ביום שלישי בהפסקה השנייה יש לי שיעור פרטני" maxlength="2000"></textarea><button id="apSend">שליחה להנהלה</button><div class="small" id="apMsg"></div>';
+    box.before(f);f.scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('apSend').onclick=async()=>{const b=document.getElementById('apBody').value.trim(),m=document.getElementById('apMsg');
+      if(b.length<2){m.textContent='צריך לכתוב מה ההשגה';return}
+      const keys=[...f.querySelectorAll('input:checked')].map(x=>x.value);m.textContent='שולח…';
+      try{const x=await call('appeal','appeal',{p_keys:keys,p_body:b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה השגות היום. אפשר לפנות להנהלה ישירות.':'לא נשלח';return}
+        f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
+  };
 }
 load();
 </script>
