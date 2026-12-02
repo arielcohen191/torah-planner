@@ -44,6 +44,9 @@ h1{margin:0;font-size:24px}
 .acked{color:#1d7a46;font-weight:600}
 .ap textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
 .ap .chk{display:flex;flex-wrap:wrap;gap:6px}.ap .chk label{display:flex;gap:6px;align-items:center;background:#f2f5f9;border-radius:8px;padding:6px 10px;font-size:15px}
+.yt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.yt th,.yt td{border:1px solid var(--line);padding:4px 3px;text-align:center}
+.yt th{background:#f2f5f9;font-weight:600}.yt td.n{text-align:right;font-size:12px;line-height:1.25}.yt .mine{outline:2px solid var(--brand);outline-offset:-2px;font-weight:700}
+.ywrap{overflow-x:auto}.ymap img{width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px}
 .sw .st{font-size:13px;border-radius:999px;padding:1px 8px;margin-inline-start:6px;white-space:nowrap}
 .apl .row2{display:flex;gap:8px}.apl .row2 button{flex:1;min-height:42px;font-size:16px}
 .sw{border-top:1px solid var(--line);padding-top:8px;font-size:15px;display:flex;flex-direction:column;gap:6px}
@@ -201,7 +204,20 @@ async function yardReview(logged){
   };
   draw();
 }
-function show(r,logged){
+/* חלוקת החצרות (איזו שכבה בכל מרחב) + מפה — לצפייה ולמשוב. המשבצות שלי מודגשות */
+let MYKEYS=[];
+function yardsHtml(cfg){
+  const Y=cfg.yards||{},rows=cfg.yardRows||[],days=['א','ב','ג','ד','ה','ו'];
+  const mine=new Set(MYKEYS.map(k=>{const [sh,d,st]=k.split('@');return sh+'|'+d+'|'+st}));
+  const tbl=(sh,title)=>{const Z=Y[sh]||{};const nd=sh==='b2'?5:6;
+    return '<div class="ywrap"><b class="small">'+title+'</b><table class="yt"><tr><th>מרחב</th>'+days.slice(0,nd).map(d=>'<th>'+d+'</th>').join('')+'</tr>'+
+      rows.map(r=>'<tr><td class="n">'+esc(r.name)+'</td>'+[...Array(nd).keys()].map(d=>{const v=((Z[r.key]||[])[d]||'').trim();const L=v.replace(/[^א-ו]/g,'')[0]||'';
+        return '<td class="'+(L?'L-'+L:'')+(r.st&&mine.has(sh+'|'+d+'|'+r.st)?' mine':'')+'">'+esc(v)+'</td>'}).join('')+'</tr>').join('')+'</table></div>'};
+  return tbl('b1','הפסקה ראשונה (10:00)')+tbl('b2','הפסקה שנייה (12:00)')+
+    (MYKEYS.length?'<div class="small muted" style="margin-top:4px">במסגרת כחולה — המרחבים שבהם את/ה תורן/ית.</div>':'')+
+    '<div class="ymap"><img src="yards-map.jpg" alt="מפת החצרות" loading="lazy"></div>';
+}
+function show(r,logged){MYKEYS=r.keys||[];
   const cfg=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG));if(r.yards&&Object.keys(r.yards).length)cfg.yards=r.yards;
   const order=Object.fromEntries(cfg.shifts.map((s,i)=>[s.id,i]));
   const by={};(r.keys||[]).forEach(k=>{const [sh,d,st]=k.split('@');(by[+d]=by[+d]||[]).push({sh,st})});
@@ -229,7 +245,7 @@ function show(r,logged){
     h+='</section>';
   });
   h+='<div id="yrv"></div><div id="sws"></div><div id="aps"></div>';
-  h+='<section class="act"><button class="sec" id="yfOpen">💬 משוב על חלוקת החצרות</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
+  h+='<section class="act"><details id="yd"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗺️ חלוקת החצרות בהפסקות (לכל הצוות)</summary>'+yardsHtml(cfg)+'</details><button class="sec" id="yfOpen">💬 משוב על חלוקת החצרות</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
