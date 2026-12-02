@@ -44,6 +44,11 @@ h1{margin:0;font-size:24px}
 .acked{color:#1d7a46;font-weight:600}
 .ap textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
 .ap .chk{display:flex;flex-wrap:wrap;gap:6px}.ap .chk label{display:flex;gap:6px;align-items:center;background:#f2f5f9;border-radius:8px;padding:6px 10px;font-size:15px}
+.sw .st{font-size:13px;border-radius:999px;padding:1px 8px;margin-inline-start:6px;white-space:nowrap}
+.sw{border-top:1px solid var(--line);padding-top:8px;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.sw .row2{display:flex;gap:8px}.sw .row2 button{flex:1;min-height:42px;font-size:16px}
+.pick{display:flex;flex-direction:column;gap:6px}.pick label{display:flex;gap:8px;align-items:center;background:#f2f5f9;border-radius:8px;padding:8px 10px;font-size:15px}
+.ap select,.ap input[type=search]{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px}
 .apl{border-top:1px solid var(--line);padding-top:8px;font-size:15px}.apl .st{font-size:13px;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
 .st-new{background:#fff3cd;color:#7a5a00}.st-done{background:#d9f0d0;color:#1d6a3a}.rep{background:#eef4fb;border-radius:8px;padding:8px 10px;margin-top:6px}
 .err{background:#fdecea;border:1px solid #f3b4ae;color:#a3221a;border-radius:12px;padding:16px}
@@ -129,6 +134,56 @@ function calendar(r,cfg){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='תורנויות-כנפי-רוח.ics';document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 }
+/* בקשות החלפה: א' מבקש/ת → ב' מאשר/ת → ההנהלה מאשרת → הלוח מתעדכן */
+const SWST={pending_b:['ממתין לאישור של ','new'],pending_admin:['ממתין לאישור ההנהלה','new'],approved:['אושר ✓ — הלוח עודכן','done'],rejected:['לא אושר','rej'],declined:[' לא אישר/ה','rej'],canceled:['בוטל','rej']};
+async function swaps(r,cfg,lbl,logged){
+  const box=document.getElementById('sws');if(!box)return;
+  const auth=()=>{const s=ses();return logged?{p_phone:s.phone,p_pin:s.pin,p_token:null}:{p_phone:null,p_pin:null,p_token:token}};
+  let L;try{L=await rpc('toranut_sw_list',auth())}catch(e){return}
+  if(!L||!L.me)return;
+  const me=L.me,dl=L.deadline?new Date(L.deadline):null,closed=dl&&new Date()>dl;
+  const sb=document.getElementById('swOpen');
+  if(sb){if(closed){sb.disabled=true;sb.textContent='🔁 הגשת בקשות החלפה נסגרה'}else if(dl)sb.insertAdjacentHTML('afterend','<div class="small muted">אפשר להגיש בקשות החלפה עד '+dl.toLocaleDateString('he-IL')+' '+dl.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</div>')}
+  const draw=()=>{
+    const W=L.swaps||[];
+    if(!W.length){box.innerHTML='';return}
+    box.innerHTML='<section class="act ap"><b>בקשות החלפה</b>'+W.map(w=>{
+      const mine=w.a_sid===me,other=mine?w.b_name:w.a_name,st=SWST[w.status]||[w.status,'new'];
+      const give=mine?w.a_key:w.b_key,take=mine?w.b_key:w.a_key;
+      let t='<div class="sw"><div><b>'+(mine?'ביקשת להחליף עם ':'בקשה מ')+esc(other||'')+'</b><span class="st st-'+(st[1]==='done'?'done':'new')+'"'+(st[1]==='rej'?' style="background:#fde2e1;color:#a3221a"':'')+'>'+(w.status==='pending_b'?st[0]+(mine?esc(w.b_name||''):'ך'):w.status==='declined'?esc(w.b_name||'')+st[0]:st[0])+'</span></div>'+
+        (give?'<div class="small">אתה/את נותן/ת: '+esc(lbl(give))+'</div>':'')+(take?'<div class="small">אתה/את לוקח/ת: '+esc(lbl(take))+'</div>':'')+
+        (w.note?'<div class="small muted">'+esc(w.note)+'</div>':'')+(w.admin_note?'<div class="rep"><b>ההנהלה:</b> '+esc(w.admin_note)+'</div>':'');
+      if(!mine&&w.status==='pending_b')t+='<div class="row2"><button class="ok" data-sw="accept" data-id="'+w.id+'">מסכים/ה ✓</button><button class="sec" data-sw="decline" data-id="'+w.id+'">לא מסכים/ה</button></div>';
+      if(mine&&(w.status==='pending_b'||w.status==='pending_admin'))t+='<div class="row2"><button class="sec" data-sw="cancel" data-id="'+w.id+'">ביטול הבקשה</button></div>';
+      return t+'</div>'}).join('')+'</section>';
+    box.querySelectorAll('[data-sw]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+      try{const x=await rpc('toranut_sw_answer',Object.assign(auth(),{p_id:+b.dataset.id,p_action:b.dataset.sw}));if(x.swaps){L.swaps=x.swaps;draw()}}catch(e){b.disabled=false}});
+  };
+  draw();
+  if(sb&&!closed)sb.onclick=()=>{
+    if(document.getElementById('swForm'))return;
+    const f=document.createElement('section');f.className='act ap';f.id='swForm';
+    const myKeys=r.keys||[];
+    f.innerHTML='<b>בקשת החלפה</b><div class="small muted">קודם מתאמים עם העמית/ה. הבקשה תגיע אליו/ה לאישור כאן בדף, ואחר כך להנהלה. רק אחרי אישור ההנהלה הלוח משתנה.</div>'+
+      '<div><b class="small">1. איזו תורנות שלך?</b><div class="pick">'+myKeys.map((k,i)=>'<label><input type="radio" name="ak" value="'+esc(k)+'"'+(i?'':' checked')+'> '+esc(lbl(k))+'</label>').join('')+'</div></div>'+
+      '<div><b class="small">2. עם מי תיאמת?</b><input type="search" id="swQ" placeholder="חיפוש שם"><select id="swB" size="5" style="width:100%"></select></div>'+
+      '<div id="swBK"></div>'+
+      '<textarea id="swNote" placeholder="הערה (לא חובה)" maxlength="500" style="min-height:60px"></textarea><button id="swSend">שליחת הבקשה</button><div class="small" id="swMsg"></div>';
+    box.before(f);f.scrollIntoView({behavior:'smooth',block:'center'});
+    const sel=f.querySelector('#swB'),q=f.querySelector('#swQ');
+    const fill=()=>{const v=q.value.trim();sel.innerHTML=(L.staff||[]).filter(x=>!v||x.name.includes(v)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')};
+    q.oninput=fill;fill();
+    sel.onchange=()=>{const p=(L.staff||[]).find(x=>x.id===sel.value);if(!p)return;
+      f.querySelector('#swBK').innerHTML='<b class="small">3. איזו תורנות של '+esc(p.name)+' תיקח/י במקום?</b><div class="pick">'+(p.keys||[]).map((k,i)=>'<label><input type="radio" name="bk" value="'+esc(k)+'"'+(i?'':' checked')+'> '+esc(lbl(k))+'</label>').join('')+
+        '<label><input type="radio" name="bk" value=""'+((p.keys||[]).length?'':' checked')+'> בלי — '+esc(p.name)+' רק לוקח/ת את התורנות שלי</label></div>'};
+    f.querySelector('#swSend').onclick=async()=>{const m=f.querySelector('#swMsg'),ak=(f.querySelector('input[name=ak]:checked')||{}).value,bk=f.querySelector('input[name=bk]:checked');
+      if(!ak){m.textContent='לבחור תורנות';return}if(!sel.value||!bk){m.textContent='לבחור עם מי ואיזו תורנות';return}
+      m.textContent='שולח…';
+      const E={closed:'הגשת הבקשות נסגרה',already:'כבר יש בקשה פתוחה על אחת מהתורנויות האלה',not_yours:'התורנות כבר לא שלך — לרענן את הדף',bad_partner_key:'התורנות של העמית/ה השתנתה — לרענן',too_many:'נשלחו יותר מדי בקשות היום'};
+      try{const x=await rpc('toranut_sw_request',Object.assign(auth(),{p_a_key:ak,p_b_sid:sel.value,p_b_key:bk.value||null,p_note:f.querySelector('#swNote').value}));
+        if(x.error){m.textContent=E[x.error]||'לא נשלח';return}L.swaps=x.swaps;f.remove();draw();box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
+  };
+}
 function show(r,logged){
   const cfg=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG));if(r.yards&&Object.keys(r.yards).length)cfg.yards=r.yards;
   const order=Object.fromEntries(cfg.shifts.map((s,i)=>[s.id,i]));
@@ -140,7 +195,7 @@ function show(r,logged){
   if(n){
     h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
       :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+
-      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="apOpen">✍️ יש לי השגה על התורנויות</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
+      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="swOpen">🔁 בקשת החלפה (אחרי תיאום עם עמית/ה)</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
   }
   [0,1,2,3,4,5].forEach(d=>{
     const L=(by[d]||[]).sort((a,b)=>order[a.sh]-order[b.sh]);
@@ -156,7 +211,8 @@ function show(r,logged){
     });
     h+='</section>';
   });
-  h+='<div id="aps"></div>';
+  h+='<div id="sws"></div><div id="aps"></div>';
+  h+='<div class="muted small">השגות על חלוקת החצרות — בכתב לנירית.</div>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
@@ -170,19 +226,8 @@ function show(r,logged){
   const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>ההשגות שלי</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
       ((a.keys||[]).length?'<div class="small muted">'+a.keys.map(k=>esc(lbl(k))).join(' · ')+'</div>':'')+'<div>'+esc(a.body)+'</div>'+(a.reply?'<div class="rep"><b>תשובת ההנהלה:</b> '+esc(a.reply)+'</div>':'')+'</div>').join('')+'</section>':''};
   call('appeals','appeals',{}).then(x=>list(x.appeals)).catch(()=>{});
-  const ao=document.getElementById('apOpen');if(ao)ao.onclick=()=>{
-    if(document.getElementById('apForm'))return;
-    const f=document.createElement('section');f.className='act ap';f.id='apForm';
-    f.innerHTML='<b>השגה על התורנויות</b><div class="small muted">ההשגה נשלחת להנהלה, והתשובה תופיע כאן. אפשר לסמן את התורנויות שהיא נוגעת להן.</div>'+
-      '<div class="chk">'+(r.keys||[]).map(k=>'<label><input type="checkbox" value="'+esc(k)+'"> '+esc(lbl(k))+'</label>').join('')+'</div>'+
-      '<textarea id="apBody" placeholder="מה הבעיה? למשל: ביום שלישי בהפסקה השנייה יש לי שיעור פרטני" maxlength="2000"></textarea><button id="apSend">שליחה להנהלה</button><div class="small" id="apMsg"></div>';
-    box.before(f);f.scrollIntoView({behavior:'smooth',block:'center'});
-    document.getElementById('apSend').onclick=async()=>{const b=document.getElementById('apBody').value.trim(),m=document.getElementById('apMsg');
-      if(b.length<2){m.textContent='צריך לכתוב מה ההשגה';return}
-      const keys=[...f.querySelectorAll('input:checked')].map(x=>x.value);m.textContent='שולח…';
-      try{const x=await call('appeal','appeal',{p_keys:keys,p_body:b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה השגות היום. אפשר לפנות להנהלה ישירות.':'לא נשלח';return}
-        f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
-  };
+  swaps(r,cfg,lbl,logged);
+
 }
 load();
 </script>
