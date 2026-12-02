@@ -929,7 +929,9 @@ async function forgotPin(){const msg=document.getElementById("gateMsg");msg.text
 function googleStart(){location.href=CFG.url+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(location.origin+"/mapat-kita/")}
 async function gRpc(pin){const r=await fetch(CFG.url+"/rest/v1/rpc/mk_google_reset",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+GTOKEN,"Content-Type":"application/json"},body:JSON.stringify({p_new_pin:pin})});
   if(!r.ok)throw new Error("server "+r.status);return r.json()}
-const G_ERR=r=>r.error==="no_match"?"חשבון הגוגל "+(r.email||"")+" לא רשום אצלנו כמייל של איש צוות עם גישה למפת הכיתה. נסו להזדהות עם המייל הארגוני, או פנו להנהלה.":r.error==="pin_format"?"הסיסמה צריכה להיות באורך 4 עד 30 תווים":"ההזדהות עם גוגל לא הושלמה. נסו שוב.";
+/* "שכחתי סיסמה" מכלים אחרים (התורנויות שלי, כלי השילוב): /mapat-kita/?forgot=1&back=/tool/ — האיפוס כאן, ואז חוזרים לכלי */
+function resetBack(){const b=sessionStorage.getItem("kr_reset_back")||"";return /^\/[a-z0-9\-\/.]*$/i.test(b)&&!b.startsWith("//")?b:""}
+const G_ERR=r=>r.error==="no_match"?"חשבון הגוגל "+(r.email||"")+" לא רשום אצלנו כמייל של איש צוות עם גישה לכלים. נסו להזדהות עם המייל הארגוני, או פנו להנהלה.":r.error==="pin_format"?"הסיסמה צריכה להיות באורך 4 עד 30 תווים":"ההזדהות עם גוגל לא הושלמה. נסו שוב.";
 function gSignOut(){const t=GTOKEN;GTOKEN=null;if(t)fetch(CFG.url+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.key,Authorization:"Bearer "+t}}).catch(()=>{})}
 /* חזרה מגוגל: הטוקן מגיע בחלק שאחרי # בכתובת. מחזיר true אם טיפלנו בכניסה. */
 async function googleReturn(){
@@ -954,7 +956,9 @@ async function gateSubmit(){
     if(f.n1.value!==f.n2.value){msg.textContent="הסיסמאות לא זהות";return}
     if(GSTEP==="reset"){if(!GTOKEN){gateStep("phone");return}msg.textContent="שומר…";const g=await gRpc(f.n1.value);
       if(g.error){msg.textContent=G_ERR(g);return}
-      const pin=f.n1.value;gSignOut();f.n1.value=f.n2.value="";f.ph.value=g.phone;doLogin(g.phone,pin);return}
+      const pin=f.n1.value;gSignOut();f.n1.value=f.n2.value="";f.ph.value=g.phone;
+      const back=resetBack();if(back){sessionStorage.removeItem("kr_reset_back");ses({phone:g.phone,pin});location.href=back+(back.includes("?")?"&":"?")+"reset=ok";return}
+      doLogin(g.phone,pin);return}
     msg.textContent="יוצר…";const u=await rpc("mk_create_pin",{p_phone:phone,p_new_pin:f.n1.value});
     if(u.error){msg.textContent=u.error==="bad"?"לא ניתן ליצור סיסמה למספר הזה. אולי כבר נוצרה סיסמה? נסו להיכנס איתה, או פנו להנהלה לאיפוס.":(ERR[u.error]||u.error);return}
     SES={phone,pin:f.n1.value};ses(SES);USER=u;afterLogin();
@@ -1721,7 +1725,9 @@ async function schOpenClass(c){await openClass(c);go("overview")}
 async function schOpenStudent(c,name){await openClass(c);go("map");const s=STATE.rows.find(x=>x.name===name);if(s)openS(s.i)}
 
 document.querySelector(".hero").hidden=false;
-(async function(){if(await googleReturn())return;const s=ses();if(s&&s.phone){SES=s;doLogin(s.phone,s.pin,true)}else showGate()})();
+(async function(){
+  const qs=new URLSearchParams(location.search);if(qs.get("forgot")){const b=qs.get("back")||"";if(/^\/[a-z0-9\-\/.]*$/i.test(b)&&!b.startsWith("//"))sessionStorage.setItem("kr_reset_back",b);history.replaceState(null,"",location.pathname);document.getElementById("gate").hidden=false;gateStep("phone");forgotPin();return}
+  if(await googleReturn())return;const s=ses();if(s&&s.phone){SES=s;doLogin(s.phone,s.pin,true)}else showGate()})();
 </script>
 <script src="/feedback/badge.js" defer></script>
 <script src="/assets/pw-eye.js" defer></script>

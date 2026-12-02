@@ -85,16 +85,17 @@ const ERR={bad:'הסיסמה לא נכונה',locked:'יותר מדי ניסיו
 function gate(step,phone,msg){
   let h='<header><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">תורנויות חצר · כנפי רוח</div></div></header><form class="gate" id="g" autocomplete="on">';
   if(step==='phone')h+='<label>מספר טלפון<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="'+esc(phone||'')+'" placeholder="05X-XXXXXXX"></label><button>המשך</button>';
-  if(step==='pin')h+='<div class="muted small">'+esc(phone)+'</div><label>סיסמה<input name="pin" type="password" autocomplete="current-password" required autofocus></label><div class="small muted">אותה סיסמה של מפת כיתה, אם יש לך.</div><button>כניסה</button><button type="button" class="sec" data-back>מספר אחר</button>';
+  if(step==='pin')h+='<div class="muted small">'+esc(phone)+'</div><label>סיסמה<input name="pin" type="password" autocomplete="current-password" required autofocus></label><div class="small muted">אותה סיסמה של מפת כיתה, אם יש לך.</div><button>כניסה</button><button type="button" class="sec" data-forgot>שכחתי סיסמה</button><button type="button" class="sec" data-back>מספר אחר</button>';
   if(step==='new')h+='<div class="muted small">'+esc(phone)+' · כניסה ראשונה — בחרו סיסמה (4 תווים לפחות)</div><label>סיסמה חדשה<input name="n1" type="password" autocomplete="new-password" minlength="4" required autofocus></label><label>שוב, לאימות<input name="n2" type="password" autocomplete="new-password" minlength="4" required></label><button>שמירה וכניסה</button><button type="button" class="sec" data-back>מספר אחר</button>';
   h+='<div class="msg" id="msg">'+esc(msg||'')+'</div></form>';
   app.innerHTML=h;
   const f=document.getElementById('g'),m=document.getElementById('msg');
   const back=f.querySelector('[data-back]');if(back)back.onclick=()=>gate('phone',phone);
+  const fg=f.querySelector('[data-forgot]');if(fg)fg.onclick=()=>{if(window.G_MK===false){m.textContent='כדי לאפס את הסיסמה פנו להנהלה.';return}location.href='/mapat-kita/?forgot=1&back='+encodeURIComponent('/toranut/me.html')};
   f.onsubmit=async e=>{e.preventDefault();m.textContent='רגע…';
     try{
       if(step==='phone'){const ph=f.phone.value.replace(/\D/g,'');const r=await rpc('toranut_me_check',{p_phone:ph});
-        if(r.status==='none'){m.textContent=ERR.none;return}gate(r.status==='pin'?'pin':'new',ph);return}
+        if(r.status==='none'){m.textContent=ERR.none;return}window.G_MK=r.mk;gate(r.status==='pin'?'pin':'new',ph);return}
       if(step==='pin'){const r=await rpc('toranut_me_login',{p_phone:phone,p_pin:f.pin.value});
         if(r.error){m.textContent=ERR[r.error]||'שגיאה';return}ses({phone,pin:f.pin.value});show(r,true);return}
       if(step==='new'){if(f.n1.value!==f.n2.value){m.textContent='הסיסמאות לא זהות';return}
@@ -109,6 +110,7 @@ async function load(){
     try{show(await rpc('toranut_my',{p_token:token}),false)}catch(e){fail(e.message==='bad_link'?'הקישור הזה כבר לא פעיל':'לא הצלחנו לטעון. נסו שוב בעוד רגע.')}
     return;
   }
+  if(/[?&]reset=ok/.test(location.search)){history.replaceState(null,'',location.pathname);ses(null);return gate('phone',null,'הסיסמה עודכנה ✓ היכנסו עם הסיסמה החדשה.')}
   const s=ses();
   if(s){try{const r=await rpc('toranut_me_login',{p_phone:s.phone,p_pin:s.pin});if(!r.error){show(r,true);return}}catch(e){}}
   gate('phone',s&&s.phone);

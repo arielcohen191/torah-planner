@@ -562,7 +562,8 @@ document.addEventListener('keydown',e=>{if(tourI<0)return;if(e.key==='Escape')to
 // ===== כניסה =====
 function showGate(err){ME=null;document.getElementById('app').innerHTML=`<div class="gate"><div class="gcard">${LOGO}<h1>כלי השילוב</h1><p>כניסה בטלפון ובקוד האישי (אותו קוד של מפת הכיתה)</p>
   <form onsubmit="login(event)"><input name="ph" type="tel" inputmode="tel" placeholder="מספר טלפון" autocomplete="tel" required><input name="pin" type="password" placeholder="קוד אישי" autocomplete="current-password" required>
-  <button class="btnp">כניסה</button><div class="gmsg">${err?esc(ERR[err]||'לא ניתן להיכנס כרגע.'):''}</div></form>
+  <button class="btnp">כניסה</button><div class="gmsg">${err==='reset_ok'?'הסיסמה עודכנה ✓ היכנסו עם הסיסמה החדשה.':err?esc(ERR[err]||'לא ניתן להיכנס כרגע.'):''}</div></form>
+  <a class="legend" href="/mapat-kita/?forgot=1&back=%2Fshiluv%2F">שכחתי סיסמה</a>
   <a class="legend" href="/hanhala/">חזרה ללוח ההנהלה</a></div></div>`}
 async function login(e){e.preventDefault();const f=e.target,m=f.querySelector('.gmsg');m.textContent='מתחבר…';
   const phone=f.ph.value.replace(/\D/g,''),pin=f.pin.value;
@@ -570,6 +571,7 @@ async function login(e){e.preventDefault();const f=e.target,m=f.querySelector('.
     SES={phone,pin};ses(SES);if(await load()){render();tourMaybe()}}catch(x){m.textContent='אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'}}
 function logout(){ses(null);location.reload()}
 (async function start(){
+  if(/[?&]reset=ok/.test(location.search)){history.replaceState(null,'',location.pathname);ses(null)}
   SES=ses();
   if(!SES){try{const m=JSON.parse(localStorage.getItem('mapat-kita-session')||'null');if(m&&m.phone&&m.pin)SES={phone:m.phone,pin:m.pin}}catch(e){}}
   if(!SES)return showGate();
