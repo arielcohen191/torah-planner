@@ -211,7 +211,7 @@ function show(r,logged){
     h+='</section>';
   });
   h+='<div id="sws"></div><div id="aps"></div>';
-  h+='<div class="muted small">השגות על חלוקת החצרות — בכתב לנירית.</div>';
+  h+='<section class="act"><button class="sec" id="yfOpen">💬 משוב על חלוקת החצרות</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
@@ -222,10 +222,25 @@ function show(r,logged){
   const call=(fn1,fn2,extra)=>{const s=ses();return logged?rpc('toranut_me_'+fn1,Object.assign({p_phone:s.phone,p_pin:s.pin},extra)):rpc('toranut_my_'+fn2,Object.assign({p_token:token},extra))};
   const lbl=k=>{const [shId,dd,stId]=k.split('@'),d=+dd,sh=cfg.shifts.find(x=>x.id===shId),st=cfg.stations.find(x=>x.id===stId);return sh&&st?'יום '+DAYS[d]+' · '+shiftTime(sh,d)+' · '+st.name:k};
   const box=document.getElementById('aps');
-  const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>ההשגות שלי</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
+  const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>המשובים שלי על החצרות</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
       ((a.keys||[]).length?'<div class="small muted">'+a.keys.map(k=>esc(lbl(k))).join(' · ')+'</div>':'')+'<div>'+esc(a.body)+'</div>'+(a.reply?'<div class="rep"><b>תשובת ההנהלה:</b> '+esc(a.reply)+'</div>':'')+'</div>').join('')+'</section>':''};
   call('appeals','appeals',{}).then(x=>list(x.appeals)).catch(()=>{});
   swaps(r,cfg,lbl,logged);
+  const yo=document.getElementById('yfOpen');if(yo)yo.onclick=()=>{
+    if(document.getElementById('yfForm'))return;
+    const areas=(cfg.yardRows||[]).map(y=>y.name);
+    const f=document.createElement('section');f.className='act ap';f.id='yfForm';
+    f.innerHTML='<b>משוב על חלוקת החצרות</b><div class="small muted">המשוב מגיע להנהלה, והתשובה תופיע כאן.</div>'+
+      '<select id="yfA"><option value="">כל החלוקה / כללי</option>'+areas.map(a=>'<option>'+esc(a)+'</option>').join('')+'</select>'+
+      '<select id="yfB"><option value="">שתי ההפסקות</option><option>הפסקה ראשונה (10:00)</option><option>הפסקה שנייה (12:00)</option></select>'+
+      '<textarea id="yfBody" placeholder="מה המשוב? למשל: בדשא הסינטטי בהפסקה הראשונה יש שתי שכבות יחד וזה צפוף" maxlength="2000"></textarea><button id="yfSend">שליחה</button><div class="small" id="yfMsg"></div>';
+    yo.closest('section').after(f);f.scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('yfSend').onclick=async()=>{const b=document.getElementById('yfBody').value.trim(),m=document.getElementById('yfMsg');
+      if(b.length<2){m.textContent='צריך לכתוב מה המשוב';return}
+      const tag=[document.getElementById('yfA').value,document.getElementById('yfB').value].filter(Boolean).join(' · ');m.textContent='שולח…';
+      try{const x=await call('appeal','appeal',{p_keys:[],p_body:(tag?'['+tag+'] ':'')+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה משובים היום.':'לא נשלח';return}
+        f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
+  };
 
 }
 load();
