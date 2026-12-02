@@ -38,6 +38,10 @@ h1{margin:0;font-size:24px}
 .gate .msg{color:#a3221a;font-size:15px;min-height:1.2em}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .out{font:inherit;font-size:14px;background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:8px}
+.act{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(31,42,55,.1);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.act button{font:inherit;font-weight:700;font-size:17px;min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;cursor:pointer}
+.act button.ok{background:var(--today)}.act button.sec{background:#e8eef5;color:var(--ink)}
+.acked{color:#1d7a46;font-weight:600}
 .err{background:#fdecea;border:1px solid #f3b4ae;color:#a3221a;border-radius:12px;padding:16px}
 </style>
 </head>
@@ -96,6 +100,31 @@ async function load(){
   if(s){try{const r=await rpc('toranut_me_login',{p_phone:s.phone,p_pin:s.pin});if(!r.error){show(r,true);return}}catch(e){}}
   gate('phone',s&&s.phone);
 }
+/* יומן: אירוע שבועי חוזר לכל תורנות + תזכורת 10 דקות לפני (קובץ ‎.ics — נפתח ביומן של הטלפון) */
+const TIMES={m:['0745','0800'],b1:['1000','1020'],b2:['1200','1215'],e1:['1255','1310'],e2:['1335','1350']};
+const YEAR_END='20270630T235959Z';
+function calendar(r,cfg){
+  const pad=n=>String(n).padStart(2,'0');
+  const first=d=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+((d-t.getDay()+7)%7));return t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())};
+  const BYDAY=['SU','MO','TU','WE','TH','FR'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//kanfei-ruach//toranut//HE','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE','TZID:Asia/Jerusalem','BEGIN:STANDARD','DTSTART:19701025T020000','TZOFFSETFROM:+0300','TZOFFSETTO:+0200','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','END:STANDARD',
+    'BEGIN:DAYLIGHT','DTSTART:19700327T020000','TZOFFSETFROM:+0200','TZOFFSETTO:+0300','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1FR','END:DAYLIGHT','END:VTIMEZONE'];
+  const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  (r.keys||[]).forEach(k=>{const [shId,dd,stId]=k.split('@'),d=+dd,sh=cfg.shifts.find(x=>x.id===shId),st=cfg.stations.find(x=>x.id===stId);if(!sh||!st)return;
+    let [a,b]=TIMES[shId]||['1000','1015'];if(shId==='e1'&&d===5){a='1155';b='1210'}
+    const day=first(d),lay=st.yard?T.stationLayer(cfg,st,sh,d):'';
+    L.push('BEGIN:VEVENT','UID:toranut-'+k.replace(/@/g,'-')+'@kanfei-ruach','DTSTAMP:'+now,
+      'DTSTART;TZID=Asia/Jerusalem:'+day+'T'+a+'00','DTEND;TZID=Asia/Jerusalem:'+day+'T'+b+'00',
+      'RRULE:FREQ=WEEKLY;BYDAY='+BYDAY[d]+';UNTIL='+YEAR_END,
+      'SUMMARY:תורנות: '+st.name.replace(/[,;]/g,' '),
+      'DESCRIPTION:'+(shiftTime(sh,d)+(lay?' · בחצר שכבה '+lay+'׳':'')+' · כנפי רוח').replace(/[,;]/g,' '),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:תורנות בעוד 10 דקות','TRIGGER:-PT10M','END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');
+  const blob=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='תורנויות-כנפי-רוח.ics';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
 function show(r,logged){
   const cfg=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG));if(r.yards&&Object.keys(r.yards).length)cfg.yards=r.yards;
   const order=Object.fromEntries(cfg.shifts.map((s,i)=>[s.id,i]));
@@ -104,6 +133,11 @@ function show(r,logged){
   let h='<header class="top"><div style="display:flex;gap:12px;align-items:center"><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">'+esc(r.name||'')+' · תורנויות חצר · כנפי רוח</div></div></div>'+(logged?'<button class="out" id="out">יציאה</button>':'')+'</header>';
   const n=(r.keys||[]).length;
   h+='<div class="muted small">'+(n?n+' תורנויות בשבוע':'אין לך תורנויות בלוח הנוכחי')+(r.updated_at?' · עודכן '+new Date(r.updated_at).toLocaleDateString('he-IL'):'')+'</div>';
+  if(n){
+    h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
+      :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+
+      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
+  }
   [0,1,2,3,4,5].forEach(d=>{
     const L=(by[d]||[]).sort((a,b)=>order[a.sh]-order[b.sh]);
     if(!L.length&&d!==td)return;
@@ -121,6 +155,10 @@ function show(r,logged){
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
+  const ak=document.getElementById('ack');if(ak)ak.onclick=async()=>{ak.disabled=true;ak.textContent='שומר…';
+    try{const s=ses();const x=logged?await rpc('toranut_me_ack',{p_phone:s.phone,p_pin:s.pin}):await rpc('toranut_my_ack',{p_token:token});
+      if(x.error)throw 0;show(x,logged)}catch(e){ak.disabled=false;ak.textContent='לא נשמר — לנסות שוב'}};
+  const cb=document.getElementById('cal');if(cb)cb.onclick=()=>calendar(r,cfg);
 }
 load();
 </script>
