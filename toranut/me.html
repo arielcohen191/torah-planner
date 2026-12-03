@@ -271,7 +271,7 @@ function show(r,logged){MYKEYS=r.keys||[];
     f.innerHTML='<b>הערה להנהלה על התורנויות שלי</b><div class="small muted">למשל: שובצתי ביום שאני לא עובד/ת, או בשעה שאני מלמד/ת. ההערה מגיעה להנהלה, והתשובה תופיע כאן.</div>'+
       (myKeys.length?'<div><b class="small">על איזו תורנות? (לא חובה)</b><div class="pick">'+myKeys.map(k=>'<label><input type="checkbox" name="dk" value="'+esc(k)+'"> '+esc(lbl(k))+'</label>').join('')+'</div></div>':'')+
       '<textarea id="dfBody" placeholder="מה הבעיה?" maxlength="2000"></textarea><button id="dfSend">שליחה</button><div class="small" id="dfMsg"></div>';
-    dfo.closest('section').after(f);f.scrollIntoView({behavior:'smooth',block:'center'});
+    (dfo.closest('.act')||dfo.parentNode).after(f);f.scrollIntoView({behavior:'smooth',block:'center'});
     document.getElementById('dfSend').onclick=async()=>{const b=document.getElementById('dfBody').value.trim(),m=document.getElementById('dfMsg');
       if(b.length<2){m.textContent='צריך לכתוב מה הבעיה';return}
       const ks=[...f.querySelectorAll('[name=dk]:checked')].map(x=>x.value);m.textContent='שולח…';
