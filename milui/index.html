@@ -404,9 +404,10 @@ function viewCand(){
   const list=candidates(D,s);
   const chosen=row&&row.status==='assigned'?row.substitute_id:null;
   let html='<header class="card topbar" style="border-right:6px solid '+(row?(row.status==='assigned'?'var(--green)':row.status==='asking'?'var(--orange)':'#8a96a4'):'var(--red)')+'"><div><div class="muted small">מי ממלא את השיעור?</div><h1>'+esc(lessonLabel(s))+'</h1><div class="muted">'+esc(longDate(D))+' · במקום '+esc(T[s.tid].name)+'</div></div><button class="btn sec sm" data-go="board">חזרה ללוח</button></header>';
-  let groups='',lastG=0,shown=0,more=S.showMore;
+  const cq=(S.candQ||'').trim();
+  let groups='<input type="search" data-act="candq" id="candQ" value="'+esc(S.candQ||'')+'" placeholder="חיפוש מורה לפי שם" aria-label="חיפוש מורה לפי שם" autocomplete="off">',lastG=0,shown=0,more=S.showMore;
   for(const c of list){
-    if(c.g>=6&&!more)continue;
+    if(cq?!c.t.name.includes(cq):(c.g>=6&&!more))continue;
     if(c.g!==lastG){if(lastG)groups+='</div>';groups+='<div class="group"><div class="ghead">'+GROUPS[c.g]+'</div>';lastG=c.g}
     const meta=(c.knows?'<span class="star">'+ICON.star+'מכיר/ה את הכיתה</span> · ':'')+esc(c.why)+' · מילויים החודש: '+c.n;
     let actions;
@@ -419,8 +420,8 @@ function viewCand(){
     shown++;
   }
   if(lastG)groups+='</div>';
-  if(!shown)groups+='<div class="empty">אין מועמדים פנויים בשעה הזו. לחצו על "הצג עוד".</div>';
-  groups+='<button class="btn sec wide" data-act="more">'+(more?'הצג פחות':'הצג עוד: מלמדים באותה שעה, לא בבית הספר, ממלאים מבחוץ')+'</button>';
+  if(!shown)groups+='<div class="empty">'+(cq?'לא נמצא מורה בשם הזה.':'אין מועמדים פנויים בשעה הזו. לחצו על "הצג עוד".')+'</div>';
+  if(!cq)groups+='<button class="btn sec wide" data-act="more">'+(more?'הצג פחות':'הצג עוד: מלמדים באותה שעה, לא בבית הספר, ממלאים מבחוץ')+'</button>';
   groups+='<details class="card" style="padding:14px 16px;box-shadow:none;background:var(--card-muted)"><summary style="font-size:17px;font-weight:600;cursor:pointer">הוספת איש צוות או ממלא/ת מקום</summary><form id="extForm" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label>שם מלא<input type="text" name="name" required></label><label>טלפון<input type="tel" name="phone" inputmode="tel"></label>'+KIND_SEL+'<button class="btn sm" type="submit">הוסף לרשימה</button></form></details>';
   let side='';
   if(chosen){
@@ -621,7 +622,7 @@ root.addEventListener('click',async e=>{
    case 'logout':logout();break;
    case 'day':{const n=+b.dataset.n;let d=addDays(D,n);if(dow(d)===6)d=addDays(d,n);S.date=d;await act(()=>load());break}
    case 'today':S.date=schoolDay(today());await act(()=>load());break;
-   case 'cand':S.sel=slot;S.view='cand';S.showMore=false;window.scrollTo(0,0);render();break;
+   case 'cand':S.sel=slot;S.view='cand';S.showMore=false;S.candQ='';window.scrollTo(0,0);render();break;
    case 'more':S.showMore=!S.showMore;render();break;
    case 'yes':S.sel=slot;S.view='cand';await act(()=>setSlot({date:D,slot_id:slot,absence_id:absFor(slot),status:'assigned',substitute_id:tid}),'מעולה, '+S.data.T[tid].name+' שובץ/ה');window.scrollTo(0,0);break;
    case 'ask':await act(()=>setSlot({date:D,slot_id:slot,absence_id:absFor(slot),status:'asking',substitute_id:tid}),'הבקשה נפתחה '+(b.dataset.via||'')+'. מחכים לתשובה מ'+S.data.T[tid].name);break;
@@ -687,6 +688,7 @@ root.addEventListener('click',async e=>{
 root.addEventListener('input',e=>{const a=e.target.dataset.act;
   if(a==='q'){S.abs.q=e.target.value;S.abs.act=0;refreshCombo(true)}
   if(a==='dailyedit'&&S.modal){S.modal.text=e.target.value}
+  if(a==='candq'){S.candQ=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById('candQ');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}}
 });
 root.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&S.modal){S.modal=null;render();return}

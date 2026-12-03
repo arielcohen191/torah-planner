@@ -230,7 +230,7 @@ function show(r,logged){MYKEYS=r.keys||[];
   if(n){
     h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
       :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+
-      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="swOpen">🔁 בקשת החלפה (אחרי תיאום עם עמית/ה)</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
+      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="swOpen">🔁 בקשת החלפה (אחרי תיאום עם עמית/ה)</button><button class="sec" id="dfOpen">💬 הערה להנהלה על התורנויות שלי</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
   }
   [0,1,2,3,4,5].forEach(d=>{
     const L=(by[d]||[]).sort((a,b)=>order[a.sh]-order[b.sh]);
@@ -258,11 +258,26 @@ function show(r,logged){MYKEYS=r.keys||[];
   const call=(fn1,fn2,extra)=>{const s=ses();return logged?rpc('toranut_me_'+fn1,Object.assign({p_phone:s.phone,p_pin:s.pin},extra)):rpc('toranut_my_'+fn2,Object.assign({p_token:token},extra))};
   const lbl=k=>{const [shId,dd,stId]=k.split('@'),d=+dd,sh=cfg.shifts.find(x=>x.id===shId),st=cfg.stations.find(x=>x.id===stId);return sh&&st?'יום '+DAYS[d]+' · '+shiftTime(sh,d)+' · '+st.name:k};
   const box=document.getElementById('aps');
-  const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>המשובים שלי על החצרות</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
+  const list=A=>{box.innerHTML=A&&A.length?'<section class="act ap"><b>ההערות והמשובים שלי</b>'+A.map(a=>'<div class="apl"><div><span class="muted small">'+new Date(a.at).toLocaleDateString('he-IL')+'</span><span class="st st-'+(a.status==='done'?'done':'new')+'">'+(a.status==='done'?'טופל':'התקבל, בבדיקה')+'</span></div>'+
       ((a.keys||[]).length?'<div class="small muted">'+a.keys.map(k=>esc(lbl(k))).join(' · ')+'</div>':'')+'<div>'+esc(a.body)+'</div>'+(a.reply?'<div class="rep"><b>תשובת ההנהלה:</b> '+esc(a.reply)+'</div>':'')+'</div>').join('')+'</section>':''};
   call('appeals','appeals',{}).then(x=>list(x.appeals)).catch(()=>{});
   swaps(r,cfg,lbl,logged);
   yardReview(logged);
+  /* הערה על התורנויות עצמן (למשל: שובצתי ביום שאני לא עובד/ת) — מגיעה להנהלה בלבד, לא לאחראי/ת החצרות */
+  const dfo=document.getElementById('dfOpen');if(dfo)dfo.onclick=()=>{
+    if(document.getElementById('dfForm'))return;
+    const myKeys=r.keys||[];
+    const f=document.createElement('section');f.className='act ap';f.id='dfForm';
+    f.innerHTML='<b>הערה להנהלה על התורנויות שלי</b><div class="small muted">למשל: שובצתי ביום שאני לא עובד/ת, או בשעה שאני מלמד/ת. ההערה מגיעה להנהלה, והתשובה תופיע כאן.</div>'+
+      (myKeys.length?'<div><b class="small">על איזו תורנות? (לא חובה)</b><div class="pick">'+myKeys.map(k=>'<label><input type="checkbox" name="dk" value="'+esc(k)+'"> '+esc(lbl(k))+'</label>').join('')+'</div></div>':'')+
+      '<textarea id="dfBody" placeholder="מה הבעיה?" maxlength="2000"></textarea><button id="dfSend">שליחה</button><div class="small" id="dfMsg"></div>';
+    dfo.closest('section').after(f);f.scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('dfSend').onclick=async()=>{const b=document.getElementById('dfBody').value.trim(),m=document.getElementById('dfMsg');
+      if(b.length<2){m.textContent='צריך לכתוב מה הבעיה';return}
+      const ks=[...f.querySelectorAll('[name=dk]:checked')].map(x=>x.value);m.textContent='שולח…';
+      try{const x=await call('appeal','appeal',{p_keys:ks,p_body:'[התורנות שלי] '+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה הערות היום.':'לא נשלח';return}
+        f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
+  };
   const yo=document.getElementById('yfOpen');if(yo)yo.onclick=()=>{
     if(document.getElementById('yfForm'))return;
     const areas=(cfg.yardRows||[]).map(y=>y.name);

@@ -36,7 +36,7 @@
       { id: 'flD1',    name: 'קומת שכבה ד / חדר מדעים',            shifts: ['b1', 'b2'], layer: 'ד', floor: true },
       { id: 'flD2',    name: 'קומת שכבה ד / מרכז למידה',           shifts: ['b1', 'b2'], layer: 'ד', floor: true },
       { id: 'flE',     name: 'קומת שכבה ה + בין המבנים (כדורסל)', shifts: ['b1', 'b2'], layer: 'ה', floor: true, yard: 'בין המבנים' },
-      { id: 'flF',     name: 'כניסה לקומת ו׳',        shifts: ['b1', 'b2'], layer: 'ו', floor: true },
+      { id: 'flF',     name: 'קומת שכבה ו׳ + פינג פונג', shifts: ['b1', 'b2'], layer: 'ו', floor: true },
       { id: 'gate_e',  name: 'שער ורחבת יציאה',                    shifts: ['e1', 'e2'], prio: 1 },
       { id: 'clear_e', name: 'פינוי חצרות (פטרול)',                shifts: ['e1', 'e2'], patrol: true }
     ],
