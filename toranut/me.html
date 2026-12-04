@@ -42,6 +42,7 @@ h1{margin:0;font-size:24px}
 .act button{font:inherit;font-weight:700;font-size:17px;min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;cursor:pointer}
 .act button.ok{background:var(--today)}.act button.sec{background:#e8eef5;color:var(--ink)}
 .acked{color:#1d7a46;font-weight:600}
+.boardlink{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;background:#e8eef5;color:var(--ink);font-weight:700;text-decoration:none}
 .ap textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;resize:vertical}
 .ap .chk{display:flex;flex-wrap:wrap;gap:6px}.ap .chk label{display:flex;gap:6px;align-items:center;background:#f2f5f9;border-radius:8px;padding:6px 10px;font-size:15px}
 .yt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.yt th,.yt td{border:1px solid var(--line);padding:4px 3px;text-align:center}
@@ -227,6 +228,7 @@ function show(r,logged){MYKEYS=r.keys||[];
   let h='<header class="top"><div style="display:flex;gap:12px;align-items:center"><img src="/icons/apple-touch-icon.png" alt=""><div><h1>התורנויות שלי</h1><div class="muted">'+esc(r.name||'')+' · תורנויות חצר · כנפי רוח</div></div></div>'+(logged?'<button class="out" id="out">יציאה</button>':'')+'</header>';
   const n=(r.keys||[]).length;
   h+='<div class="muted small">'+(n?n+' תורנויות בשבוע':'אין לך תורנויות בלוח הנוכחי')+(r.updated_at?' · עודכן '+new Date(r.updated_at).toLocaleDateString('he-IL'):'')+'</div>';
+  h+='<a class="boardlink" href="board.html'+(logged?'':'?t='+encodeURIComponent(token))+'" target="_blank" rel="noopener">📋 לוח התורנויות המלא — לצפייה ולהדפסה</a>';
   if(n){
     h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
       :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+

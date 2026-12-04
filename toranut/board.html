@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>לוח תורנויות החצר · כנפי רוח</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
+<style>
+:root{--ground:#eef1f5;--card:#fff;--line:#cfd6df;--ink:#1f2a37;--muted:#5b6878;--brand:#2f7fd6;--me:#fff3b0;
+--La:#fde2e1;--Lb:#ffe9cf;--Lc:#fff3b0;--Ld:#d9f0d0;--Le:#d6e8fb;--Lf:#e6dcf7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:Heebo,system-ui,sans-serif;font-size:15px;line-height:1.35}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.top h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}.top h1 img{width:40px;height:40px;border-radius:8px;background:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--brand);color:#fff;min-height:42px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.sec{background:#e8eef5;color:var(--ink)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+section{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(31,42,55,.1);padding:10px 12px;margin-bottom:12px}
+h2{margin:0 0 6px;font-size:17px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:640px}
+th,td{border:1px solid var(--line);padding:4px 5px;text-align:center;font-size:13px;vertical-align:middle}
+thead th{background:#e8eef5}
+th.st{text-align:right;width:190px;background:#f6f8fb;font-weight:600}
+td.off{background:repeating-linear-gradient(45deg,#f3f5f8,#f3f5f8 6px,#e9edf2 6px,#e9edf2 12px)}
+td.me{background:var(--me);font-weight:700;outline:2px solid #c9a400;outline-offset:-2px}
+td.empty{color:#a3221a}
+td .ly{display:block;font-size:11px;color:var(--muted)}
+.L-א{background:var(--La)}.L-ב{background:var(--Lb)}.L-ג{background:var(--Lc)}.L-ד{background:var(--Ld)}.L-ה{background:var(--Le)}.L-ו{background:var(--Lf)}
+.ly.L{display:inline-block;border-radius:4px;padding:0 4px;color:var(--ink)}
+.err{background:#fdecea;border:1px solid #f3b4ae;color:#a3221a;border-radius:12px;padding:16px}
+.printonly{display:none}
+@media print{
+  @page{size:A4 landscape;margin:6mm}
+  html,body{background:#fff;font-size:11px}
+  main{max-width:none;padding:0}
+  .noprint{display:none!important}
+  .printonly{display:block;font-size:10px;color:#555;margin-top:4px}
+  section{box-shadow:none;border-radius:0;padding:0 0 4px;margin:0 0 6px;break-inside:avoid}
+  table{min-width:0}
+  th,td{font-size:10px;padding:2px 3px}
+  th.st{width:150px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">טוען…</p></main>
+<script src="engine.js"></script>
+<script>
+const CFG={url:'https://onocjgbtensczpdbeanf.supabase.co',key:'sb_publishable_JpV-E-qPnV9ZdnRnY9Kv8Q_TaRzCnyc'};
+const T=window.Toranut;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי'];
+const app=document.getElementById('app');
+const token=new URLSearchParams(location.search).get('t')||'';
+function ses(){try{const own=JSON.parse(localStorage.getItem('toranut-me')||'null');if(own&&own.out)return null;
+  for(const k of ['toranut-me','mapat-kita-session']){const x=JSON.parse(localStorage.getItem(k)||'null');if(x&&x.phone&&x.pin)return x}}catch(e){}return null}
+function fail(m){app.innerHTML='<div class="err"><b>'+esc(m)+'</b><div style="margin-top:8px"><a class="btn" href="me.html'+(token?'?t='+encodeURIComponent(token):'')+'">לדף התורנויות שלי</a></div></div>'}
+function stamp(t){const d=new Date(t);return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
+let B=null,mark=true;
+async function load(){
+  const s=ses();
+  if(!token&&!s)return fail('צריך להיכנס קודם לדף "התורנויות שלי"');
+  try{
+    const res=await fetch(CFG.url+'/rest/v1/rpc/toranut_board',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},
+      body:JSON.stringify(token?{p_phone:null,p_pin:null,p_token:token}:{p_phone:s.phone,p_pin:s.pin,p_token:null})});
+    if(!res.ok)return fail('לא הצלחנו לטעון את הלוח. צריך להיכנס מחדש לדף "התורנויות שלי".');
+    B=await res.json();
+  }catch(e){return fail('אין חיבור. נסו שוב בעוד רגע.')}
+  draw();
+}
+/* אותה תצורה כמו בכלי של ההנהלה: עמדות כבויות, ימי משמרת, חלוקת חצרות ואיחודים */
+function config(){
+  const c=JSON.parse(JSON.stringify(T.DEFAULT_CONFIG)),ov=B.stations||{},so=B.shifts||{};
+  c.stations=c.stations.filter(st=>!(ov[st.id]&&ov[st.id].off));
+  c.shifts.forEach(sh=>{if(so[sh.id]&&Array.isArray(so[sh.id].days))sh.days=so[sh.id].days});
+  if(B.yards&&Object.keys(B.yards).length)c.yards=B.yards;
+  const today=new Date().toISOString().slice(0,10);
+  c.skip={};c.mergeInto={};(B.merges||[]).forEach(m=>{if(m.until&&m.until<today)return;c.skip[m.key]=m;(c.mergeInto[m.into]=c.mergeInto[m.into]||[]).push(m.key)});
+  return c;
+}
+function draw(){
+  const c=config(),A=B.assign||{},N=B.names||{};
+  let h='<div class="top"><h1><img src="/icons/apple-touch-icon.png" alt="">לוח תורנויות החצר</h1><div class="btns noprint">'+
+    '<label class="chk"><input type="checkbox" id="mk"'+(mark?' checked':'')+'> לסמן את התורנויות שלי</label>'+
+    '<button class="btn" id="pr">🖨️ הדפסה</button><a class="btn sec" href="me.html'+(token?'?t='+encodeURIComponent(token):'')+'">חזרה לדף שלי</a></div></div>'+
+    '<div class="muted small noprint" style="margin-bottom:8px">הלוח מתעדכן אוטומטית לפי השינויים של ההנהלה'+(B.updated_at?' · עודכן '+stamp(B.updated_at):'')+'</div>';
+  c.shifts.forEach(sh=>{
+    const sts=c.stations.filter(st=>st.shifts.includes(sh.id));if(!sts.length)return;
+    h+='<section><h2>'+esc(sh.label)+'</h2><div class="wrap"><table><thead><tr><th class="st">עמדה</th>'+DAYS.map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody>'+
+      sts.map(st=>'<tr><th class="st">'+esc(st.name)+'</th>'+[0,1,2,3,4,5].map(d=>{
+        if(!sh.days.includes(d))return '<td class="off"></td>';
+        const k=sh.id+'@'+d+'@'+st.id,sid=A[k];
+        if(c.skip[k]){const into=(c.skip[k].into||'').split('@')[2],o=c.stations.find(x=>x.id===into);return '<td class="muted">אוחד לפטרול'+(o?' עם '+esc(o.name.split(' (')[0]):'')+'</td>'}
+        const ly=st.yard||st.layer?T.stationLayer(c,st,sh,d):'';
+        return '<td class="'+(sid?'':'empty')+(mark&&sid&&sid===B.me?' me':'')+'">'+(sid?esc(N[sid]||''):'—')+(ly?'<span class="ly"><span class="ly L L-'+esc(ly[0])+'">'+esc(ly)+'׳</span></span>':'')+'</td>'}).join('')+'</tr>').join('')+
+      '</tbody></table></div></section>';
+  });
+  h+='<div class="printonly">לוח תורנויות החצר · כנפי רוח'+(B.updated_at?' · עודכן '+stamp(B.updated_at):'')+' · הודפס '+stamp(Date.now())+'</div>';
+  app.innerHTML=h;
+  document.getElementById('pr').onclick=()=>window.print();
+  document.getElementById('mk').onchange=e=>{mark=e.target.checked;draw()};
+}
+load();
+</script>
+</body>
+</html>
