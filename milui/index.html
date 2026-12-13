@@ -410,7 +410,7 @@ function viewCand(){
   const chosen=row&&row.status==='assigned'?row.substitute_id:null;
   let html='<header class="card topbar" style="border-right:6px solid '+(row?(row.status==='assigned'?'var(--green)':row.status==='asking'?'var(--orange)':'#8a96a4'):'var(--red)')+'"><div><div class="muted small">מי ממלא את השיעור?</div><h1>'+esc(lessonLabel(s))+'</h1><div class="muted">'+esc(longDate(D))+' · במקום '+esc(T[s.tid].name)+'</div></div><button class="btn sec sm" data-go="board">חזרה ללוח</button></header>';
   const cq=(S.candQ||'').trim();
-  let groups='<input type="search" data-act="candq" id="candQ" value="'+esc(S.candQ||'')+'" placeholder="חיפוש מורה לפי שם" aria-label="חיפוש מורה לפי שם" autocomplete="off">',lastG=0,shown=0,more=S.showMore;
+  let groups='<input type="search" data-act="candq" id="candQ" style="width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1.5px solid #c9d1db;border-radius:12px;font:inherit;font-size:17px;background:#fff" value="'+esc(S.candQ||'')+'" placeholder="חיפוש מורה לפי שם" aria-label="חיפוש מורה לפי שם" autocomplete="off">',lastG=0,shown=0,more=S.showMore;
   for(const c of list){
     if(cq?!c.t.name.includes(cq):(c.g>=6&&!more))continue;
     if(c.g!==lastG){if(lastG)groups+='</div>';groups+='<div class="group"><div class="ghead">'+GROUPS[c.g]+'</div>';lastG=c.g}
@@ -549,7 +549,7 @@ function viewTrip(){
     '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-act="tripall" data-v="1" aria-pressed="'+allDay+'">כל היום</button><button data-act="tripall" data-v="0" aria-pressed="'+(!allDay)+'">רק חלק מהשעות</button></div>'+
     (allDay?'':'<div class="hours">'+[1,2,3,4,5,6,7,8].map(x=>'<button data-act="triphour" data-h="'+x+'" aria-pressed="'+hours.includes(x)+'">שעה '+x+'</button>').join('')+'</div>')+'</section>';
   h+='<section class="card box"><h2><span class="num">3.</span> מי מלווה?</h2><div class="small muted">המלווים ייחשבו נעדרים בשעות היציאה: השיעורים שלהם בכיתות אחרות ייפתחו לשיבוץ, והתורנויות שלהם יסומנו בלי תורן. מוצגים המחנכים והמורים שמלמדים את הכיתות ביום הזה. אפשר לחפש כל איש צוות.</div>'+
-    '<input type="search" id="tripQ" data-act="tripq" value="'+esc(A.q||'')+'" placeholder="חיפוש איש צוות לפי שם" autocomplete="off">'+
+    '<input type="search" id="tripQ" style="width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1.5px solid #c9d1db;border-radius:12px;font:inherit;font-size:17px;background:#fff" data-act="tripq" value="'+esc(A.q||'')+'" placeholder="חיפוש איש צוות לפי שם" autocomplete="off">'+
     (A.classes.length||q?'<div class="hours">'+pool.map(t=>'<button data-act="tripesc" data-tid="'+t.id+'" aria-pressed="'+A.escorts.includes(t.id)+'">'+esc(t.name)+(home.has(t.id)?' · מחנך/ת':'')+'</button>').join('')+'</div>':'<div class="empty">קודם בוחרים כיתות.</div>')+
     (A.escorts.length?'<div class="small">נבחרו: '+esc(A.escorts.map(id=>T[id].name).join(', '))+'</div>':'')+'</section>';
   if(A.classes.length)h+='<section class="card preview"><div style="font-size:18px;font-weight:600">יום '+DAYS[d]+' '+short(date)+' · '+esc(A.classes.map(cls).join(', '))+'</div>'+
