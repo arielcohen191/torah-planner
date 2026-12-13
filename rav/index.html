@@ -152,11 +152,11 @@ const pad5=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart
 // חופף להזמנה פעילה? ביקור קצר (שלנו או הקיים) דורש 5 דקות מרווח מעבר
 const busyAt=(d,s,e,short)=>{s=mins(s);e=mins(e);return S.taken.some(t=>{if(t.d!==d)return false;const ts=mins(t.s),te=mins(t.e),g=(short||t.sh)?5:0;return ts<e+g&&s<te+g})};
 const starts=(d,x)=>{const a=[];for(let m=mins(x.s);m+S.dur<=mins(x.e);m+=5)if(!busyAt(d,pad5(m),pad5(m+S.dur),true))a.push(m);return a};
-async function loadRav(){const d=await rpc('rav_get',{p_phone:S.phone});if(!d||d.error){logout(d&&d.error==='forbidden'?'המספר הזה לא מורשה למסך הרב.':'');return false}S.data=d.rows;S.me=d.me;return true}
+async function loadRav(){const d=await rpc('rav_get',{p_phone:S.phone});if(!d||d.error){logout(d&&d.error==='forbidden'?'המספר הזה לא מורשה לניהול הפניות.':'');return false}S.data=d.rows;S.me=d.me;return true}
 
 // ===== מעטפת =====
 function shell(inner){
-  const nav=[['form','פנייה לרב'],['rav','מסך הרב']];
+  const nav=[['form','פנייה חדשה'],['rav','ניהול פניות']];
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand"><img src="'+SCH[S.school].logo+'" alt="'+SCH[S.school].n+'" class="klogo'+(S.school==='banot'?' wide':'')+'">רב בית הספר</div>'+
    nav.map(([k,l])=>'<button data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+
    '<div class="spacer"></div>'+(S.view==='rav'&&S.phone?'<div class="who">'+esc(S.me)+'<br><button data-act="logout">יציאה</button></div>':'')+
@@ -180,7 +180,7 @@ function slotsHtml(){
     let sub='';
     h+='<div class="day">'+fmt(k)+'</div><div class="chips">'+list.map(x=>{const id=k+'|'+x.l,tm=/\d:/.test(x.l)?'':' · \u2066'+x.s+'–'+x.e+'\u2069';
       const fr=S.dur?starts(k,x):null,busy=S.dur?!fr.length:busyAt(k,x.s,x.e,false),on=S.slot===id;
-      if(on&&S.dur)sub='<div class="muted" style="margin:8px 0 4px">שעת כניסת הרב ('+S.dur+' דקות):</div><div class="chips">'+fr.map(m=>'<button type="button" class="chip btn" data-start="'+pad5(m)+'" aria-pressed="'+(S.start===pad5(m))+'">\u2066'+hhmm(m)+'–'+hhmm(m+S.dur)+'\u2069</button>').join('')+'</div>';
+      if(on&&S.dur)sub='<div class="muted" style="margin:8px 0 4px">מתי להיכנס? ('+S.dur+' דקות)</div><div class="chips">'+fr.map(m=>'<button type="button" class="chip btn" data-start="'+pad5(m)+'" aria-pressed="'+(S.start===pad5(m))+'">\u2066'+hhmm(m)+'–'+hhmm(m+S.dur)+'\u2069</button>').join('')+'</div>';
       return '<button type="button" class="chip btn" data-slot="'+esc(id)+'"'+(busy?' disabled title="תפוס"':'')+' aria-pressed="'+on+'">'+esc(x.l)+tm+(busy?' · תפוס':'')+'</button>'}).join('')+'</div>'+sub}
   return h;
 }
@@ -188,7 +188,7 @@ function topicFields(){
   const s=SCH[S.school],t=S.topic;
   if(t==='inv')return '<label>סוג המפגש<select id="kind">'+INV(s).map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
     '<div class="day" style="margin-top:18px">לכמה זמן?</div><div class="chips">'+[[0,'שיעור שלם'],[10,'10 דקות'],[15,'15 דקות'],[20,'20 דקות']].map(([v,l])=>'<button type="button" class="chip btn" data-dur="'+v+'" aria-pressed="'+(S.dur===v)+'">'+l+'</button>').join('')+'</div>'+
-    '<div class="day" style="margin-top:18px">'+(S.dur?'בחרו שיעור ואז שעה מדויקת':'זמנים שבהם הרב יכול להגיע לכיתה')+'</div><div class="muted">זמן שהרב כבר מוזמן בו (גם בבית הספר השני) מסומן כתפוס. בין ביקור קצר להזמנה אחרת נשמרות 5 דקות למעבר.</div><div id="slots">'+slotsHtml()+'</div>'+
+    '<div class="day" style="margin-top:18px">'+(S.dur?'בחרו שיעור ואת השעה שבה אכנס':'מתי אוכל להגיע לכיתתכם')+'</div><div class="muted">זמן שבו אני כבר מוזמן, כאן או בבית הספר השני, מסומן כתפוס. בין ביקור קצר לביקור הבא אני צריך 5 דקות למעבר.</div><div id="slots">'+slotsHtml()+'</div>'+
     '<div class="g2" style="margin-top:16px"><label>נושא<input id="subj" type="text"></label></div><label style="margin-top:14px">נא לפרט<textarea id="det"></textarea></label>';
   if(t==='hal')return '<div class="note">חשוב לציין: זו אינה במה לפסיקת הלכה, אלא לבירור נושאים הלכתיים העולים. במידת הצורך השאלות יופנו לרב פוסק.</div>'+
     '<div class="g2"><label>נושא<input id="subj" type="text"></label><label>מי השואל<select id="who"><option>המורה</option><option>'+s.st+'</option></select></label></div>'+
@@ -204,12 +204,12 @@ function viewForm(){
    '<label>טלפון שאפשר ליצור בו קשר<input id="phone" type="tel" inputmode="tel" autocomplete="tel"></label><label>מייל<input id="email" type="email" autocomplete="email"></label></div></section>'+
    '<section class="card"><h2>במה אוכל לעזור?</h2><div class="topics">'+TOPICS.map(([k,n])=>'<button type="button" class="topic" data-t="'+k+'" aria-pressed="'+(S.topic===k)+'">'+n+'</button>').join('')+'</div></section>'+
    '<section class="card"><h2 id="tt">'+TN[S.topic]+'</h2><div id="tf">'+topicFields()+'</div></section>'+
-   '<div class="card"><div class="err" id="err">'+esc(S.err)+'</div><button class="btnp" id="send"'+(S.busy?' disabled':'')+'>'+(S.busy?'שולח…':'שליחה לרב')+'</button>'+
+   '<div class="card"><div class="err" id="err">'+esc(S.err)+'</div><button class="btnp" id="send"'+(S.busy?' disabled':'')+'>'+(S.busy?'שולח…':'שליחה')+'</button>'+
    '<p class="sign">תבורכו בכל מילי דמיטב · הרב דב קיראון</p></div></form>';
 }
 function viewSent(){
   const r=S.sent;
-  return '<section class="card done"><h2>הפנייה נשלחה לרב, תודה!</h2><p>'+(r.topic==='inv'?(r.dur?'הביקור '+esc(fmt(r.date))+' בשעה \u2066'+esc(hhmm(mins(r.start)))+'\u2069 ('+r.dur+' דקות)':'השיעור '+esc(fmt(r.date))+', '+esc(r.slot))+' שמור לך. הרב יאשר מולך.':'הרב יחזור אליך בהקדם.')+'</p>'+
+  return '<section class="card done"><h2>תודה! הפנייה הגיעה אליי</h2><p>'+(r.topic==='inv'?(r.dur?'שמרתי לך את הביקור '+esc(fmt(r.date))+' בשעה \u2066'+esc(hhmm(mins(r.start)))+'\u2069 ('+r.dur+' דקות)':'שמרתי לך את השיעור '+esc(fmt(r.date))+', '+esc(r.slot))+'. אחזור אליך לאישור.':'אחזור אליך בהקדם, בעז״ה.')+'</p>'+
    '<button class="btng" data-act="again">פנייה נוספת</button></section>';
 }
 function netlify(p){
@@ -221,23 +221,23 @@ async function submit(){
   const p={school:S.school,name:v('name'),cls:v('cls'),phone:v('phone'),email:v('email'),topic:S.topic,kind:v('kind'),who:v('who'),subj:v('subj'),details:v('det')};
   const err=t=>{S.err=t;document.getElementById('err').textContent=t};
   if(!p.name||!p.phone)return err('נא למלא שם וטלפון.');
-  if(p.topic==='inv'){if(!S.slot)return err('נא לבחור זמן להגעת הרב.');if(S.dur&&!S.start)return err('נא לבחור את שעת כניסת הרב.');[p.date,p.slot]=S.slot.split('|');if(S.dur){p.dur=S.dur;p.start=S.start}}
+  if(p.topic==='inv'){if(!S.slot)return err('נא לבחור מתי להגיע.');if(S.dur&&!S.start)return err('נא לבחור באיזו שעה להיכנס.');[p.date,p.slot]=S.slot.split('|');if(S.dur){p.dur=S.dur;p.start=S.start}}
   else if(!p.details&&!p.subj)return err('נא לכתוב את הנושא.');
   S.busy=true;const b=document.getElementById('send');b.disabled=true;b.textContent='שולח…';
   try{
     const r=await rpc('rav_submit',{p});
     if(!r||r.error){
-      if(r&&r.error==='taken'){S.slot=null;S.start=null;await loadTaken();document.getElementById('slots').innerHTML=slotsHtml();err('הזמן הזה נתפס הרגע. נא לבחור זמן אחר.')}
-      else err({missing:'נא למלא שם וטלפון.',slot:'נא לבחור זמן להגעת הרב.',many:'נשלחו הרבה פניות. נסו שוב בעוד שעה.'}[r&&r.error]||'הפנייה לא נשלחה. נסו שוב.');
+      if(r&&r.error==='taken'){S.slot=null;S.start=null;await loadTaken();document.getElementById('slots').innerHTML=slotsHtml();err('בזמן הזה אני כבר מוזמן, אולי בבית הספר השני. נא לבחור זמן אחר.')}
+      else err({missing:'נא למלא שם וטלפון.',slot:'נא לבחור מתי להגיע.',many:'נשלחו הרבה פניות. נסו שוב בעוד שעה.'}[r&&r.error]||'הפנייה לא נשלחה. נסו שוב.');
       return;
     }
     await netlify(p);
     S.sent=p;S.slot=null;S.start=null;S.err='';render();scrollTo(0,0);
   }catch(e){err('אין חיבור לשרת. נסו שוב.')}
-  finally{S.busy=false;const b2=document.getElementById('send');if(b2){b2.disabled=false;b2.textContent='שליחה לרב'}}
+  finally{S.busy=false;const b2=document.getElementById('send');if(b2){b2.disabled=false;b2.textContent='שליחה'}}
 }
 
-// ===== מסך הרב =====
+// ===== ניהול פניות (מסך הרב) =====
 const FILTERS=[['new','פניות חדשות','ממתינות לטיפול','k-red',r=>r.status==='new'],['inv','הזמנות קרובות','מהיום והלאה','k-blue',r=>r.topic==='inv'&&(r.status==='new'||r.status==='ok')&&r.req_date>=TODAY],
  ['hal','בירורים הלכתיים','פתוחים','k-orange',r=>r.topic==='hal'&&(r.status==='new'||r.status==='ok')],['all','כל הפניות','כולל ישנות','k-gray',()=>true]];
 function viewRav(){
@@ -251,14 +251,14 @@ function viewRav(){
    '<div class="contact"><b style="color:var(--ink)">'+esc(r.name)+(r.cls?' · כיתה '+esc(r.cls):'')+'</b><a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a><a href="https://wa.me/'+wa(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>'+(r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':'')+
    '<span>נשלחה '+esc(new Date(r.created_at).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))+'</span></div>'+
    '<div class="acts">'+Object.entries(ST).map(([k,[n]])=>'<button class="chip btn" data-id="'+r.id+'" data-st="'+k+'" aria-pressed="'+(r.status===k)+'">'+n+'</button>').join('')+'</div></article>';
-  return '<header class="card topbar"><div><h1>מסך הרב</h1><div class="muted">כל הפניות מהצוות, בנים ובנות</div></div>'+
+  return '<header class="card topbar"><div><h1>הפניות שלי</h1><div class="muted">כל הפניות מהצוות, בנים ובנות</div></div>'+
    '<div class="chips" role="group" aria-label="סינון בית ספר">'+[['all','הכל'],['banim','בנים'],['banot','בנות']].map(([k,n])=>'<button class="chip btn" data-sf="'+k+'" aria-pressed="'+(S.sf===k)+'">'+n+'</button>').join('')+'</div></header>'+
    '<div class="kpis">'+FILTERS.map(([k,t,sub,c,fn])=>'<button class="kpi '+c+'" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'"><div><b>'+t+'</b><span>'+sub+'</span><span class="go">הצג ←</span></div><span class="n">'+mine.filter(fn).length+'</span></button>').join('')+'</div>'+
    (list.length?list.map(card).join(''):'<div class="card empty">אין פניות בתצוגה הזו.</div>');
 }
 function renderLogin(err){
-  KRAuth.gate({root,err,phone:S.phone,head:'<img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>מסך הרב</h1><div class="muted">כנפי רוח · כניסה בטלפון ובסיסמה אישית</div>',
-    verify:ph=>rpc('rav_login',{p_phone:ph}).then(ok=>ok?null:'המספר הזה לא מורשה למסך הרב.',()=>'אין חיבור לשרת. נסו שוב.'),
+  KRAuth.gate({root,err,phone:S.phone,head:'<img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>ניהול פניות</h1><div class="muted">כנפי רוח · כניסה בטלפון ובסיסמה אישית</div>',
+    verify:ph=>rpc('rav_login',{p_phone:ph}).then(ok=>ok?null:'המספר הזה לא מורשה לניהול הפניות.',()=>'אין חיבור לשרת. נסו שוב.'),
     ok:async ph=>{S.phone=ph;try{localStorage.setItem('rav_phone',ph)}catch(x){};try{if(await loadRav())render()}catch(x){renderLogin('אין חיבור לשרת. נסו שוב.')}}});
 }
 function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.data=null;try{localStorage.removeItem('rav_phone')}catch(e){};if(S.view==='rav')renderLogin(msg)}
@@ -283,7 +283,7 @@ root.addEventListener('click',async e=>{
     try{const r=await rpc('rav_set',{p_phone:S.phone,p_id:+b.dataset.id,p_status:b.dataset.st});
       if(r&&r.error)throw new Error(r.error);
       S.data.find(x=>x.id==b.dataset.id).status=b.dataset.st;render();toast('עודכן');
-    }catch(x){toast({view_only:'במצב צפייה אי אפשר לשמור.',taken:'הרב כבר מוזמן לזמן הזה (אולי בבית הספר השני).',forbidden:'צריך להיכנס מחדש.'}[x.message]||'לא נשמר. נסו שוב.')}
+    }catch(x){toast({view_only:'במצב צפייה אי אפשר לשמור.',taken:'בזמן הזה אני כבר מוזמן, אולי בבית הספר השני.',forbidden:'צריך להיכנס מחדש.'}[x.message]||'לא נשמר. נסו שוב.')}
   }
 });
 root.addEventListener('submit',e=>{e.preventDefault();submit()});
