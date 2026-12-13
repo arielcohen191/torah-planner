@@ -395,11 +395,13 @@ async function loadAll(force){
 /* ---------- מילוי מקום (אותו חישוב כמו בלוח היום של הכלי) ---------- */
 const isLesson=s=>s.kind==='שיעור'||s.kind==='שיעור משותף';
 function absOn(date){return S.milui.absences.filter(a=>a.date_from<=date&&(!a.date_to||a.date_to>=date))}
+/* יציאת שכבה או כיתה (טיול): שיעור של כיתות שכולן ביציאה לא דורש ממלא מקום */
+function tripOut(s,date){return (S.milui.trips||[]).some(t=>t.date===date&&(!t.hours||t.hours.includes(s.hour))&&s.classes.length&&s.classes.every(c=>t.classes.includes(c)))}
 function openItems(date){
   if(holiday(date))return[];
   const out=[],d=dow(date);
   for(const a of absOn(date))for(const s of (S.milui.byTD[a.teacher_id+'|'+d]||[])){
-    if(!isLesson(s))continue;if(a.hours&&!a.hours.includes(s.hour))continue;if(!s.classes.some(clsIn))continue;
+    if(!isLesson(s)||tripOut(s,date))continue;if(a.hours&&!a.hours.includes(s.hour))continue;if(!s.classes.some(clsIn))continue;
     const x=S.milui.assignments.find(x=>x.date===date&&x.slot_id===s.id);
     out.push({slot:s,abs:a,status:x?(x.status==='asking'?'asking':'done'):'open'});
   }
