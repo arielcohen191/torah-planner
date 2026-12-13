@@ -23,6 +23,8 @@ button{cursor:pointer}
 nav.rail{flex:0 0 104px;background:var(--rail);display:flex;flex-direction:column;gap:6px;padding:24px 8px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .rail .brand{color:#fff;font-weight:700;font-size:15px;text-align:center;padding-bottom:16px;border-bottom:1px solid #3a4756;margin-bottom:4px}
 .rail .brand .klogo{display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 8px;background:#fff;border-radius:16px;padding:4px}
+.rail .brand .klogo.wide{width:88px;height:auto;border-radius:10px}
+.slogo{height:64px;width:auto;flex:none}
 .rail button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:var(--r-md);background:none;border:0;color:var(--rail-ink);font-size:13.5px;text-align:center;line-height:1.25}
 .rail button:hover{background:#2f3d4c}
 .rail button[aria-current="page"]{background:var(--active);color:#fff;font-weight:600}
@@ -91,6 +93,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
  main{padding:16px 12px 24px;order:1}
  .card{padding:14px}.topbar{padding:14px 16px}
  .card.topbar::before{content:"";flex:none;width:44px;height:44px;background:url(/icons/kanfei-ruach-logo.png) center/contain no-repeat}
+ body.banot .card.topbar::before{width:96px}body.banot .card.topbar::before{background-image:url(/icons/kanfei-ruach-banot-logo.png)}
+ .slogo{display:none}
  .card.topbar>div:first-child{flex:1 1 160px}
  .kpi{min-height:88px;padding:14px}.kpi .n{font-size:40px;line-height:40px}
 }
@@ -120,9 +124,8 @@ const root=document.getElementById('app');
 function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.textContent=t;el.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='',2600)}
 
 // ===== קבועים =====
-// שעות הבנות כרגע זהות לבנים, עד שהרב ימסור את השעות שם
-const SLOTS={0:['שיעור ראשון','שיעור שני'],1:['שיעור ראשון','שיעור שני'],2:['שיעור שלישי'],5:['שיעור ראשון','בשעה 10:45','11:00–11:25']};
-const SCH={banim:{n:'כנפי רוח בנים',st:'תלמיד',slots:SLOTS},banot:{n:'כנפי רוח בנות',st:'תלמידה',slots:SLOTS}};
+// המשבצות (עם שעות) נטענות מהשרת: rav_slots_get. הזמנה בבית ספר אחד חוסמת כל משבצת חופפת בזמן גם בשני
+const SCH={banim:{n:'כנפי רוח בנים',st:'תלמיד',logo:'/icons/kanfei-ruach-logo.png'},banot:{n:'כנפי רוח בנות',st:'תלמידה',logo:'/icons/kanfei-ruach-banot-logo.png'}};
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const TOPICS=[['inv','הזמנה לכיתה'],['hal','שאלה לבירור הלכתי'],['con','התייעצות בעניינים שבקודש'],['oth','כל דבר אחר שאוכל לעזור'],['req','בקשות, הצעות, יוזמות ורעיונות']];
 const TN=Object.fromEntries(TOPICS);
@@ -137,22 +140,25 @@ const ICON={form:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" st
 
 // ===== מצב =====
 const qs=new URLSearchParams(location.search);
-const S={view:location.hash==='#rav'?'rav':'form',school:qs.get('s')==='banot'?'banot':'banim',topic:'inv',slot:null,taken:new Set(),sent:null,err:'',busy:false,
+const S={view:location.hash==='#rav'?'rav':'form',school:qs.get('s')==='banot'?'banot':'banim',topic:'inv',slot:null,taken:[],slots:[],sent:null,err:'',busy:false,
  phone:null,data:null,me:'',filter:'new',sf:'all'};
 try{S.phone=localStorage.getItem('rav_phone')||null}catch(e){}
 
-async function loadTaken(){try{const a=await rpc('rav_taken',{p_school:S.school});S.taken=new Set((a||[]).map(x=>x.d+'|'+x.s))}catch(e){S.taken=new Set()}}
+async function loadTaken(){try{S.taken=(await rpc('rav_taken',{}))||[]}catch(e){S.taken=[]}}
+async function loadSlots(){try{S.slots=(await rpc('rav_slots_get',{}))||[]}catch(e){S.slots=[]}}
+const busyAt=(d,s,e)=>S.taken.some(t=>t.d===d&&t.s<e&&s<t.e);
 async function loadRav(){const d=await rpc('rav_get',{p_phone:S.phone});if(!d||d.error){logout(d&&d.error==='forbidden'?'המספר הזה לא מורשה למסך הרב.':'');return false}S.data=d.rows;S.me=d.me;return true}
 
 // ===== מעטפת =====
 function shell(inner){
   const nav=[['form','פנייה לרב'],['rav','מסך הרב']];
-  return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" class="klogo">רב בית הספר</div>'+
+  return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand"><img src="'+SCH[S.school].logo+'" alt="'+SCH[S.school].n+'" class="klogo'+(S.school==='banot'?' wide':'')+'">רב בית הספר</div>'+
    nav.map(([k,l])=>'<button data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+
    '<div class="spacer"></div>'+(S.view==='rav'&&S.phone?'<div class="who">'+esc(S.me)+'<br><button data-act="logout">יציאה</button></div>':'')+
    '</nav><main>'+inner+'</main></div>';
 }
 function render(){
+  document.body.classList.toggle('banot',S.school==='banot');
   if(S.view==='rav'){
     if(!S.phone)return renderLogin();
     if(!S.data){root.innerHTML=shell('<div class="loading">טוען…</div>');return}
@@ -163,16 +169,17 @@ function render(){
 
 // ===== טופס הפנייה =====
 function slotsHtml(){
-  const sl=SCH[S.school].slots;let h='',n=0;
-  for(let i=1;i<=21&&n<8;i++){const d=addD(i),list=sl[d.getUTCDay()];if(!list)continue;n++;const k=d.toISOString().slice(0,10);
-    h+='<div class="day">'+fmt(k)+'</div><div class="chips">'+list.map(s=>{const id=k+'|'+s,busy=S.taken.has(id);
-      return '<button type="button" class="chip btn" data-slot="'+esc(id)+'"'+(busy?' disabled title="תפוס"':'')+' aria-pressed="'+(S.slot===id)+'">'+esc(s)+(busy?' · תפוס':'')+'</button>'}).join('')+'</div>'}
+  let h='',n=0;
+  if(!S.slots.length)return '<div class="muted">לא ניתן לטעון את הזמנים כרגע. נסו לרענן.</div>';
+  for(let i=1;i<=21&&n<8;i++){const d=addD(i),list=S.slots.filter(x=>x.sc===S.school&&x.w===d.getUTCDay());if(!list.length)continue;n++;const k=d.toISOString().slice(0,10);
+    h+='<div class="day">'+fmt(k)+'</div><div class="chips">'+list.map(x=>{const id=k+'|'+x.l,busy=busyAt(k,x.s,x.e),tm=/\d:/.test(x.l)?'':' · \u2066'+x.s+'–'+x.e+'\u2069';
+      return '<button type="button" class="chip btn" data-slot="'+esc(id)+'"'+(busy?' disabled title="תפוס"':'')+' aria-pressed="'+(S.slot===id)+'">'+esc(x.l)+tm+(busy?' · תפוס':'')+'</button>'}).join('')+'</div>'}
   return h;
 }
 function topicFields(){
   const s=SCH[S.school],t=S.topic;
   if(t==='inv')return '<label>סוג המפגש<select id="kind">'+INV(s).map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
-    '<div class="day" style="margin-top:18px">זמנים שבהם הרב יכול להגיע לכיתה</div><div class="muted">שיעור שכבר הוזמן מסומן כתפוס.</div><div id="slots">'+slotsHtml()+'</div>'+
+    '<div class="day" style="margin-top:18px">זמנים שבהם הרב יכול להגיע לכיתה</div><div class="muted">זמן שהרב כבר מוזמן בו (גם בבית הספר השני) מסומן כתפוס.</div><div id="slots">'+slotsHtml()+'</div>'+
     '<div class="g2" style="margin-top:16px"><label>נושא<input id="subj" type="text"></label></div><label style="margin-top:14px">נא לפרט<textarea id="det"></textarea></label>';
   if(t==='hal')return '<div class="note">חשוב לציין: זו אינה במה לפסיקת הלכה, אלא לבירור נושאים הלכתיים העולים. במידת הצורך השאלות יופנו לרב פוסק.</div>'+
     '<div class="g2"><label>נושא<input id="subj" type="text"></label><label>מי השואל<select id="who"><option>המורה</option><option>'+s.st+'</option></select></label></div>'+
@@ -180,7 +187,7 @@ function topicFields(){
   return '<label>נושא<input id="subj" type="text"></label><label style="margin-top:14px">'+(t==='req'?'נא לפרט':'נא להרחיב')+'<textarea id="det"></textarea></label>';
 }
 function viewForm(){
-  return '<header class="card topbar"><div><h1>פנייה לרב בית הספר</h1><div class="muted">הרב דב קיראון · רב בתי הספר כנפי רוח</div></div>'+
+  return '<header class="card topbar">'+(S.school==='banot'?'<img class="slogo" src="'+SCH.banot.logo+'" alt="כנפי רוח בנות">':'')+'<div><h1>פנייה לרב בית הספר</h1><div class="muted">הרב דב קיראון · רב בתי הספר כנפי רוח</div></div>'+
    '<div class="chips" role="group" aria-label="בית ספר">'+Object.entries(SCH).map(([k,v])=>'<button type="button" class="chip btn" data-sch="'+k+'" aria-pressed="'+(S.school===k)+'">'+v.n+'</button>').join('')+'</div></header>'+
    '<section class="card open"><h2>צוות יקר, תחזקנה ידיכם במלאכת הקודש!</h2><p>מעלתכם גדולה אחיי ואחיותיי, אתם מאירים את אורם של ילדי ישראל, ו״אין העולם מתקיים אלא בזכות הבל פיהם של תינוקות של בית רבן״!</p><p>אשמח לעמוד לרשותכם ולהיות לעזר בס״ד בכל דבר ועניין.</p></section>'+
    '<form id="f" novalidate style="display:contents">'+
@@ -211,7 +218,7 @@ async function submit(){
   try{
     const r=await rpc('rav_submit',{p});
     if(!r||r.error){
-      if(r&&r.error==='taken'){S.slot=null;await loadTaken();document.getElementById('slots').innerHTML=slotsHtml();err('השיעור הזה נתפס הרגע. נא לבחור זמן אחר.')}
+      if(r&&r.error==='taken'){S.slot=null;await loadTaken();document.getElementById('slots').innerHTML=slotsHtml();err('הזמן הזה נתפס הרגע. נא לבחור זמן אחר.')}
       else err({missing:'נא למלא שם וטלפון.',slot:'נא לבחור זמן להגעת הרב.',many:'נשלחו הרבה פניות. נסו שוב בעוד שעה.'}[r&&r.error]||'הפנייה לא נשלחה. נסו שוב.');
       return;
     }
@@ -230,7 +237,7 @@ function viewRav(){
   const wa=p=>'972'+String(p).replace(/\D/g,'').replace(/^0/,'');
   const card=r=>'<article class="card item s-'+r.status+'"><div class="t"><h3>'+esc(r.subj||TN[r.topic])+'</h3><span class="chip '+ST[r.status][1]+'">'+ST[r.status][0]+'</span></div>'+
    '<div class="chips"><span class="chip">'+TN[r.topic]+'</span><span class="chip">'+SCH[r.school].n+'</span>'+(r.kind?'<span class="chip">'+esc(r.kind)+'</span>':'')+(r.who?'<span class="chip">השואל: '+esc(r.who)+'</span>':'')+'</div>'+
-   (r.req_date?'<div class="when">'+esc(fmt(r.req_date))+' · '+esc(r.slot)+'</div>':'')+
+   (r.req_date?'<div class="when">'+esc(fmt(r.req_date))+' · '+esc(r.slot)+(r.t_start?' · \u2066'+esc(r.t_start.slice(0,5))+'–'+esc(r.t_end.slice(0,5))+'\u2069':'')+'</div>':'')+
    (r.details?'<div class="det">'+esc(r.details)+'</div>':'')+
    '<div class="contact"><b style="color:var(--ink)">'+esc(r.name)+(r.cls?' · כיתה '+esc(r.cls):'')+'</b><a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a><a href="https://wa.me/'+wa(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>'+(r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':'')+
    '<span>נשלחה '+esc(new Date(r.created_at).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))+'</span></div>'+
@@ -265,12 +272,12 @@ root.addEventListener('click',async e=>{
     try{const r=await rpc('rav_set',{p_phone:S.phone,p_id:+b.dataset.id,p_status:b.dataset.st});
       if(r&&r.error)throw new Error(r.error);
       S.data.find(x=>x.id==b.dataset.id).status=b.dataset.st;render();toast('עודכן');
-    }catch(x){toast({view_only:'במצב צפייה אי אפשר לשמור.',taken:'השיעור הזה כבר תפוס בהזמנה אחרת.',forbidden:'צריך להיכנס מחדש.'}[x.message]||'לא נשמר. נסו שוב.')}
+    }catch(x){toast({view_only:'במצב צפייה אי אפשר לשמור.',taken:'הרב כבר מוזמן לזמן הזה (אולי בבית הספר השני).',forbidden:'צריך להיכנס מחדש.'}[x.message]||'לא נשמר. נסו שוב.')}
   }
 });
 root.addEventListener('submit',e=>{e.preventDefault();submit()});
 window.addEventListener('hashchange',()=>go(location.hash==='#rav'?'rav':'form'));
-loadTaken().then(()=>go(S.view));
+Promise.all([loadTaken(),loadSlots()]).then(()=>go(S.view));
 }
 </script>
 </body>
