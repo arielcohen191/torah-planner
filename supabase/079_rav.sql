@@ -21,8 +21,7 @@ create unique index if not exists rav_one_per_slot on public.rav_requests(school
 create table if not exists public.rav_admins(phone text primary key, name text);
 alter table public.rav_admins enable row level security;
 revoke all on public.rav_admins from anon, authenticated;
-insert into public.rav_admins(phone, name) values ('0507482006', 'אריאל כהן') on conflict do nothing;
--- להוספת הרב: insert into public.rav_admins(phone, name) values ('05XXXXXXXX', 'הרב דב קיראון');
+insert into public.rav_admins(phone, name) values ('0507482006', 'אריאל כהן'), ('0545578353', 'הרב דב קיראון') on conflict do nothing;
 
 create or replace function public._rav_me(p_phone text) returns text language plpgsql stable security definer set search_path to '' as $$
 declare ph text := public._kr_sess(p_phone);
