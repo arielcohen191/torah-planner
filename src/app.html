@@ -1151,7 +1151,10 @@ function loadTpl(){
 function applyKodeshDefault(){
   if(!KODESH.includes(S.subject))return;const d=CURR?.[S.grade]?.[S.subject];if(!d)return;
   if(S.subject==='torah'&&d==='פרשת השבוע'){S.mode='parasha';return}
-  const all=SUBJECTS[S.subject].groups.flatMap(x=>x[1]);if(all.includes(d)){S.book=d;if(S.subject==='torah')S.mode='seq'}
+  const all=SUBJECTS[S.subject].groups.flatMap(x=>x[1]),[b1,...rest]=String(d).split(' + ').filter(b=>all.includes(b));if(!b1)return;
+  S.book=b1;if(S.subject==='torah')S.mode='seq';
+  /* ספר שני ואילך מתוכנית הלימודים (למשל יהושע + שופטים): נכנסים כ"ואחר כך" עם כל הפרקים */
+  S.more=rest.filter(b=>hasVerses(S.subject,b)===hasVerses(S.subject,b1)).map(b=>{const ch=chaptersOf(S.subject,b);return {book:b,fromC:ch[0].c,toC:ch[ch.length-1].c}});
 }
 function renderTplUI(){
   const tpl=isTpl(S.subject),math=S.subject==='math';
@@ -1168,8 +1171,8 @@ function renderCurr(){
   const el=$('#currOut');if(!el)return;
   $('#cGrades').innerHTML=GRADES.map(g0=>`<button type="button" data-cg="${g0}" aria-pressed="${g0===cGrade}">${g0}׳</button>`).join('');
   const C=CURR[cGrade]||{},dis='',mk=MOE.kodesh?.[cGrade]||{},dz=k=>canSeeSubj(k)?'':'disabled';
-  const bookSel=k=>{const all=SUBJECTS[k].groups.flatMap(x=>x[1]);const opts=(k==='torah'?['פרשת השבוע']:[]).concat(all);
-    return `<label class="f"><span>${SUBJECTS[k].label}</span><select id="ck-${k}" data-ck="${k}" ${dz(k)}><option value="">— לא נקבע —</option>${opts.map(b=>`<option ${C[k]===b?'selected':''}>${b}</option>`).join('')}</select>${mk[k]?`<small style="color:var(--muted);font-weight:400">משרד החינוך: ${esc(mk[k])}</small>`:''}</label>`};
+  const bookSel=k=>{const all=SUBJECTS[k].groups.flatMap(x=>x[1]);const opts=(k==='torah'?['פרשת השבוע']:[]).concat(all);const [v1='',v2='']=String(C[k]||'').split(' + ');
+    return `<div class="f"><label class="f" style="margin:0"><span>${SUBJECTS[k].label}</span><select id="ck-${k}" data-ck="${k}" ${dz(k)}><option value="">— לא נקבע —</option>${opts.map(b=>`<option ${v1===b?'selected':''}>${b}</option>`).join('')}</select></label><label class="f" style="margin:6px 0 0"${v1==='פרשת השבוע'?' hidden':''}><span style="font-weight:400;color:var(--muted)">ואחר כך (ספר שני)</span><select id="ck2-${k}" data-ck2="${k}" ${dz(k)}><option value="">— אין —</option>${all.map(b=>`<option ${v2===b?'selected':''}>${b}</option>`).join('')}</select></label>${mk[k]?`<small style="color:var(--muted);font-weight:400">משרד החינוך: ${esc(mk[k])}</small>`:''}</div>`};
   const ta=(subj,track,label)=>{const t=tplTopics(cGrade,subj,track);return `<label class="f"><span>${label} <span class="src-badge ${t.src==='school'?'school':''}">${t.src==='school'?'נערך בבית הספר':t.src==='moe'?'משרד החינוך':'ריק'}</span></span><textarea id="ct-${subj}-${track||'x'}" data-ct="${subj}" data-tr="${track||''}" ${dz(subj)} style="min-height:200px">${esc(t.text)}</textarea></label>`};
   const card=(title,body,subj)=>`<div class="w"><div class="w-h"><h2>${title}</h2>${subj&&canSeeSubj(subj)?`<div class="tools"><button class="btn ghost" type="button" data-creset="${subj}">חזרה לתוכנית משרד החינוך</button></div>`:''}</div><div class="w-b">${body}</div></div>`;
   el.innerHTML=card(`לימודי קודש – שכבה ${cGrade}׳`,`<div class="curr-grid">${KODESH.map(bookSel).join('')}</div>`)+
@@ -1181,7 +1184,7 @@ document.addEventListener('click',async e=>{
   const g0=e.target.closest('[data-cg]');if(g0){cGrade=g0.dataset.cg;renderCurr();return}
   const r=e.target.closest('[data-creset]');if(r){const C=CURR[cGrade]=CURR[cGrade]||{};delete C[r.dataset.creset];renderCurr();$('#cNote').textContent='לא נשמר עדיין';return}
   if(e.target.closest('#cSave')){const C={...(CURR[cGrade]||{})};
-    KODESH.forEach(k=>{const v=$('#ck-'+k).value;if(v)C[k]=v;else delete C[k]});
+    KODESH.forEach(k=>{const v=$('#ck-'+k).value,v2=v!=='פרשת השבוע'&&$('#ck2-'+k)?.value;if(v)C[k]=v2&&v2!==v?v+' + '+v2:v;else delete C[k]});
     const val=(subj,tr)=>$(`#ct-${subj}-${tr||'x'}`).value.trim();
     const same=(subj,tr,v)=>{const m=MOE[subj]?.[cGrade],list=subj==='math'?(m?.[tr]||[]):(m?.topics||[]);return v===list.map(t=>t.name+(t.hours?' | '+t.hours:'')).join('\n').trim()};
     const mh=val('math','hesbon'),mg=val('math','handasa');
