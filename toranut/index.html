@@ -241,6 +241,23 @@ async function swapDecide(id,ok){
   try{const r=await rpc('toranut_sw_decide',{p_phone:S.phone,p_id:+id,p_approve:ok,p_note:note});
     if(r&&r.error){toast(r.error==='changed'?'הלוח השתנה מאז הבקשה — אי אפשר לאשר כמו שהיא':'לא נשמר');return}
     clearTimeout(saveT);await load();await loadSwaps();S.modal={kind:'swaps',f:'pending_admin'};render();toast(ok?'אושר — הלוח עודכן':'נדחה')}catch(e){toast('לא נשמר: '+(e.message||e))}}
+/* שיבוצים נעולים: כל שיבוץ ידני ננעל אוטומטית. כאן רואים את כולם לפי אדם, ומבטלים נעילה שנעשתה בטעות */
+function lockCount(){const A=S.data.plan.assign||{},L=S.data.plan.locked||{};return Object.keys(L).filter(k=>A[k]&&A[k]===L[k]).length}
+function locksModal(){
+  const A=S.data.plan.assign||{},L=S.data.plan.locked||{},P=byId(),q=(S.modal.q||'').trim(),g={};
+  Object.keys(L).forEach(k=>{const id=A[k];if(!id||id!==L[k]||!P[id])return;(g[id]=g[id]||[]).push(k)});
+  const ord=['m','b1','b2','e1','e2'],srt=(a,b)=>(+a.split('@')[1]-+b.split('@')[1])||(ord.indexOf(a.split('@')[0])-ord.indexOf(b.split('@')[0]));
+  const ids=Object.keys(g).filter(id=>!q||P[id].name.includes(q)).sort((a,b)=>g[b].length-g[a].length||P[a].name.localeCompare(P[b].name,'he'));
+  const why=(id,k)=>{const [sh,d,st]=k.split('@');try{return T.canStand(S.cfg,P[id],S.C.P[id],S.tt,sh,+d,st)}catch(e){return null}};
+  return '<div class="overlay" data-act="close"><div class="modal" role="dialog" aria-modal="true" data-act="noop" style="max-width:760px"><div class="mhead">🔒 שיבוצים נעולים ('+lockCount()+')</div><div class="mbody">'+
+    '<div class="small muted">כל שיבוץ ידני ננעל אוטומטית, כדי שהרצת שיבוץ לא תדרוס אותו. ביטול נעילה לא מזיז אף אחד — הוא רק מאפשר לשיבוץ האוטומטי ול"תיקון מינימלי" לשנות את המשבצת. ⚠ מסמן שיבוץ נעול שכבר לא מתאים לכללים.</div>'+
+    '<input type="search" class="fsel" id="mq" placeholder="חיפוש לפי שם" value="'+esc(q)+'">'+
+    (ids.length?ids.map(id=>{const ks=g[id].sort(srt),nb=ks.filter(k=>k.startsWith('b1@')).length;
+      return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px">'+
+      '<div class="row" style="justify-content:space-between"><b>'+esc(P[id].name)+' <span class="small muted">· '+ks.length+' נעולות'+(nb>2?' · <span style="color:var(--orange)">'+nb+' בהפסקת 10</span>':'')+'</span></b>'+
+      (ks.length>1?'<button class="btn sec sm" style="min-height:32px" data-act="lkPerson" data-id="'+id+'">לבטל את כל הנעילות שלו/ה</button>':'')+'</div>'+
+      ks.map(k=>{const w=why(id,k);return '<div class="row small" style="justify-content:space-between;gap:8px"><span>'+(w?'⚠ ':'')+esc(keyLabel(k))+(w?' <span style="color:var(--orange)">('+esc(w)+')</span>':'')+'</span><button class="btn sec sm" style="min-height:30px" data-act="lkOne" data-k="'+k+'">לבטל נעילה</button></div>'}).join('')+'</div>'}).join(''):'<div class="muted">אין שיבוצים נעולים'+(q?' לשם הזה':'')+'</div>')+
+    '</div><div class="mfoot"><button class="btn sm" data-act="close">סגירה</button></div></div></div>'}
 /* השגות מהצוות (מדף "התורנויות שלי") */
 async function loadAppeals(){try{S.appeals=await rpc('toranut_appeals_list',{p_phone:S.phone})||[];if(S.data)render()}catch(e){S.appeals=S.appeals||[]}}
 function appealsNew(){return (S.appeals||[]).filter(a=>a.status==='new').length}
@@ -490,7 +507,7 @@ function viewBoard(){
   const EK=new Set(emptyKeys());if(S.onlyEmpty)show=show.filter(sh=>[...EK].some(k=>k.startsWith(sh.id+'@')));
   const R2=S.R.people.reduce((m,p)=>(m[p.id]=p,m),{});
   const people=S.data.staff.filter(s=>!prof(s.id).excluded).slice().sort((a,b)=>a.name.localeCompare(b.name,'he'));
-  let h='<div class="card topbar noprint"><div><h1>לוח תורנויות</h1><div class="muted small">לחיצה על משבצת: החלפת תורן. שיבוץ ידני ננעל ונשמר בהרצה הבאה.</div></div><div class="row"><button class="btn sm" data-act="print" title="הלוח הקבוע, בלי נעדרים ומחליפים של היום">הדפסה לפרסום</button><button class="btn sec sm" data-act="printNow" title="כולל הנעדרים והמחליפים של היום">הדפסת מצב היום</button><button class="btn sec sm" data-act="swOpen" title="בקשות החלפה מתואמות מהדף האישי">בקשות החלפה'+(swapsNew()?' <b style="background:#c2410c;color:#fff;border-radius:999px;padding:0 7px">'+swapsNew()+'</b>':'')+'</button><button class="btn sec sm" data-act="apOpen" title="משובים והערות שאנשי צוות שלחו מהדף האישי">משובים מהצוות'+(appealsNew()?' <b style="background:#c2410c;color:#fff;border-radius:999px;padding:0 7px">'+appealsNew()+'</b>':'')+'</button><button class="btn sec sm" data-act="lnOpen" title="קישור אישי לכל איש צוות — רואה רק את התורנויות שלו">קישורים אישיים</button><button class="btn sec sm" data-act="ppAll" title="דף לכל איש צוות: הלוח כולו, והתורנויות שלו מסומנות">הדפסה אישית לכל הצוות</button><button class="btn sec sm" data-act="csv">הורדה לאקסל</button></div></div>'+
+  let h='<div class="card topbar noprint"><div><h1>לוח תורנויות</h1><div class="muted small">לחיצה על משבצת: החלפת תורן. שיבוץ ידני ננעל ונשמר בהרצה הבאה.</div></div><div class="row"><button class="btn sm" data-act="print" title="הלוח הקבוע, בלי נעדרים ומחליפים של היום">הדפסה לפרסום</button><button class="btn sec sm" data-act="printNow" title="כולל הנעדרים והמחליפים של היום">הדפסת מצב היום</button><button class="btn sec sm" data-act="lkOpen" title="כל המשבצות שננעלו בשיבוץ ידני — לבדוק ולבטל נעילות">🔒 שיבוצים נעולים ('+lockCount()+')</button><button class="btn sec sm" data-act="swOpen" title="בקשות החלפה מתואמות מהדף האישי">בקשות החלפה'+(swapsNew()?' <b style="background:#c2410c;color:#fff;border-radius:999px;padding:0 7px">'+swapsNew()+'</b>':'')+'</button><button class="btn sec sm" data-act="apOpen" title="משובים והערות שאנשי צוות שלחו מהדף האישי">משובים מהצוות'+(appealsNew()?' <b style="background:#c2410c;color:#fff;border-radius:999px;padding:0 7px">'+appealsNew()+'</b>':'')+'</button><button class="btn sec sm" data-act="lnOpen" title="קישור אישי לכל איש צוות — רואה רק את התורנויות שלו">קישורים אישיים</button><button class="btn sec sm" data-act="ppAll" title="דף לכל איש צוות: הלוח כולו, והתורנויות שלו מסומנות">הדפסה אישית לכל הצוות</button><button class="btn sec sm" data-act="csv">הורדה לאקסל</button></div></div>'+
     '<div class="card noprint focusbar"><label for="focusSel"><b>תצוגה לפי איש צוות</b></label><select id="focusSel" data-ch="focus"><option value="">— כל הצוות —</option>'+
       people.map(s=>'<option value="'+s.id+'"'+(F&&F.id===s.id?' selected':'')+'>'+esc(s.name)+' ('+R2[s.id].got+'/'+R2[s.id].target+')</option>').join('')+'</select>'+
       (F?'<button class="btn sec sm" data-act="focusPrev">‹ הקודם</button><button class="btn sec sm" data-act="focusNext">הבא ›</button><button class="btn sec sm" data-act="unfocus">ניקוי</button><button class="btn sm" data-act="ppOne">הדפסה אישית ל'+esc(F.name)+'</button>':'')+'</div>'+
@@ -1212,6 +1229,7 @@ function renderModal(){
   if(S.modal.kind==='appeals')return appealsModal();
   if(S.modal.kind==='apReport')return apReportModal();
   if(S.modal.kind==='swaps')return swapsModal();
+  if(S.modal.kind==='locks')return locksModal();
   if(S.modal.kind==='confirm')return '<div class="overlay" data-act="close"><div class="modal" role="alertdialog" aria-modal="true" data-act="noop"><div class="mhead">'+esc(S.modal.title)+'</div><div class="mbody"><p>'+esc(S.modal.text)+'</p></div><div class="mfoot"><button class="btn sec sm" data-act="close">ביטול</button><button class="btn sm" data-act="cyes" style="background:var(--red)">'+esc(S.modal.yes)+'</button></div></div></div>';
   const M=S.modal,[sid,dd,stid]=M.k.split('@'),sh=shiftOf(sid),st=stOf(stid),d=+dd;
   const A=S.data.plan.assign,cur=A[M.k];
@@ -1336,10 +1354,13 @@ function rf(el){
 root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;
-  if(S.preview&&!(a==='cyes'&&S.modal&&S.modal.restore)&&/^(run|pNew|pSave|pDel|swOk|swDlSave|swDlClear|import|yImport|pick|clear|unlock|place|placeAt|fix|kFix|radd|redit|rdel|rreset|rsave|rconfirm|cyes|yEdit|ySave|yClear|impPaste|vSave|abAdd|abEnd|abOpenEnd|abBack|abOk|subPick|subClear|subAuto|subSet|fixNow|fixApply|ttApply|ttUndo|mRem|mDel)$/.test(a)){toast('זו גרסה ישנה (קריאה בלבד). לחצו "שחזור" כדי לעבוד עליה, או "חזרה לנוכחית".');return}
+  if(S.preview&&!(a==='cyes'&&S.modal&&S.modal.restore)&&/^(run|pNew|pSave|pDel|swOk|swDlSave|swDlClear|import|yImport|pick|clear|unlock|lkOne|lkPerson|place|placeAt|fix|kFix|radd|redit|rdel|rreset|rsave|rconfirm|cyes|yEdit|ySave|yClear|impPaste|vSave|abAdd|abEnd|abOpenEnd|abBack|abOk|subPick|subClear|subAuto|subSet|fixNow|fixApply|ttApply|ttUndo|mRem|mDel)$/.test(a)){toast('זו גרסה ישנה (קריאה בלבד). לחצו "שחזור" כדי לעבוד עליה, או "חזרה לנוכחית".');return}
   if(S.preview&&a==='cell'){toast('קריאה בלבד — זו גרסה ישנה');return}
   if(a==='printYards'){printYards();return}
   if(a==='lnOpen'){openLinks();return}
+  if(a==='lkOpen'){S.modal={kind:'locks',q:''};render();return}
+  if(a==='lkOne'){delete S.data.plan.locked[b.dataset.k];_brk=null;save();render();toast('הנעילה בוטלה');return}
+  if(a==='lkPerson'){const id=b.dataset.id,L=S.data.plan.locked,A=S.data.plan.assign;let n=0;Object.keys(L).forEach(k=>{if(L[k]===id&&A[k]===id){delete L[k];n++}});_brk=null;save();render();toast('בוטלו '+n+' נעילות');return}
   if(a==='swOpen'){S.modal={kind:'swaps',f:swapsNew()?'pending_admin':'all'};render();loadSwaps();return}
   if(a==='swF'){S.modal.f=b.dataset.f;render();return}
   if(a==='swOk'){swapDecide(b.dataset.id,true);return}
