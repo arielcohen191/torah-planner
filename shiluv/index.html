@@ -189,6 +189,7 @@ async function load(){
   students=d.students.map(s=>Object.assign(s,{layer:(s.cls.replace(/[^א-ת]/g,'')[0]||''),tags:s.tags||[]}));
   SBY={};students.forEach(s=>SBY[s.id]=s);
   therapists=d.providers; rooms=d.rooms; fixed=d.fixed; sessions=d.sessions;
+  if(IMP===null)await loadImp();
   return true;
 }
 async function act(fn,args,msg){
@@ -450,7 +451,7 @@ function schedView(){const t=T(state.ther);if(!therapists.length)return '<div cl
 function roomsView(){const r=RM(state.room);if(!r)return '<div class="card">אין חדרים בכלי.</div>';
   const occ=rm=>{let n=0;DAYS.forEach((_,d)=>HOURS.forEach(h=>{if(sessions.some(x=>x.d===d&&x.h===h&&roomOf(x)===rm)||fixedAt(rm,d,h).length)n++}));return n};
   const blds=[...new Set(rooms.map(x=>x.bld.split(' · ')[0]))];
-  let h=topbar()+`<div class="card"><div class="tools" style="flex-direction:column;align-items:stretch">`+blds.map(b=>`<div class="row" style="margin:2px 0"><span class="legend" style="min-width:70px">${esc(b)}</span>${rooms.filter(x=>x.bld.split(' · ')[0]===b).map(x=>`<span class="chip btn ${x.id===r.id?'on':''}" onclick="go('rooms',{room:'${x.id}'})">${esc(x.name)} <small>${36-occ(x.id)} פנויות</small></span>`).join('')}</div>`).join('')+`</div></div>
+  let h=topbar(impBar())+`<div class="card"><div class="tools" style="flex-direction:column;align-items:stretch">`+blds.map(b=>`<div class="row" style="margin:2px 0"><span class="legend" style="min-width:70px">${esc(b)}</span>${rooms.filter(x=>x.bld.split(' · ')[0]===b).map(x=>`<span class="chip btn ${x.id===r.id?'on':''}" onclick="go('rooms',{room:'${x.id}'})">${esc(x.name)} <small>${36-occ(x.id)} פנויות</small></span>`).join('')}</div>`).join('')+`</div></div>
   <div class="card"><div class="row" style="margin-top:0"><b style="font-size:17px">${esc(r.name)}</b><span class="meta">${esc(r.bld)}${r.use?' · '+esc(r.use):''} · ${36-occ(r.id)} משבצות פנויות מתוך 36</span>
   <span class="legend" style="margin-inline-start:auto">קבועים בחדר: ${esc(therapists.filter(t=>t.room===r.id).map(t=>t.name).join(', '))||'—'}</span></div>`;
   h+=grid((d,hr)=>{const xs=sessions.filter(x=>x.d===d&&x.h===hr&&roomOf(x)===r.id),fx=fixedAt(r.id,d,hr);
@@ -527,6 +528,161 @@ function showOv(html){const o=document.getElementById('ov');o.innerHTML=html;o.c
 function closeOv(){const o=document.getElementById('ov');o.classList.remove('show');o.innerHTML=''}
 document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 
+
+
+// ===== עדכון חלוקת החדרים מהגיליון "חדרים" (רק רכזת השילוב) =====
+let IMP=null, IMPD=null;
+async function loadImp(){try{IMP=await rpc('sh_import_info',{p_phone:SES.phone,p_pin:SES.pin})}catch(e){IMP=null}}
+/* קריאת הגיליון: JSONP של גוגל, עם החיבור לגוגל של הדפדפן (כמו בתורנויות) */
+function sheetJSONP(id,sheet,range){
+  return new Promise((res,rej)=>{
+    const cb='__sh'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);let done=false;
+    const sc=document.createElement('script');
+    const end=(f,v)=>{if(done)return;done=true;try{delete window[cb]}catch(x){}sc.remove();f(v)};
+    window[cb]=j=>{if(!j||j.status==='error'||!j.table)return end(rej,new Error('access'));end(res,j)};
+    sc.onerror=()=>end(rej,new Error('access'));setTimeout(()=>end(rej,new Error('timeout')),12000);
+    sc.src='https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+cb+'&headers=0&sheet='+encodeURIComponent(sheet)+(range?'&range='+range:'');
+    document.head.appendChild(sc);
+  });
+}
+const gvRows=j=>j.table.rows.map(r=>(r.c||[]).map(c=>c?String(c.f!=null&&typeof c.v!=='string'?c.f:(c.v==null?'':c.v)):''));
+/* כל חלק של הגיליון נקרא בנפרד, כי גוגל מוחק ערכים מעמודה שמעורבבים בה מספרים וטקסט */
+async function readRoomsSheet(){
+  const id=IMP.sheet,tab=IMP.tab||'חדרים';
+  const colA=gvRows(await sheetJSONP(id,tab,'A1:A300')).map(r=>(r[0]||'').trim());
+  const split=colA.findIndex((v,i)=>i>0&&v==='חדרים');
+  if(split<0)throw new Error('format');
+  const A=gvRows(await sheetJSONP(id,tab,'A2:I'+split));
+  const B=gvRows(await sheetJSONP(id,tab,'A'+(split+2)+':D300'));
+  return {A,B};
+}
+// --- פענוח ---
+const DAYW={'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5};
+const ORDW={'ראשונה':1,'שנייה':2,'שניה':2,'שלישית':3,'רביעית':4,'חמישית':5,'שישית':6};
+/* שעות השיעורים (משוער, לפי הגיליון עצמו: "רביעי שעה 3" = 10:30-11:15). שעה בשעון נכנסת לשיעור אם החפיפה 20 דקות לפחות */
+const BELL=[[1,'08:00','08:50'],[2,'08:50','09:50'],[3,'10:15','11:05'],[4,'11:05','11:50'],[5,'12:10','12:55'],[6,'12:55','13:35']];
+const mins=t=>{const m=t.match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
+function clockToHours(a,b){const s=mins(a),e=mins(b);if(s==null||e==null||e<=s)return [];
+  return BELL.filter(([n,x,y])=>Math.min(e,mins(y))-Math.max(s,mins(x))>=20).map(r=>r[0])}
+const range=(a,b)=>{const o=[];for(let i=Math.min(a,b);i<=Math.max(a,b);i++)o.push(i);return o};
+/* מפרק טקסט כמו "שלישי-שעות 3,4,5. שני ורביעי- שעה 6." לקבוצות: [{days,hours}] */
+function dayGroups(txt){
+  const t=String(txt||'').replace(/[׳']/g,'');
+  const re=/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})|(?<![א-ת])ו?(ראשון|שני|שלישי|רביעי|חמישי|שישי)(?![א-ת])|(?<![א-ת])(ראשונה|שנייה|שניה|שלישית|רביעית|חמישית|שישית)(?![א-ת])|(\d{1,2})(?:\s*-\s*(\d{1,2}))?/g;
+  const G=[];let cur=null,closed=true,prevDay=null,m,last=0;
+  while((m=re.exec(t))){
+    const between=t.slice(last,m.index);last=re.lastIndex;
+    if(m[3]){const d=DAYW[m[3]];
+      if(prevDay!=null&&/^\s*-\s*$/.test(between)&&cur&&!closed){range(prevDay,d).forEach(x=>{if(!cur.days.includes(x))cur.days.push(x)})}
+      else{if(closed||!cur){cur={days:[],hours:[]};G.push(cur);closed=false}cur.days.push(d)}
+      prevDay=d;continue}
+    prevDay=null;if(!cur)continue;
+    let hs=[];
+    if(m[1])hs=clockToHours(m[1],m[2]);
+    else if(m[4])hs=[ORDW[m[4]]];
+    else if(m[5]){const a=+m[5],b=m[6]?+m[6]:a;if(a<1||a>8||b<1||b>8)continue;hs=range(a,b)}
+    if(hs.length){hs.forEach(h=>{if(!cur.hours.includes(h))cur.hours.push(h)});closed=true}
+  }
+  return G.filter(g=>g.days.length);
+}
+/* שעות מעמודת "שעות" / "הערות": שעה בשעון ("09:00-13:00", או שעות התחלה "10:20"), "שעה 4", "3 ו-5", "1,2,4,5", "שעות שלישית וחמישית".
+   מחזיר null אם אין מידע על שעות (אז = כל היום), ומערך ריק אם השעות מחוץ ליום הלימודים. מספר בודד בלי "שעה" = כמות, לא שעה */
+function hoursText(txt){
+  const t=String(txt||'');let m;
+  if((m=t.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/)))return clockToHours(m[1],m[2]);
+  const starts=[...t.matchAll(/(\d{1,2}:\d{2})/g)].map(x=>mins(x[1]));
+  if(starts.length)return [...new Set(starts.map(s=>(BELL.find(([n,a,b])=>s>=mins(a)&&s<mins(b))||[])[0]).filter(Boolean))].sort();
+  const ord=[...t.matchAll(/(ראשונה|שנייה|שניה|שלישית|רביעית|חמישית|שישית)/g)].map(x=>ORDW[x[1]]);if(ord.length&&/שע/.test(t))return ord;
+  const nums=[],rr=/(\d{1,2})(?:\s*-\s*(\d{1,2}))?/g;let x;while((x=rr.exec(t))){const a=+x[1],b=x[2]?+x[2]:a;if(a>=1&&a<=8&&b>=1&&b<=8)range(a,b).forEach(h=>nums.push(h))}
+  if(nums.length&&(/שע/.test(t)||nums.length>1))return [...new Set(nums)].sort();
+  return null;
+}
+function roomIdOf(txt){const t=String(txt||'');let m=t.match(/חדר\s*(\d{1,3})/);if(m)return m[1];if(/מחשבים/.test(t))return '14';return null}
+const normName=s=>String(s||'').replace(/[^א-תa-z ]/gi,' ').split(/\s+/).filter(Boolean);
+function matchProvider(name){const w=normName(name);if(!w.length)return null;
+  return therapists.find(t=>{const tw=normName(t.name);return tw.length&&tw.every(x=>w.includes(x))})||null}
+function parseRooms(A,B){
+  const out={rooms:[],fixed:[],providers:[],skipped:[],notes:[]};
+  // חדרים
+  B.forEach((r,i)=>{const num=String(r[1]||'').trim();if(!/^\d{1,3}$/.test(num))return;
+    const nm0=String(r[0]||'').trim(),bldRaw=String(r[2]||'').trim(),paren=(bldRaw.match(/\(([^)]*)\)/)||[])[1];
+    const bld=bldRaw.replace(/\([^)]*\)/,'').split(',').map(s=>s.trim()).filter(Boolean).join(' · ');
+    const name=/^חדר/.test(nm0)?('חדר '+num+((nm0.match(/\(([^)]*)\)/)||[])[1]?' ('+nm0.match(/\(([^)]*)\)/)[1]+')':paren?' ('+paren.replace(/-\s*/,' ').trim()+')':'')):nm0;
+    out.rooms.push({id:num,name,bld,use:String(r[3]||'').trim(),sort:+num,_cand:/טיפול|ספח/.test(nm0)})});
+  const known=new Set(out.rooms.map(r=>r.id)),used=new Set();
+  // שורות השימוש
+  A.forEach((r,i)=>{const who=String(r[0]||'').trim(),what=String(r[1]||'').trim(),line=i+2;if(!who&&!r[6])return;
+    const label=[who,what].filter(Boolean).join(' — ')||'(בלי שם)';
+    const room=roomIdOf(r[5]);
+    const prov=matchProvider(who);
+    const groups=dayGroups(r[6]);
+    if(prov){
+      const days=[...new Set(groups.flatMap(g=>g.days))].sort();
+      if(!room&&!days.length){out.skipped.push({line,label,why:'אין חדר וימים — לא שיניתי'});return}
+      if(room&&!known.has(room)){out.skipped.push({line,label,why:'חדר '+room+' לא מופיע בטבלת החדרים'});return}
+      if(room)used.add(room);
+      out.providers.push({id:prov.id,name:prov.name,room:room||prov.room,days:days.length?days:prov.days});
+      if(String(r[7]||'').trim())out.notes.push({line,label:prov.name,note:String(r[7]).trim()});
+      return}
+    if(!room){out.skipped.push({line,label,why:String(r[5]||'').trim()?'החדר לא זוהה ("'+String(r[5]).trim()+'")':'אין חדר'});return}
+    if(!known.has(room)){out.skipped.push({line,label,why:'חדר '+room+' לא מופיע בטבלת החדרים'});return}
+    if(!groups.length){out.skipped.push({line,label,why:'אין ימים'});return}
+    const hc=hoursText(r[2]),base=hc!==null?hc:hoursText(r[7]);
+    const per=dayGroups(r[7]).filter(g=>g.hours.length);
+    const byHours={};
+    groups.forEach(g=>g.days.forEach(d=>{const o=per.find(p=>p.days.includes(d));const hs=(g.hours.length?g.hours:o?o.hours:base!==null?base:HOURS).slice().sort();
+      (byHours[hs.join(',')]=byHours[hs.join(',')]||[]).push(d)}));
+    let any=false;
+    Object.entries(byHours).forEach(([hs,days])=>{const hours=hs?hs.split(',').map(Number):[];if(!hours.length)return;any=true;
+      out.fixed.push({room,days:[...new Set(days)].sort(),hours,label,line})});
+    if(!any){out.skipped.push({line,label,why:'מחוץ לשעות הלימודים ('+String(r[2]||'').trim()+')'});return}
+    used.add(room);
+  });
+  therapists.forEach(t=>{if(t.room)used.add(t.room)});
+  rooms.forEach(r=>used.add(r.id));   // חדר שכבר בכלי נשאר
+  out.rooms=out.rooms.filter(r=>r._cand||used.has(r.id)).map(({_cand,...r})=>r);
+  return out;
+}
+// --- מסך התצוגה ---
+const dlist=a=>a.map(d=>DAYS[d]).join(', ');
+const hlist=a=>a.length===6?'כל היום':(a.length>1&&a[a.length-1]-a[0]===a.length-1?'שעות '+a[0]+'–'+a[a.length-1]:(a.length>1?'שעות ':'שעה ')+a.join(', '));
+async function startImport(){
+  if(!IMP||!IMP.imp||ME.ro)return;
+  showOv(`<div class="modal"><button class="x" onclick="closeOv()">✕</button><h2>עדכון חלוקת החדרים</h2><p>קורא את הגיליון "${esc(IMP.tab||'חדרים')}"…</p></div>`);
+  let d;try{d=await readRoomsSheet()}catch(e){
+    return showOv(`<div class="modal"><button class="x" onclick="closeOv()">✕</button><h2>לא הצלחתי לקרוא את הגיליון</h2>
+      <div class="alert">${e.message==='format'?'לא מצאתי בגיליון את השורה "חדרים" שמתחילה את טבלת החדרים (בעמודה A). אם שינית את הכותרת — החזירי אותה.':'כנראה הדפדפן לא מחובר לחשבון הגוגל שיש לו גישה לגיליון.'}</div>
+      <p>${e.message==='format'?'':'פתחי את הגיליון בלשונית אחרת כשאת מחוברת לגוגל, ונסי שוב.'}</p>
+      <div class="row"><a class="btng sm" href="https://docs.google.com/spreadsheets/d/${esc(IMP.sheet)}/edit" target="_blank" rel="noopener">לפתיחת הגיליון</a><button class="btnp sm" onclick="startImport()">לנסות שוב</button></div></div>`)}
+  IMPD=parseRooms(d.A,d.B);showImport()}
+function showImport(){
+  const D=IMPD,RN=id=>(D.rooms.find(r=>r.id===id)||RM(id)||{name:'חדר '+id}).name;
+  const newRooms=D.rooms.filter(r=>!RM(r.id)),chRooms=D.rooms.filter(r=>RM(r.id)&&(RM(r.id).name!==r.name||RM(r.id).bld!==r.bld||RM(r.id).use!==r.use));
+  const provCh=D.providers.map(p=>{const t=T(p.id),c=[];if(p.room!==t.room)c.push(`חדר: ${esc(RM(t.room)?RM(t.room).name:'—')} ← <b>${esc(RN(p.room))}</b>`);
+    if(p.days.join()!==t.days.slice().sort().join())c.push(`ימים: ${dlist(t.days)||'—'} ← <b>${dlist(p.days)}</b>`);return c.length?`<li><b>${esc(p.name)}</b> · ${c.join(' · ')}</li>`:''}).join('');
+  const fxRooms=[...new Set(D.fixed.map(f=>f.room))].sort((a,b)=>a-b);
+  const oldSig=new Set(fixed.map(f=>f.room+'|'+f.days.slice().sort()+'|'+f.hours.slice().sort()+'|'+f.label));
+  const newSig=new Set(D.fixed.map(f=>f.room+'|'+f.days+'|'+f.hours+'|'+f.label));
+  const added=D.fixed.filter(f=>!oldSig.has(f.room+'|'+f.days+'|'+f.hours+'|'+f.label)).length,removed=fixed.filter(f=>!newSig.has(f.room+'|'+f.days.slice().sort()+'|'+f.hours.slice().sort()+'|'+f.label)).length;
+  showOv(`<div class="modal" style="width:min(820px,96vw)"><button class="x" onclick="closeOv()">✕</button><h2>עדכון חלוקת החדרים — מה ישתנה</h2>
+    <p class="legend">זה מה שהבנתי מהגיליון. שום דבר עוד לא נשמר. בדקי, ואם משהו לא נכון — תקני בגיליון ולחצי "לקרוא שוב".</p>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin:10px 0">
+      <div class="kpi k-blue" style="cursor:default"><div><b>חדרים</b><span>${newRooms.length?newRooms.length+' חדשים':'אין חדרים חדשים'}${chRooms.length?' · '+chRooms.length+' עודכנו':''}</span></div><span class="n">${D.rooms.length}</span></div>
+      <div class="kpi k-green" style="cursor:default"><div><b>שימושים קבועים</b><span>${added} חדשים/שונו · ${removed} יוסרו</span></div><span class="n">${D.fixed.length}</span></div>
+      <div class="kpi ${D.skipped.length?'k-orange':'k-gray'}" style="cursor:default"><div><b>שורות שדילגתי</b><span>מפורט למטה</span></div><span class="n">${D.skipped.length}</span></div></div>
+    ${provCh?`<h3>מטפלים ומורי שילוב — חדר וימים</h3><ul>${provCh}</ul>`:'<p class="legend">אין שינוי בחדר או בימים של המטפלים.</p>'}
+    ${D.notes.length?`<h3>הערות בגיליון על מטפלים</h3><p class="legend">את אלה לא הכנסתי אוטומטית. אם צריך — סמני היעדרות ממושכת בלשונית המטפלים.</p><ul>${D.notes.map(n=>`<li><b>${esc(n.label)}</b>: ${esc(n.note)}</li>`).join('')}</ul>`:''}
+    <h3>השימושים הקבועים בכל חדר (אחרי העדכון)</h3>
+    ${fxRooms.map(id=>`<div class="sess" style="cursor:default"><b>${esc(RN(id))}</b>${D.fixed.filter(f=>f.room===id).map(f=>`<div class="meta">${esc(f.label)} · ${dlist(f.days)} · ${hlist(f.hours)} <span class="legend">(שורה ${f.line})</span></div>`).join('')}</div>`).join('')}
+    ${D.skipped.length?`<h3>שורות שלא נכנסו</h3><ul>${D.skipped.map(s=>`<li>שורה ${s.line} · <b>${esc(s.label)}</b> — ${esc(s.why)}</li>`).join('')}</ul>`:''}
+    <p class="legend">שעה בשעון נכנסת לשיעור שחופף לה לפחות 20 דקות (שיעור 3 = 10:15–11:05). שורה בלי שעות נכנסת ככל היום. מטפל שלא נמצא ברשימת המטפלים נכנס כשימוש קבוע בחדר. מענים ששובצו ודיווחי "התקיים" לא משתנים.</p>
+    <div class="row" style="justify-content:space-between;margin-top:16px"><button class="btng sm" onclick="startImport()">לקרוא שוב</button>
+      <div><button class="btng" onclick="closeOv()">ביטול</button> <button class="btnp" onclick="applyImport()">עדכון</button></div></div></div>`)}
+async function applyImport(){const D=IMPD;closeOv();
+  const r=await act('sh_import_rooms',{p:{rooms:D.rooms,fixed:D.fixed.map(({line,...f})=>f),providers:D.providers.map(p=>({id:p.id,room:p.room,days:p.days}))}},'חלוקת החדרים עודכנה ✓');
+  if(r)await loadImp(),render()}
+function impBar(){if(!IMP||!IMP.imp||ME.ro)return '';const l=IMP.last;
+  return `<span class="legend">${l&&l.at?'עודכן מהגיליון '+new Date(l.at).toLocaleDateString('he-IL')+(l.by?' · '+esc(l.by):''):'עוד לא עודכן מהגיליון'}</span><button class="btnp sm" onclick="startImport()">עדכון מהגיליון "${esc(IMP.tab||'חדרים')}"</button>`}
 
 // ===== סיבוב עם רוחי =====
 const RUCHI='/help/ruchi-head.webp';
