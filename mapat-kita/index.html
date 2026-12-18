@@ -144,6 +144,11 @@ fieldset h3{font-size:15.5px;margin:18px 0 6px}
 .tagm.s{background:#f6ecd8;color:#8a6420}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .qhead label{margin-left:14px;font-size:14px}
+.qtabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+.qtabs button{border:1px solid var(--line);background:var(--paper);border-radius:20px;padding:4px 14px;font:inherit;font-size:14px;cursor:pointer}
+.qtabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.qtabs button small{opacity:.75}.qtabs select{font:inherit;font-size:13px;border-radius:20px;padding:3px 8px}
+.qtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.qtools .chip{margin:0}.qtools .chip:disabled{opacity:.45;cursor:default}
 .qitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--paper)}
 .qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
 .qrow .grow{flex:1;min-width:220px}
@@ -1058,7 +1063,7 @@ function noteSave(v){const s=STATE.rows[CUR];if(!s)return;const name=s.name,cls=
   _noteT=setTimeout(async()=>{try{const r=await rpc("mk_note_save",{p_phone:SES.phone,p_pin:SES.pin,p_class:cls,p_student:name,p_note:v});const e=document.getElementById("noteSt");if(e)e.textContent=r&&r.ok?"✓ נשמר":"⚠ לא נשמר"}catch(x){const e=document.getElementById("noteSt");if(e)e.textContent="⚠ לא נשמר, בדקו חיבור"}},700)}
 let OPEN_REQ=0;
 async function openClass(c){
-  const my=++OPEN_REQ;   // לחיצות מהירות: רק התשובה של הכיתה האחרונה שנבחרה נטענת
+  const my=++OPEN_REQ;if(typeof Q_TAB!=="undefined")Q_TAB=null;   // לשונית הכיתה בשאלון הולכת אחרי הכיתה הפתוחה   // לחיצות מהירות: רק התשובה של הכיתה האחרונה שנבחרה נטענת
   CUR_CLASS=c;if(USER.classes.length)renderClassList();
   document.getElementById("ttl").textContent="טוען את "+c+"…";document.getElementById("subttl").textContent="";
   document.body.classList.add("loading-class");
@@ -1190,9 +1195,9 @@ async function loadMyQ(){MYQ_DONE=false;
       Q.who=a.who||USER.name;Q.date=a.date||Q.date;if(r.part_b)Q.me=Object.assign(Q.me,r.part_b);window._meHidden=!!r.part_b_hidden;
       MYQ_DONE=!!(r.updated_at||Object.keys(a).length||(r.part_b&&Object.keys(r.part_b).length));}
   }catch(e){}
-  renderQForm();myQTag();
+  Q_UNDO=[];Q_LAST=JSON.stringify(Q);renderQForm();myQTag();
 }
-qSave=function(){
+qSave=function(){qUndoMark();
   const st=document.getElementById("qstat");if(st)st.textContent="שומר…";
   clearTimeout(_saveT);_saveT=setTimeout(async()=>{
     try{const r=await rpc("mk_save_q",{p_phone:SES.phone,p_pin:SES.pin,p_part_a:{who:Q.who,date:Q.date,...Q.cls},p_part_b:Q.me});
@@ -1242,16 +1247,65 @@ function qDone(b){const m=document.getElementById("qdoneMsg");b.disabled=true;m.
     m.textContent=/⚠/.test(t)?t:"✓ השאלון נשמר. תודה! אפשר לסגור את העמוד.";
     try{(USER.classes||[]).forEach(c=>{if(c.class_name==CUR_CLASS)c.has_q=true});renderClassList()}catch(e){}},1600)}
 {const _qs=qSave;qSave=function(){if(Q&&Q.me)meNorm();if(!MYQ_DONE){MYQ_DONE=true;myQTag()}return _qs.apply(this,arguments)}}
+// ----- לשוניות כיתה בחלק א' (כל כיתה בנפרד) -----
+let Q_TAB=null;
+function qTabList(){const L=[],add=k=>{if(k&&!L.some(x=>nrm(x)===nrm(k)))L.push(k)};
+  if(USER.role!=="principal"&&USER.role!=="admin"&&(USER.classes||[]).length<=10)(USER.classes||[]).filter(c=>c.pick_n!==0).forEach(c=>add(c.class_name));
+  [...Q.cls.worries,...Q.cls.discuss].forEach(x=>add(x.cls));add(CUR_CLASS);if(Q_TAB)add(Q_TAB);if(!L.length)add(myDefaultClass());return L}
+function qTabCls(){return Q_TAB||CUR_CLASS||qTabList()[0]||""}
+function qTab(k){
+  if((USER.classes||[]).some(c=>nrm(c.class_name)===nrm(k))){Q_TAB=null;if(nrm(k)!==nrm(CUR_CLASS)){openClass(k);renderQForm()}else renderQForm()}   // פותח את הכיתה, כדי שאפשר יהיה לבחור את התלמידים שלה
+  else{Q_TAB=k;renderQForm()}}
+// ----- ביטול פעולות: מחסנית של מצבי השאלון בזיכרון -----
+let Q_UNDO=[],Q_LAST=null,Q_LAST_T=0,Q_NOUNDO=false;
+function qUndoMark(){const cur=JSON.stringify(Q);
+  if(Q_LAST!==null&&cur!==Q_LAST&&!Q_NOUNDO){const now=Date.now();
+    if(now-Q_LAST_T>1500||!Q_UNDO.length){Q_UNDO.push(Q_LAST);if(Q_UNDO.length>40)Q_UNDO.shift()}Q_LAST_T=now}
+  Q_LAST=cur;const b=document.getElementById("qUndoBtn");if(b)b.disabled=!Q_UNDO.length}
+function qUndo(){if(!Q_UNDO.length)return;const prev=Q_UNDO.pop();Q=JSON.parse(prev);Q_LAST=prev;Q_LAST_T=0;
+  Q_NOUNDO=true;qSave();Q_NOUNDO=false;renderQForm();scheduleQ();const st=document.getElementById("qstat");if(st)st.textContent="↶ השינוי בוטל · שומר…"}
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="ז")&&document.getElementById("v-q")?.classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();qUndo()}});
+// ----- גרסאות קודמות (נשמרות בשרת) -----
+const qvWhen=t=>{const d=new Date(t);return d.toLocaleDateString("he-IL",{weekday:"short",day:"numeric",month:"numeric"})+" · "+d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})};
+async function openQVersions(){
+  document.getElementById("modal").innerHTML=`<div class="mh"><div><h3>גרסאות קודמות של השאלון</h3></div><div class="nav2"><button onclick="closeS()">✕</button></div></div><div style="padding:16px 20px" id="qvBody"><p class="hint">טוען…</p></div>`;
+  document.getElementById("ov").classList.add("on");
+  let r;try{r=await rpc("mk_q_versions",{p_phone:SES.phone,p_pin:SES.pin})}catch(e){r={error:"net"}}
+  const b=document.getElementById("qvBody");if(!b)return;
+  if(r.error){b.innerHTML=`<p class="empty">${r.error==="net"?"אין חיבור לשרת כרגע.":esc(ERR[r.error]||r.error)}</p>`;return}
+  const V=r.versions||[];
+  b.innerHTML=`<p class="hint" style="margin:0 0 10px">גרסה נשמרת בצד כל 10 דקות של עבודה, ומיד כשנמחק טקסט. שחזור מחליף את השאלון הנוכחי בגרסה שנבחרה, ואפשר לבטל אותו בכפתור "↶ ביטול".</p>
+   ${V.length?V.map(v=>`<div class="qitem"><div class="qrow"><b>${qvWhen(v.saved_at)}</b>${v.reason==="deletion"?' <span class="cat">לפני מחיקה</span>':""}
+     <span class="hint" style="margin:0">${v.worries} דאגות · ${v.discuss} תלמידים לדיון</span><span class="grow"></span>
+     <button class="chip" onclick="qVerShow(${v.id})">הצגה</button></div><div id="qv${v.id}"></div></div>`).join(""):'<p class="empty">עוד אין גרסאות קודמות. מעכשיו כל שינוי משמעותי יישמר כאן.</p>'}`;
+}
+let QV_CACHE={};
+async function qVerShow(id){const box=document.getElementById("qv"+id);if(!box)return;
+  if(box.innerHTML){box.innerHTML="";return}box.innerHTML='<p class="hint">טוען…</p>';
+  let r;try{r=await rpc("mk_q_version",{p_phone:SES.phone,p_pin:SES.pin,p_id:id})}catch(e){r={error:"net"}}
+  if(r.error){box.innerHTML='<p class="empty">לא נטען.</p>';return}QV_CACHE[id]=r;
+  const a=r.part_a||{},W=(a.worries||[]).filter(w=>w.t),D=(a.discuss||[]).filter(d=>d.stu||d.why);
+  box.innerHTML=`<div class="hint" style="margin:6px 0">${W.map(w=>`• <b>${esc(w.cls||"")}</b>: ${esc(w.t)}${(w.stu||[]).length?" ("+w.stu.map(esc).join(", ")+")":""}${w.help?" ↳ "+esc(w.help):""}`).join("<br>")||"אין דאגות."}
+    ${D.length?"<br>"+D.map(d=>`⭐ <b>${esc(d.cls||"")}</b>: ${esc(d.stu||"")}${d.why?" · "+esc(d.why):""}`).join("<br>"):""}
+    ${a.bright?"<br>נקודות אור: "+esc(a.bright):""}${a.needs?"<br>צריך: "+esc(a.needs):""}</div>
+    <button class="btn primary" onclick="qVerRestore(${id})">שחזור הגרסה הזו</button>`;
+}
+function qVerRestore(id){const r=QV_CACHE[id];if(!r)return;
+  if(!confirm("להחליף את השאלון הנוכחי בגרסה הזו? אפשר לבטל אחר כך בכפתור \"↶ ביטול\"."))return;
+  const a=r.part_a||{};Q.cls.worries=a.worries||[];Q.cls.discuss=a.discuss||[];Q.cls.bright=a.bright||"";Q.cls.needs=a.needs||"";
+  Q.who=a.who||Q.who;Q.date=a.date||Q.date;if(r.part_b&&!r.part_b_hidden)Q.me=Object.assign(blankQ().me,r.part_b);
+  qSave();closeS();renderQForm();scheduleQ();const st=document.getElementById("qstat");if(st)st.textContent="✓ הגרסה שוחזרה · שומר…"}
 renderQForm=function(){
   if(!Q||!USER)return;meNorm();const c=Q.cls,m=Q.me;
-  const worries=c.worries.map((w,i)=>`<div class="qitem">
+  const QC=qTabCls(),inTab=x=>nrm(x.cls)===nrm(QC);
+  const worries=c.worries.map((w,i)=>!inTab(w)?"":`<div class="qitem">
      <div class="qrow"><input value="${esc(w.t)}" placeholder="מה מטריד? במשפט אחד" oninput="qSet('cls.worries.${i}.t',this.value)" class="grow">
-     ${clsSel(w.cls,'cls.worries.'+i+'.cls')}<select onchange="qSet('cls.worries.${i}.cat',this.value)">${opt(W_CATS,w.cat)}</select>
+     <select onchange="qSet('cls.worries.${i}.cat',this.value)">${opt(W_CATS,w.cat)}</select>
      <button class="x" onclick="qDelIn('cls.worries',${i})" title="מחיקה">🗑</button></div>
      <div class="qrow">${lvlSel(w.lvl,'cls.worries.'+i+'.lvl')} ${stuField(w.stu||[],w.cls,'cls.worries.'+i+'.stu')}</div>
      <div class="qrow"><input value="${esc(w.help||"")}" placeholder="מה יכול לעזור / איזה מענה הייתי רוצה? (לא חובה)" oninput="qSet('cls.worries.${i}.help',this.value)" class="grow"></div></div>`).join("");
-  const discuss=c.discuss.map((d,i)=>`<div class="qitem"><div class="qrow">${clsSel(d.cls,'cls.discuss.'+i+'.cls')}
-     ${curIs(d.cls)?`<select onchange="qSet('cls.discuss.${i}.stu',this.value)">${STATE.rows.map(s=>`<option ${s.name==d.stu?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`:`<input value="${esc(d.stu)}" placeholder="שם התלמיד" oninput="qSet('cls.discuss.${i}.stu',this.value)">`}
+  const discuss=c.discuss.map((d,i)=>!inTab(d)?"":`<div class="qitem"><div class="qrow">
+     ${curIs(d.cls)?`<select onchange="qSet('cls.discuss.${i}.stu',this.value)"><option value="">בחירת תלמיד…</option>${STATE.rows.map(s=>`<option ${s.name==d.stu?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`:`<input value="${esc(d.stu)}" placeholder="שם התלמיד" oninput="qSet('cls.discuss.${i}.stu',this.value)">`}
      <input value="${esc(d.why)}" placeholder="למה חשוב לי לדבר עליו? מה אני רוצה לצאת עם זה מהישיבה?" oninput="qSet('cls.discuss.${i}.why',this.value)" class="grow">
      <button class="x" onclick="qDelIn('cls.discuss',${i})">🗑</button></div></div>`).join("");
   const drains=m.drains.map((d,i)=>`<div class="qitem">
@@ -1263,19 +1317,26 @@ renderQForm=function(){
   const dc=myDefaultClass();
   document.getElementById("qform").innerHTML=`
   <div class="qhead"><div><b>${esc(USER.name)}</b> <span class="hint" style="margin:0">${(()=>{const rs=(Q.me&&Q.me.rd||[]).map(r=>r.role).filter(x=>x&&!/^מחנך/.test(x));const a=[USER.class_name?"מחנך/ת "+USER.class_name:"",...rs];if(!a.filter(Boolean).length)a.push(USER.role==="teacher"?"מורה":(ROLE_HE[USER.role]||""));return a.filter(Boolean).map(x=>"· "+esc(x)).join(" ")})()}</span></div>
-    <div><span id="qstat" class="hint" style="margin:0">${SES?"נשמר אוטומטית":""}</span></div></div>
+    <div class="qtools"><button class="chip" id="qUndoBtn" onclick="qUndo()" ${Q_UNDO.length?"":"disabled"} title="ביטול השינוי האחרון (גם Ctrl+Z מחוץ לשדה כתיבה)">↶ ביטול</button>
+      <button class="chip" onclick="openQVersions()" title="גרסאות שמורות של השאלון, עם אפשרות שחזור">🕘 גרסאות קודמות</button>
+      <span id="qstat" class="hint" style="margin:0">${SES?"נשמר אוטומטית":""}</span></div></div>
 
   <fieldset><legend>חלק א' · הכיתות שלי <span class="tagm">גלוי להנהלה ולמחנך הכיתה · מוצג בישיבה</span></legend>
-   <h3>1. מה מטריד או מדאיג אותי באחת הכיתות שאני עובד בהן?</h3>
-   <p class="hint">כל דבר בשורה נפרדת: באיזו כיתה, באיזו עוצמה (1 = קל, 5 = מוציא מאיזון), ובמי מדובר. מה שתכתבו יופיע ב"קול הצוות" במפה של אותה כיתה.</p>
-   ${worries||'<p class="empty">עוד לא נרשמו דאגות.</p>'}
-   <button class="add" onclick="Q.cls.worries.push({t:'',cls:myDefaultClass(),cat:W_CATS[0],lvl:3,stu:[],help:''});qSave();renderQForm()">+ דאגה נוספת</button>
+   <div class="qtabs" role="tablist" aria-label="בחירת כיתה">${qTabList().map(k=>{const n=c.worries.filter(w=>nrm(w.cls)===nrm(k)).length+c.discuss.filter(d=>nrm(d.cls)===nrm(k)).length;
+       return `<button role="tab" aria-selected="${nrm(k)===nrm(QC)}" class="${nrm(k)===nrm(QC)?'on':''}" onclick="qTab(this.dataset.c)" data-c="${esc(k)}">${esc(k)}${n?` <small>${n}</small>`:""}</button>`}).join("")}
+     <select onchange="if(this.value)qTab(this.value)" title="כיתה נוספת"><option value="">+ כיתה אחרת…</option>${(USER.all_classes||[]).filter(k=>!qTabList().some(t=>nrm(t)===nrm(k))).map(k=>`<option>${esc(k)}</option>`).join("")}</select></div>
+   <p class="hint">שאלות 1 ו־2 נפרדות לכל כיתה: מה שכותבים כאן שייך רק ל־<b>${esc(QC||"")}</b> ויופיע במפה שלה. לכתיבה על כיתה אחרת בוחרים אותה בלשוניות.</p>
+   <h3>1. מה מטריד או מדאיג אותי ב־${esc(QC||"כיתה")}?</h3>
+   <p class="hint">כל דבר בשורה נפרדת: באיזו עוצמה (1 = קל, 5 = מוציא מאיזון), ובמי מדובר.</p>
+   ${worries||'<p class="empty">עוד לא נרשמו דאגות בכיתה הזו.</p>'}
+   <button class="add" onclick="Q.cls.worries.push({t:'',cls:qTabCls(),cat:W_CATS[0],lvl:3,stu:[],help:''});qSave();renderQForm()">+ דאגה נוספת</button>
 
-   <h3>2. על אילו תלמידים חשוב לי לדבר בישיבה?</h3>
-   <p class="hint">התלמידים שתבחרו יסומנו ב־⭐ במפה של הכיתה שלהם.</p>
-   ${discuss}
-   <button class="add" onclick="Q.cls.discuss.push({cls:myDefaultClass(),stu:'',why:''});qSave();renderQForm()">+ תלמיד לדיון</button>
+   <h3>2. על אילו תלמידים מ־${esc(QC||"הכיתה")} חשוב לי לדבר בישיבה?</h3>
+   <p class="hint">התלמידים שתבחרו יסומנו ב־⭐ במפה של הכיתה.</p>
+   ${discuss||'<p class="empty">עוד לא נבחרו תלמידים בכיתה הזו.</p>'}
+   <button class="add" onclick="Q.cls.discuss.push({cls:qTabCls(),stu:'',why:''});qSave();renderQForm()">+ תלמיד לדיון</button>
 
+   <h4 style="margin:18px 0 0;border-top:1px solid var(--line);padding-top:12px">כללי, לא לפי כיתה</h4>
    <h3>3. נקודות אור: מה עובד טוב ונותן לי כוח?</h3>
    ${ta('cls.bright',c.bright,'רגעים, תלמידים, תהליכים או שיתופי פעולה שעובדים טוב')}
    <h3>4. מה אני צריך מהצוות או מההנהלה?</h3>
