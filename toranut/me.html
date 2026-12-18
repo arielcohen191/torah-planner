@@ -232,7 +232,7 @@ function show(r,logged){MYKEYS=r.keys||[];
   if(n){
     h+='<div class="act">'+(r.ack?'<div class="acked">✓ אישרת קבלה · '+new Date(r.ack).toLocaleDateString('he-IL')+'</div>'
       :(r.ack_old?'<div class="small" style="color:#a35a00">התורנויות שלך השתנו מאז האישור הקודם.</div>':'')+'<button class="ok" id="ack">קיבלתי ✓</button>')+
-      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="swOpen">🔁 בקשת החלפה (אחרי תיאום עם עמית/ה)</button><button class="sec" id="dfOpen">💬 הערה להנהלה על התורנויות שלי</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
+      '<button class="sec" id="cal">📅 הוספה ליומן, עם תזכורת קבועה</button><button class="sec" id="swOpen">🔁 בקשת החלפה (אחרי תיאום עם עמית/ה)</button><button class="sec" id="dfOpen"'+(r.fb_closed?' disabled':'')+'>'+(r.fb_closed?'💬 הלוח סופי — שליחת הערות נסגרה':'💬 הערה להנהלה על התורנויות שלי')+'</button><div class="small muted">כל תורנות נכנסת ליומן כאירוע שבועי חוזר, עם תזכורת 10 דקות לפני. אם התורנויות ישתנו — למחוק את האירועים הישנים ולהוסיף שוב.</div></div>';
   }
   [0,1,2,3,4,5].forEach(d=>{
     const L=(by[d]||[]).sort((a,b)=>order[a.sh]-order[b.sh]);
@@ -249,7 +249,7 @@ function show(r,logged){MYKEYS=r.keys||[];
     h+='</section>';
   });
   h+='<div id="yrv"></div><div id="sws"></div><div id="aps"></div>';
-  h+='<section class="act"><details id="yd"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗺️ חלוקת החצרות בהפסקות (לכל הצוות)</summary>'+yardsHtml(cfg)+'</details><button class="sec" id="yfOpen">💬 משוב על חלוקת החצרות</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
+  h+='<section class="act"><details id="yd"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗺️ חלוקת החצרות בהפסקות (לכל הצוות)</summary>'+yardsHtml(cfg)+'</details><button class="sec" id="yfOpen"'+(r.fb_closed?' disabled':'')+'>'+(r.fb_closed?'💬 המשוב על חלוקת החצרות נסגר':'💬 משוב על חלוקת החצרות')+'</button><div class="small muted">איזו שכבה באיזה מרחב, מה עובד ומה לא — כדי שנוכל להתאים.</div></section>';
   h+='<div class="muted small">'+(logged?'':'הקישור אישי — לא להעביר הלאה. ')+'החלפה בתורנות בהיעדרות יומית: באחריותך.</div>';
   app.innerHTML=h;
   const o=document.getElementById('out');if(o)o.onclick=()=>{ses(null);gate('phone')};
@@ -277,7 +277,7 @@ function show(r,logged){MYKEYS=r.keys||[];
     document.getElementById('dfSend').onclick=async()=>{const b=document.getElementById('dfBody').value.trim(),m=document.getElementById('dfMsg');
       if(b.length<2){m.textContent='צריך לכתוב מה הבעיה';return}
       const ks=[...f.querySelectorAll('[name=dk]:checked')].map(x=>x.value);m.textContent='שולח…';
-      try{const x=await call('appeal','appeal',{p_keys:ks,p_body:'[התורנות שלי] '+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה הערות היום.':'לא נשלח';return}
+      try{const x=await call('appeal','appeal',{p_keys:ks,p_body:'[התורנות שלי] '+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה הערות היום.':x.error==='closed'?'שליחת הערות נסגרה':'לא נשלח';return}
         f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
   };
   const yo=document.getElementById('yfOpen');if(yo)yo.onclick=()=>{
@@ -292,7 +292,7 @@ function show(r,logged){MYKEYS=r.keys||[];
     document.getElementById('yfSend').onclick=async()=>{const b=document.getElementById('yfBody').value.trim(),m=document.getElementById('yfMsg');
       if(b.length<2){m.textContent='צריך לכתוב מה המשוב';return}
       const tag=[document.getElementById('yfA').value,document.getElementById('yfB').value].filter(Boolean).join(' · ');m.textContent='שולח…';
-      try{const x=await call('appeal','appeal',{p_keys:[],p_body:(tag?'['+tag+'] ':'')+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה משובים היום.':'לא נשלח';return}
+      try{const x=await call('appeal','appeal',{p_keys:[],p_body:(tag?'['+tag+'] ':'')+b});if(x.error){m.textContent=x.error==='too_many'?'נשלחו כבר כמה משובים היום.':x.error==='closed'?'שליחת משובים נסגרה':'לא נשלח';return}
         f.remove();list(x.appeals);box.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent='לא נשלח — אין חיבור'}};
   };
 
