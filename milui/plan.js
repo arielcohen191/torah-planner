@@ -39,6 +39,7 @@ function changeTxt(c){const s=c.now||c.was,where=s.classes.map(cls).join(', ')+'
 function status(tid,d,h,exceptK){const ix=idx();const here=(ix.byT[tid+'|'+d+'|'+h]||[]).filter(s=>s.k!==exceptK);
   const ls=here.filter(isL);
   if(ls.length)return{g:3,red:true,why:'מלמד/ת '+ls.map(s=>(s.subject||'')+' ב'+s.classes.map(cls).join(', ')).join(' + '),ls,here};
+  if(T(tid)&&T(tid).is_external&&!here.length)return{g:1,red:false,why:'ממלא/ת מקום · זמין/ה בכל יום',ls:[],here};
   if(!(ix.days[tid]&&ix.days[tid].has(d)))return{g:4,red:true,why:'לא בבית הספר ביום '+dayName(d),ls:[],here};
   const o=here[0];
   if(o&&o.kind!=='חלון')return{g:2,red:false,why:(KLBL[o.kind]||o.kind)+(o.detail?': '+String(o.detail).replace(/``/g,'״'):'')+' · תתבטל',ls:[],here};
@@ -137,7 +138,7 @@ function cellPanel(ix,ro){const p=P(),{c,d,h}=p.cell,ls=ix.byC[c+'|'+d+'|'+h]||[
   b+='</div><div class="mfoot"><button class="btn sec" data-act="p_x">סגירה</button></div></div></div>';
   return b}
 function candList(L){const p=P(),q=p.q||'',ws=fold(q).split(' ').filter(Boolean);
-  const all=S.data.teachers.filter(t=>!t.is_external&&t.id!==L.tid&&(!ws.length||ws.every(w=>fold(t.name).includes(w))));
+  const all=S.data.teachers.filter(t=>t.id!==L.tid&&(!ws.length||ws.every(w=>fold(t.name).includes(w))));
   const rows=all.map(t=>({t,st:status(t.id,L.day,L.hour,L.k),knows:S.data.knows[t.id+'|'+(L.classes[0]||'')]})).sort((a,b)=>a.st.g-b.st.g||(b.knows?1:0)-(a.knows?1:0)||a.t.name.localeCompare(b.t.name,'he'));
   const G={1:'פנויים בשעה הזו',2:'בשעה פרטנית, שהייה או תפקיד (השעה תתבטל)',3:'מלמדים בשעה הזו: ייווצר חוסר',4:'לא בבית הספר ביום הזה'};
   let h='<div class="card" style="padding:14px;box-shadow:none;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:10px"><b>מי ייכנס לשיעור?</b>'+
