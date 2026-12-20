@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>תעודות · כנפי רוח</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@200;400;500;600;700&display=swap">
+<style>
+:root{--ground:#eef1f5;--card:#fff;--card-muted:#f5f7fa;--line:#dfe4ea;--ink:#1f2a37;--ink-muted:#5b6878;--rail:#26323f;--rail-ink:#c9d3de;
+--brand:#2f7fd6;--brand-dark:#1f5fa6;--blue:#4a8ec9;--green:#4f9a2a;--green-ink:#3f7d21;--orange:#c77700;--orange-ink:#a56300;--red:#c62a20;--active:#2fbf71;
+--l4:#3f7d21;--l4bg:#e3f1da;--l3:#1f5fa6;--l3bg:#dceafa;--l2:#a56300;--l2bg:#fdf1dc;--l1:#b0261d;--l1bg:#f8dedb;
+--r-sm:6px;--r-md:10px;--r-lg:14px;--shadow:0 1px 3px rgba(31,42,55,.10)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:Heebo,Assistant,system-ui,sans-serif;font-size:17px;line-height:1.5}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+nav.rail{flex:0 0 104px;background:var(--rail);display:flex;flex-direction:column;gap:6px;padding:24px 8px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.rail .brand{color:#fff;font-weight:700;font-size:15px;text-align:center;padding-bottom:16px;border-bottom:1px solid #3a4756;margin-bottom:4px;cursor:pointer}
+.rail .brand .klogo{display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 8px;background:#fff;border-radius:16px;padding:4px}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:var(--r-md);background:none;border:0;color:var(--rail-ink);font-size:13.5px;text-align:center;line-height:1.25}
+.rail button:hover{background:#2f3d4c}
+.rail button[aria-current="page"]{background:var(--active);color:#fff;font-weight:600}
+.rail .spacer{flex:1}
+.rail .who{color:var(--rail-ink);font-size:13px;text-align:center}
+.rail .who a{color:var(--rail-ink)}
+.rail .who button{display:inline;padding:2px;font-size:13px;text-decoration:underline}
+main{flex:1;padding:24px 32px 80px;display:flex;flex-direction:column;gap:20px;max-width:1180px}
+.card{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow);padding:20px 24px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px}
+h1{margin:0;font-size:26px;line-height:34px;font-weight:700}
+h2{margin:0 0 12px;font-size:20px;font-weight:600}
+h3{margin:0;font-size:18px;font-weight:600}
+.muted{color:var(--ink-muted);font-size:15px}
+.demo{background:#fdf1dc;border-right:6px solid var(--orange);border-radius:var(--r-sm);padding:10px 14px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{border:0;font:inherit;text-align:right;cursor:pointer;border-radius:var(--r-lg);padding:18px 22px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:104px;transition:transform .12s,box-shadow .12s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(31,42,55,.18)}
+.kpi[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+.kpi b{display:block;font-size:19px;font-weight:600}.kpi span{display:block;font-size:14px;opacity:.9}.kpi .go{font-size:13px;opacity:.85;margin-top:4px;text-decoration:underline}
+.kpi .n{font-size:52px;line-height:52px;font-weight:200;display:block;opacity:1}
+.k-red{background:var(--red)}.k-orange{background:var(--orange)}.k-blue{background:var(--blue)}.k-green{background:var(--green)}.k-gray{background:#6b7888}
+.btnp,.btng{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-md);border:0;font-size:16.5px;font-weight:600;text-decoration:none}
+.btnp{background:var(--brand);color:#fff}.btnp:hover{background:var(--brand-dark)}
+.btng{background:#fff;color:var(--ink);border:1.5px solid #c9d1db}
+.sm{min-height:40px;padding:0 14px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:600;background:#e8edf3;color:var(--ink-muted)}
+.chip.btn{min-height:44px;padding:0 16px;border:1.5px solid #c9d1db;background:#fff;color:var(--ink);font-weight:500;font-size:15.5px}
+.chip.btn:hover{border-color:var(--brand)}
+.chip.btn[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line)}
+.tabs button{background:none;border:0;padding:10px 16px;font-size:16px;font-weight:500;color:var(--ink-muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--brand-dark);border-bottom-color:var(--brand);font-weight:700}
+.tabs .cnt{font-size:13px;color:var(--ink-muted);font-weight:400}
+label{display:block;font-weight:500;font-size:15.5px}
+input,select,textarea{width:100%;margin-top:4px;min-height:48px;border:1.5px solid #c9d1db;border-radius:var(--r-md);padding:0 14px;font-size:16.5px;background:#fff}
+textarea{padding:10px 14px;min-height:110px;resize:vertical;line-height:1.6}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #9cc3ef;outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.row>label{flex:1 1 200px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+table.grid{border-collapse:collapse;width:100%;font-size:15px}
+.grid th,.grid td{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:6px 8px;text-align:center;vertical-align:middle}
+.grid th{background:var(--card-muted);font-weight:600;font-size:14px;position:sticky;top:0}
+.grid th.rh,.grid td.rh{text-align:right;white-space:nowrap;position:sticky;right:0;background:#fff;z-index:1;font-weight:500}
+.grid th.rh{background:var(--card-muted);z-index:2}
+.grid th button.colfill{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--brand-dark);text-decoration:underline dotted}
+.lv{min-width:104px;min-height:40px;border-radius:var(--r-sm);border:1.5px dashed #c9d1db;background:#fff;color:#a0aab6;font-size:14px;font-weight:600;padding:2px 6px;line-height:1.2}
+.lv[data-v="4"]{background:var(--l4bg);color:var(--l4);border:1.5px solid transparent}
+.lv[data-v="3"]{background:var(--l3bg);color:var(--l3);border:1.5px solid transparent}
+.lv[data-v="2"]{background:var(--l2bg);color:var(--l2);border:1.5px solid transparent}
+.lv[data-v="1"]{background:var(--l1bg);color:var(--l1);border:1.5px solid transparent}
+.lvtag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13.5px;font-weight:600}
+.lvtag[data-v="4"]{background:var(--l4bg);color:var(--l4)}.lvtag[data-v="3"]{background:var(--l3bg);color:var(--l3)}.lvtag[data-v="2"]{background:var(--l2bg);color:var(--l2)}.lvtag[data-v="1"]{background:var(--l1bg);color:var(--l1)}.lvtag[data-v="0"]{background:#e8edf3;color:var(--ink-muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--ink-muted);align-items:center}
+.inote{font-size:13px;color:var(--brand-dark);background:none;border:0;text-decoration:underline;padding:2px}
+.stu{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:right;text-decoration:underline dotted}
+.prog{height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;min-width:80px}.prog i{display:block;height:100%;background:var(--green)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{border-right:6px solid #d4dbe3;display:flex;flex-direction:column;gap:8px}
+.item.s-ok{border-right-color:var(--green)}.item.s-warn{border-right-color:var(--orange)}.item.s-bad{border-right-color:var(--red)}
+.item .t{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.side{background:var(--card-muted);border-radius:var(--r-md);padding:14px 16px;font-size:14.5px;display:flex;flex-direction:column;gap:8px}
+.side h4{margin:0;font-size:15px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.ck-ok{color:var(--green-ink)}.ck-warn{color:var(--orange-ink);font-weight:600}
+.search{max-width:280px}
+.ov{position:fixed;inset:0;background:rgba(31,42,55,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow-y:auto}
+.ov.on{display:flex}
+.ov .card{width:min(760px,100%);position:relative}
+.ov .x{position:absolute;left:12px;top:10px;background:none;border:0;font-size:26px;line-height:1;padding:6px 10px;color:var(--ink-muted)}
+.empty{text-align:center;color:var(--ink-muted);padding:32px}
+.loading{padding:60px;text-align:center;color:var(--ink-muted)}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login .card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.login h1{font-size:24px}
+.btn.wide{min-height:52px;border:0;border-radius:var(--r-md);background:var(--brand);color:#fff;font-weight:600;font-size:17px}
+.err{color:var(--red);font-weight:600}
+.credit{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-muted);font-size:13px;margin-top:12px}
+.credit img{width:28px;height:28px;object-fit:contain}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:14px 24px;border-radius:var(--r-md);z-index:60;transition:.25s;opacity:0}
+#toast.on{transform:translateX(-50%);opacity:1}
+
+/* ===== התעודה עצמה (תצוגה מקדימה והדפסה) ===== */
+.rc{background:#fff;max-width:794px;margin:0 auto;padding:36px 44px;box-shadow:var(--shadow);border-radius:4px;font-size:15px;line-height:1.55}
+.rc .rhead{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--brand);padding-bottom:12px;margin-bottom:16px}
+.rc .rhead img{width:72px;height:72px;object-fit:contain}
+.rc .rhead h2{margin:0;font-size:24px;color:var(--brand-dark)}
+.rc .meta{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14.5px;color:var(--ink-muted)}
+.rc h3{font-size:18px;color:var(--brand-dark);margin:22px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.rc h4{font-size:16px;margin:16px 0 6px}
+.rc table{border-collapse:collapse;width:100%;font-size:14px;margin:4px 0}
+.rc th,.rc td{border:1px solid #cfd6de;padding:6px 8px;text-align:right;vertical-align:top}
+.rc th{background:#eaf3fc}
+.rc .letter{background:#f7fafd;border-right:4px solid var(--brand);padding:12px 16px;white-space:pre-wrap}
+.rc .goal{margin:4px 0}
+.rc .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px;text-align:center;font-size:14px}
+.rc .sig div{border-top:1px solid var(--ink);padding-top:6px}
+.rc .ph{color:#a0aab6;font-style:italic}
+
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+@media (max-width:760px){
+ .app{flex-direction:column}
+ nav.rail{flex:0 0 auto;flex-direction:row;padding:6px;gap:2px;position:sticky;bottom:0;top:auto;height:auto;order:2;z-index:20;overflow-x:auto}
+ .rail .brand,.rail .spacer,.rail .who{display:none}
+ .rail button{flex:1 0 64px;padding:6px 2px;font-size:11.5px}
+ main{padding:16px 12px 24px;order:1}
+ .card{padding:14px}.topbar{padding:14px 16px}
+ .card.topbar::before{content:"";flex:none;width:44px;height:44px;background:url(/icons/kanfei-ruach-logo.png) center/contain no-repeat}
+ .card.topbar>div:first-child{flex:1 1 160px}
+ .kpi{min-height:88px;padding:14px}.kpi .n{font-size:40px;line-height:40px}
+ .rc{padding:20px 16px}.rc .sig{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+ body{background:#fff}nav.rail,.topbar,.demo,.noprint,#toast{display:none!important}
+ main{padding:0;max-width:none}.rc{box-shadow:none;padding:0;max-width:none}
+ .rc h3{break-after:avoid}.rc table{break-inside:avoid}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="/assets/kr-auth.js"></script>
+<script src="/as/as.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="card" id="ovc"></div></div>
+<script>
+'use strict';
+{
+/* תעודות · כנפי רוח. שלד ראשון: כל המסכים עובדים על נתוני הדגמה בדפדפן, ושום דבר לא נשמר בשרת.
+   הכניסה אמיתית (טלפון + סיסמה, KRAuth) והזיהוי דרך hanhala_me. החיבור לטבלאות יבוא אחרי שייסגרו ההחלטות. */
+const CFG={url:'https://onocjgbtensczpdbeanf.supabase.co',key:'sb_publishable_JpV-E-qPnV9ZdnRnY9Kv8Q_TaRzCnyc'};
+async function rpc(fn,args){
+  const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.error))||'error');
+  return j;
+}
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const root=document.getElementById('app'),ov=document.getElementById('ov'),ovc=document.getElementById('ovc');
+function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.textContent=t;el.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='',2600)}
+const LOGO='/icons/kanfei-ruach-logo.png';
+
+// ===== קבועים מהאפיון =====
+const LEVELS={4:'מבוסס ועצמאי',3:'מתקדם',2:'בתהליך רכישה',1:'נדרש חיזוק וליווי'};
+const LEVEL_DESC={4:'שולט במיומנות ומיישם אותה באופן עצמאי ועקבי.',3:'עומד בדרישות ומגלה שליטה טובה, עם מקום להמשך העמקה.',2:'רוכש את המיומנות, מתקדם בה ונדרש להמשך תרגול.',1:'עדיין מתקשה במיומנות ונדרש ליווי ממוקד כדי להתקדם.'};
+const CYCLE=[0,4,3,2,1];   // לחיצה על תא: ריק → מבוסס → מתקדם → בתהליך → נדרש חיזוק → ריק
+const MIDOT=[['m1','כבוד למבוגרים'],['m2','כבוד לזולת'],['m3','הקשבה ושיתוף פעולה'],['m4','עבודת צוות'],['m5','עמידה בזמנים'],['m6','כבוד לערכי בית הספר ולכלליו']];
+const HERGELIM=[['h1','ביצוע משימות'],['h2','התארגנות יעילה'],['h3','הקשבה והשתתפות'],['h4','התמדה ומיצוי זמן הלמידה'],['h5','עצמאות ואחריות ללמידה']];
+const PERIOD='מחצית א׳ · תשפ״ז';
+
+// ===== נתוני הדגמה (פיקטיביים) =====
+const DEMO_CLASS='ו׳1';
+const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','יהונתן כהן'],['s4','אליה מזרחי'],['s5','דביר פרץ'],['s6','הראל אברהם'],['s7','עמית דוד'],['s8','אוריה ביטון']].map(([id,name])=>({id,name}));
+const SUBJECTS={
+ torah:{n:'תורה',teacher:'המורה לתורה',topics:'פרשיות לך לך, וירא וחיי שרה; היכרות עם דמויות, אירועים ורעיונות מרכזיים בפרשיות.',
+  skills:[['t1','הבנת רצף האירועים בפרשה'],['t2','היכרות עם רש״י והבנת פירושו'],['t3','איתור מידע בפסוקים'],['t4','הסבר רעיון מרכזי במילים שלו']],
+  goals:['להסביר רעיון מרכזי בפרשה תוך הסתייעות בפסוקים וברש״י','לקרוא פסוק עם רש״י באופן עצמאי'],
+  steps:['לאחר לימוד קטע, לנסח בעל פה משפט אחד המסכם את הרעיון המרכזי ולבסס אותו על מקור','לסמן בכל שיעור מילה אחת ברש״י ולהסביר אותה']},
+ ivrit:{n:'עברית',teacher:'המורה לעברית',topics:'קריאה שוטפת ומדויקת, הבנת הנקרא, הרחבת אוצר מילים, כתיבת פסקה וסימני פיסוק.',
+  skills:[['i1','קריאה שוטפת ומדויקת'],['i2','איתור מידע מפורש בטקסט'],['i3','הסקת מסקנות והבנת מסרים'],['i4','כתיבת פסקה מאורגנת']],
+  goals:['לבסס תשובות מלאות הכוללות הסבר והסתמכות על הטקסט','לכתוב פסקה עם משפט פתיחה, הסבר וסיכום'],
+  steps:['בכל תשובה לשאלת הבנה, לסמן תחילה את המשפט בטקסט שמסייע לבסס אותה','לפני הכתיבה, לרשום שלוש מילות מפתח לפסקה']},
+ math:{n:'מתמטיקה',teacher:'המורה למתמטיקה',topics:'ארבע פעולות החשבון, כפל וחילוק, בעיות מילוליות, שברים פשוטים וגאומטריה בסיסית.',
+  skills:[['x1','שליטה בעובדות הכפל והחילוק'],['x2','ביצוע פעולות חשבון'],['x3','פתרון בעיות מילוליות'],['x4','זיהוי תכונות של צורות גאומטריות']],
+  goals:['לפתור בעיות מילוליות באופן עצמאי, תוך בחירת דרך פעולה מתאימה'],
+  steps:['לפני הפתרון, לכתוב מה ידוע בשאלה ומה צריך למצוא']}
+};
+// דמה של שלושה מורים נוספים שכבר דירגו מידות והרגלים (לתצוגת המחנך)
+const OTHER_TEACHERS=['המורה לתורה','המורה לעברית','המורה למתמטיקה'];
+
+// ===== מצב =====
+const S={phone:null,me:null,view:'home',as:'teacher',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
+try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
+// נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
+const D={rate:{},inote:{},goal:{},step:{},word:{},sum:{},sumNote:{},letter:{},others:{}};
+(function seed(){
+  // דירוגים מדומים של מורים אחרים, כדי שלמחנך תהיה תמונה
+  let x=7;const rnd=()=>{x=(x*9301+49297)%233280;return x/233280};
+  STUDENTS.forEach(s=>{D.others[s.id]={};[...MIDOT,...HERGELIM].forEach(([m])=>{D.others[s.id][m]=OTHER_TEACHERS.map(()=>{const r=rnd();return r<.35?4:r<.7?3:r<.9?2:1})})});
+  // מילוי חלקי של המקצוע הראשון, כדי לראות תאים מלאים וריקים
+  D.rate.torah={};[...MIDOT,...HERGELIM,...SUBJECTS.torah.skills].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if((i<4||i>=11)&&j<6)D.rate.torah[m][s.id]=D.others[s.id][m]?D.others[s.id][m][0]:[4,3,3,2][(i+j)%4]})});
+  D.goal['torah|s1']=SUBJECTS.torah.goals[0];D.step['torah|s1']=SUBJECTS.torah.steps[0];
+  D.word['torah|s1']='איתן מגלה עניין בלימוד התורה ושמח להשתתף בשיח. ניכר שהוא מבין היטב את רצף הסיפור, וכעת חשוב להמשיך ולחזק את היכולת להסביר את הרעיונות במילים שלו.';
+  D.letter.s1='איתן היקר,\nבמהלך המחצית ראיתי אותך מתקדם ומתפתח, מגלה סקרנות ורצון ללמוד, ומשקיע מאמץ גם כשלא הכול פשוט.\n\nבהערכה ובאמונה,\nהמחנך';
+})();
+const rateOf=(subj,m,sid)=>((D.rate[subj]||{})[m]||{})[sid]||0;
+function setRate(subj,m,sid,v){((D.rate[subj]=D.rate[subj]||{})[m]=D.rate[subj][m]||{})[sid]=v}
+
+// ===== אייקונים =====
+const SVG=p=>'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+ teach:SVG('<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4M8 9h8M8 12h5"/>'),mech:SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+ check:SVG('<path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>'),prev:SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
+ set:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+ fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>')};
+
+// ===== מעטפת =====
+const NAV=[['home','סקירה'],['teach','הזנה למורה'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['set','מקצועות ומיומנויות']];
+const TITLES={home:['תעודות',PERIOD],teach:['הזנה למורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת ומכתב אישי'],
+ check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
+function shell(inner){
+  return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
+   '<button type="button" data-href="/hanhala/" title="ללוח ההנהלה">'+ICON.main+'ראשי</button>'+
+   NAV.map(([k,l])=>'<button type="button" data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+
+   '<div class="spacer"></div><button type="button" data-act="mine">'+ICON.fb+'פניות המשוב שלי</button>'+
+   '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
+   '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
+}
+function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div>'+(extra?'<div class="chips">'+extra+'</div>':'')+'</header>'}
+const DEMO_NOTE='<div class="demo noprint"><b>שלד לבדיקה.</b> הנתונים כאן לדוגמה ושום דבר לא נשמר. המטרה: לראות את המסכים ואת זרימת העבודה לפני החיבור לנתונים האמיתיים.</div>';
+function render(){
+  if(!S.phone)return renderLogin();
+  if(!S.me){root.innerHTML='<div class="loading">טוען…</div>';return}
+  const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,set:vSet}[S.view]||vHome;
+  root.innerHTML=shell(DEMO_NOTE+v());
+}
+
+// ===== סקירה =====
+function fillPct(subj){const ms=[...MIDOT,...HERGELIM,...SUBJECTS[subj].skills];let n=0,f=0;ms.forEach(([m])=>STUDENTS.forEach(s=>{n++;if(rateOf(subj,m,s.id))f++}));return n?Math.round(f/n*100):0}
+function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
+function vHome(){
+  const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
+  return topbar()+'<div class="kpis">'+
+   kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS+' · לחצו להזנה',"teach")+
+   kpi(pend?'k-orange':'k-green',pend,'מכתבי מחנך חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
+   kpi('k-red',2,'הוחזרו לתיקון','חלקים שמנהלת הבית החזירה',"check")+
+   kpi('k-gray',0,'תעודות מאושרות','מוכנות להדפסה',"prev")+'</div>'+
+   '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הערכות מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה</th></tr>'+
+   subs.map(k=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+SUBJECTS[k].n+'</button></td><td>'+SUBJECTS[k].teacher+'</td><td>'+p+'%</td><td><div class="prog"><i style="width:'+p+'%"></i></div></td><td>'+wordsDone(k)+'/'+STUDENTS.length+'</td></tr>'}).join('')+
+   '</table></div></div>';
+}
+function kpi(cls,n,title,sub,go){return '<button type="button" class="kpi '+cls+'" data-go="'+go+'"><div><b>'+title+'</b><span>'+sub+'</span><span class="go">הצג ←</span></div><span class="n">'+n+'</span></button>'}
+
+// ===== הזנה למורה מקצועי =====
+const TABS=[['midot','מידות והליכות'],['hergelim','הרגלי למידה'],['skills','הישגים מקצועיים'],['notes','הערות אישיות']];
+function measuresFor(tab){return tab==='midot'?MIDOT:tab==='hergelim'?HERGELIM:SUBJECTS[S.subj].skills}
+function stuList(){const q=S.q.trim();return q?STUDENTS.filter(s=>s.name.includes(q)):STUDENTS}
+function legend(){return '<div class="legend"><span>לחיצה על תא מחליפה רמה:</span>'+[4,3,2,1].map(v=>'<span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span>').join('')+'<span>· לחיצה על כותרת עמודה ממלאת את כל התאים הריקים בה</span></div>'}
+function cell(m,sid){const v=rateOf(S.subj,m,sid),k=S.subj+'|'+m+'|'+sid,n=D.inote[k];
+  return '<td><button type="button" class="lv" data-v="'+v+'" data-cell="'+m+'|'+sid+'" aria-label="'+esc(LEVELS[v]||'לא הוזן')+'">'+(v?LEVELS[v]:'—')+'</button>'+
+   (S.tab!=='skills'?'<br><button type="button" class="inote" data-inote="'+m+'|'+sid+'">'+(n?'הערה פנימית ✓':'+ הערה פנימית')+'</button>':'')+'</td>'}
+function gridHtml(){
+  const ms=measuresFor(S.tab),st=stuList();
+  if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
+  if(S.orient==='stu')
+    return '<div class="tw"><table class="grid"><tr><th class="rh">תלמיד</th>'+ms.map(([m,n])=>'<th><button class="colfill" data-fill="'+m+'" title="מילוי כל הריקים בעמודה">'+esc(n)+'</button></th>').join('')+'</tr>'+
+     st.map(s=>'<tr><td class="rh"><button class="stu" data-card="'+s.id+'">'+esc(s.name)+'</button></td>'+ms.map(([m])=>cell(m,s.id)).join('')+'</tr>').join('')+'</table></div>';
+  return '<div class="tw"><table class="grid"><tr><th class="rh">מדד</th>'+st.map(s=>'<th><button class="stu" data-card="'+s.id+'">'+esc(s.name)+'</button></th>').join('')+'</tr>'+
+   ms.map(([m,n])=>'<tr><td class="rh"><button class="colfill" data-fill="'+m+'">'+esc(n)+'</button></td>'+st.map(s=>cell(m,s.id)).join('')+'</tr>').join('')+'</table></div>';
+}
+function checksFor(sid,text){
+  const t=(text||'').trim(),words=t?t.split(/\s+/).length:0,out=[];
+  if(!t)return '<span class="muted">עדיין לא נכתב</span>';
+  out.push(words<15?['warn','קצר מאוד ('+words+' מילים)']:words>80?['warn','ארוך ('+words+' מילים)']:['ok',words+' מילים']);
+  // משפט שחוזר אצל תלמיד אחר באותו מקצוע
+  const sents=t.split(/[.!?\n]+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=5);
+  const dup=STUDENTS.find(s=>s.id!==sid&&sents.some(x=>(D.word[S.subj+'|'+s.id]||'').includes(x)));
+  out.push(dup?['warn','משפט זהה גם אצל '+dup.name]:['ok','אין כפילות']);
+  // שם של תלמיד אחר בתוך ההערה
+  const other=STUDENTS.find(s=>s.id!==sid&&t.includes(s.name.split(' ')[0])&&!STUDENTS.find(x=>x.id===sid).name.includes(s.name.split(' ')[0]));
+  out.push(other?['warn','מופיע השם '+other.name.split(' ')[0]]:['ok','שם התלמיד תקין']);
+  out.push(/[.!?]$/.test(t)?['ok','פיסוק תקין']:['warn','חסרה נקודה בסוף']);
+  if(/ {2,}|\s[,.]/.test(t))out.push(['warn','רווח מיותר']);
+  return out.map(([c,l])=>'<span class="ck-'+c+'">'+(c==='ok'?'✓ ':'⚠ ')+esc(l)+'</span>').join('');
+}
+function notesHtml(){
+  const subj=SUBJECTS[S.subj],st=stuList();
+  if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
+  return '<div class="list">'+st.map(s=>{const k=S.subj+'|'+s.id,g=D.goal[k]||'',p=D.step[k]||'';
+    const sk=subj.skills.map(([m,n])=>'<div>'+esc(n)+': <span class="lvtag" data-v="'+rateOf(S.subj,m,s.id)+'">'+(LEVELS[rateOf(S.subj,m,s.id)]||'לא הוזן')+'</span></div>').join('');
+    const weak=[...MIDOT,...HERGELIM].filter(([m])=>{const v=rateOf(S.subj,m,s.id);return v&&v<=2}).map(([,n])=>n);
+    const ins=Object.keys(D.inote).filter(x=>x.startsWith(S.subj+'|')&&x.endsWith('|'+s.id)).map(x=>D.inote[x]);
+    return '<div class="card item"><div class="t"><h3>'+esc(s.name)+'</h3><button class="btng sm" data-card="'+s.id+'">כרטיס תלמיד</button></div>'+
+     '<div class="split"><div>'+
+      '<label>היעד הבא<select data-goal="'+s.id+'"><option value="">בחירה מהמאגר…</option>'+subj.goals.map(x=>'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
+      '<label style="margin-top:10px">הצעד הראשון בדרך אל היעד<select data-step="'+s.id+'"><option value="">בחירה מהמאגר…</option>'+subj.steps.map(x=>'<option'+(x===p?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
+      '<div class="muted" style="font-size:13.5px;margin-top:4px">אפשר לבחור מהמאגר ולערוך, או לכתוב יעד וצעד משלך (בחיבור לנתונים).</div>'+
+      '<label style="margin-top:10px">מילה מהמורה<textarea data-word="'+s.id+'" placeholder="התייחסות אישית לתלמיד, בקול שלך">'+esc(D.word[k]||'')+'</textarea></label>'+
+      '<div class="checks" id="ck-'+s.id+'">'+checksFor(s.id,D.word[k])+'</div>'+
+     '</div><div class="side"><h4>הנתונים של '+esc(s.name.split(' ')[0])+' ב'+subj.n+'</h4>'+sk+
+      '<h4 style="margin-top:6px">מידות והרגלים שדורשים חיזוק</h4><div>'+(weak.length?esc(weak.join(' · ')):'<span class="muted">אין</span>')+'</div>'+
+      '<h4 style="margin-top:6px">הערות פנימיות שלך</h4><div>'+(ins.length?ins.map(esc).join('<br>'):'<span class="muted">אין</span>')+'</div></div></div></div>'}).join('')+'</div>';
+}
+function vTeach(){
+  const subjChips=Object.entries(SUBJECTS).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
+  const ms=S.tab==='notes'?null:measuresFor(S.tab);
+  const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
+  return topbar('<span class="chip">כיתה '+DEMO_CLASS+'</span>'+subjChips)+
+   '<div class="card"><div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
+   '<div class="row" style="margin:14px 0">'+
+    '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
+    (ms?'<div class="chips" role="group" aria-label="תצוגה"><button type="button" class="chip btn" data-orient="stu" aria-pressed="'+(S.orient==='stu')+'">תלמיד בכל שורה</button><button type="button" class="chip btn" data-orient="m" aria-pressed="'+(S.orient==='m')+'">מדד בכל שורה</button></div>':'')+
+   '</div>'+(ms?legend()+'<div style="margin-top:12px" id="gridbox">'+gridHtml()+'</div>':
+    '<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div><div id="notesbox">'+notesHtml()+'</div>')+'</div>';
+}
+
+// ===== כרטיס תלמיד =====
+function openCard(sid){
+  const s=STUDENTS.find(x=>x.id===sid),subj=SUBJECTS[S.subj];
+  const block=(title,ms)=>'<h3 style="margin:14px 0 6px">'+title+'</h3><table class="grid">'+ms.map(([m,n])=>'<tr><td class="rh">'+esc(n)+'</td><td><span class="lvtag" data-v="'+rateOf(S.subj,m,sid)+'">'+(LEVELS[rateOf(S.subj,m,sid)]||'לא הוזן')+'</span></td></tr>').join('')+'</table>';
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>'+esc(s.name)+' · '+subj.n+'</h2><div class="muted">כל מה שהוזן לתלמיד במקצוע הזה, מאותו מאגר נתונים</div>'+
+   block('מידות והליכות',MIDOT)+block('הרגלי למידה',HERGELIM)+block('הישגים מקצועיים',subj.skills)+
+   '<h3 style="margin:14px 0 6px">יעד, צעד ומילה מהמורה</h3><div>'+esc(D.goal[S.subj+'|'+sid]||'—')+'</div><div>'+esc(D.step[S.subj+'|'+sid]||'—')+'</div><div style="margin-top:6px">'+esc(D.word[S.subj+'|'+sid]||'—')+'</div>';
+  ov.classList.add('on');
+}
+function openNote(m,sid){
+  const k=S.subj+'|'+m+'|'+sid,s=STUDENTS.find(x=>x.id===sid),mn=[...MIDOT,...HERGELIM].find(x=>x[0]===m)[1];
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>הערה פנימית</h2><div class="muted">'+esc(s.name)+' · '+esc(mn)+' · גלויה רק לך ולמחנך, ולא מופיעה בתעודה</div>'+
+   '<textarea id="inoteTxt" style="margin-top:12px">'+esc(D.inote[k]||'')+'</textarea><div class="chips" style="margin-top:12px"><button class="btnp" data-save-note="'+m+'|'+sid+'">שמירה</button><button class="btng" data-act="close">ביטול</button></div>';
+  ov.classList.add('on');setTimeout(()=>{const t=document.getElementById('inoteTxt');t&&t.focus()},50);
+}
+
+// ===== מחנך =====
+function suggest(sid,m){const a=(D.others[sid]||{})[m]||[];if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor((s.length-1)/2)]}   // חציון, בעיגול כלפי מטה
+function vMech(){
+  if(S.stu)return vMechStu();
+  const st=stuList();
+  return topbar('<span class="chip">כיתה '+DEMO_CLASS+'</span>')+
+   '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
+   Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh">'+v.n+'</td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>'+
+   '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים</h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
+   '<div class="list" style="margin-top:12px">'+st.map(s=>{const sumN=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,tot=MIDOT.length+HERGELIM.length,lt=!!(D.letter[s.id]||'').trim();
+    return '<button type="button" class="card item '+(lt&&sumN===tot?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">הערכה מסכמת: '+sumN+'/'+tot+' · מכתב אישי: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>';
+}
+function vMechStu(){
+  const s=STUDENTS.find(x=>x.id===S.stu);
+  const rows=(title,ms)=>'<h3 style="margin:16px 0 8px">'+title+'</h3><div class="tw"><table class="grid"><tr><th class="rh">מדד</th>'+OTHER_TEACHERS.map(t=>'<th>'+t+'</th>').join('')+'<th>הצעת המערכת</th><th>הערכה מסכמת</th><th style="min-width:220px">הערה אישית של המחנך (בתעודה)</th></tr>'+
+   ms.map(([m,n])=>{const sg=suggest(s.id,m),cur=D.sum[s.id+'|'+m]||'';return '<tr><td class="rh">'+esc(n)+'</td>'+(D.others[s.id][m]||[]).map(v=>'<td><span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span></td>').join('')+
+    '<td><span class="lvtag" data-v="'+sg+'">'+LEVELS[sg]+'</span></td><td><select data-sum="'+m+'" style="min-width:150px"><option value="">לבחירה…</option>'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(+cur===v?' selected':'')+'>'+LEVELS[v]+'</option>').join('')+'</select></td>'+
+    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר"></td></tr>'}).join('')+'</table></div>';
+  return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
+   '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכות של כל המורים הן בסיס להחלטה שלך, לא תחליף לה. "הצעת המערכת" היא החציון של ההערכות.</div>'+
+   '<div class="chips" style="margin-top:10px"><button class="btng sm" data-act="accept-all">אימוץ כל ההצעות</button></div>'+
+   rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
+   '<div class="card"><h2>מכתב אישי מהמחנך</h2><div class="muted">פותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea>'+
+   '<div class="chips" style="margin-top:10px"><button class="btnp sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>';
+}
+
+// ===== בקרה ואישור =====
+const CHECK_ROWS=[{cls:'ו׳1',stu:'איתן ישראלי',st:'pending',by:'המחנך'},{cls:'ו׳1',stu:'נועם לוי',st:'returned',part:'תורה · מילה מהמורה',by:'מנהלת הבית'},{cls:'ו׳1',stu:'יהונתן כהן',st:'returned',part:'מכתב אישי',by:'מנהלת הבית'},{cls:'ו׳2',stu:'(דוגמה) תלמיד',st:'waiting',by:'—'},{cls:'ה׳1',stu:'(דוגמה) תלמיד',st:'approved',by:'הרב חגי'}];
+const CK={pending:['ממתינות לבדיקה','k-blue','s-warn'],returned:['הוחזרו לתיקון','k-red','s-bad'],approved:['אושרו','k-green','s-ok'],waiting:['טרם הוגשו','k-gray','']};
+function vCheck(){
+  const list=CHECK_ROWS.filter(r=>r.st===S.bk);
+  return topbar('<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+
+   '<div class="kpis">'+Object.entries(CK).map(([k,[t,c]])=>'<button type="button" class="kpi '+c+'" data-bk="'+k+'" aria-pressed="'+(S.bk===k)+'"><div><b>'+t+'</b><span class="go">הצג ←</span></div><span class="n">'+CHECK_ROWS.filter(r=>r.st===k).length+'</span></button>').join('')+'</div>'+
+   '<div class="list">'+(list.length?list.map((r,i)=>'<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+' · ':'')+esc(r.by)+'</span></div>'+
+     (r.st==='pending'?'<div class="chips"><button class="btnp sm" data-prev="s1">פתיחת התעודה</button><button class="btng sm" data-act="approve">אישור</button><button class="btng sm" data-act="return">החזרת חלק לתיקון</button></div>':'')+'</div>').join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
+}
+function openReturn(){
+  const parts=['מכתב אישי מהמחנך','מידות והליכות','הרגלי למידה',...Object.values(SUBJECTS).map(v=>v.n+' · הערכות'),...Object.values(SUBJECTS).map(v=>v.n+' · יעד, צעד ומילה מהמורה')];
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>החזרת חלק לתיקון</h2><div class="muted">החלק חוזר רק למי שכתב אותו. שאר התעודה ממשיכה להתקדם.</div>'+
+   '<label style="margin-top:12px">איזה חלק<select>'+parts.map(p=>'<option>'+esc(p)+'</option>').join('')+'</select></label><label style="margin-top:10px">מה לתקן<textarea placeholder="הערה למורה"></textarea></label>'+
+   '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="return-send">שליחה</button><button class="btng" data-act="close">ביטול</button></div>';
+  ov.classList.add('on');
+}
+
+// ===== תצוגת תעודה =====
+function vPrev(){
+  const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>';
+  const lvl=v=>v?LEVELS[v]:ph('טרם הוזן');
+  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>הערה אישית של המחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(+D.sum[s.id+'|'+m]||0)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
+  const subj=Object.entries(SUBJECTS).map(([k,v])=>'<h4>'+v.n+'</h4><div><b>נושאים שנלמדו:</b> '+esc(v.topics)+'</div><table><tr><th>מיומנות / תחום</th><th style="width:30%">הערכה</th></tr>'+
+    v.skills.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(rateOf(k,m,s.id))+'</td></tr>').join('')+'</table>'+
+    '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
+    '<div class="goal"><b>מילה מהמורה:</b> '+(esc(D.word[k+'|'+s.id]||'')||ph('טרם נכתבה'))+'</div><div class="muted">'+v.teacher+'</div>').join('');
+  return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><button class="btnp sm" data-act="print">הדפסה</button>')+
+   '<div class="rc"><div class="rhead"><img src="'+LOGO+'" alt="כנפי רוח"><div><h2>תעודת הערכה</h2><div class="meta"><span>כנפי רוח · חמ״ד תורני בנים</span><span>'+PERIOD+'</span></div></div></div>'+
+   '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS+'</span></div>'+
+   '<h3>מכתב אישי מהמחנך</h3><div class="letter">'+(esc(D.letter[s.id]||'')||ph('המכתב טרם נכתב'))+'</div>'+
+   '<h3>מידות והליכות</h3>'+tbl(MIDOT)+'<h3>הרגלי למידה ותלמידאות</h3>'+tbl(HERGELIM)+'<h3>מקצועות הלימוד</h3>'+subj+
+   '<h3>מקרא סולם ההערכה</h3><table><tr><th style="width:30%">רמת הערכה</th><th>משמעות</th></tr>'+[4,3,2,1].map(v=>'<tr><td>'+LEVELS[v]+'</td><td>'+LEVEL_DESC[v]+'</td></tr>').join('')+'</table>'+
+   '<div class="sig"><div>מחנך</div><div>מנהלת שכבה</div><div>מנהל בית הספר</div><div>הורים</div></div><div class="muted" style="margin-top:10px;font-size:13px">חתימת ההורים מאשרת את קבלת התעודה ואת העיון בה.</div></div>';
+}
+
+// ===== מקצועות ומיומנויות =====
+function vSet(){
+  return topbar('<span class="chip">שכבה ו׳</span>')+
+   '<div class="card"><div class="muted">כל רכז מקצוע מגדיר פעם אחת לכל שכבה: נושאים, מיומנויות, ומאגר יעדים וצעדים. ההגדרות משותפות לכל תלמידי השכבה ונשארות לתעודה הבאה כל עוד התוכנית לא השתנתה.</div></div>'+
+   Object.values(SUBJECTS).map(v=>'<div class="card"><h2>'+v.n+'</h2><label>נושאים שנלמדו<textarea>'+esc(v.topics)+'</textarea></label>'+
+    '<h3 style="margin:14px 0 6px">מיומנויות</h3><div class="chips">'+v.skills.map(([,n])=>'<span class="chip">'+esc(n)+'</span>').join('')+'<button class="chip btn" data-act="soon">+ מיומנות</button></div>'+
+    '<h3 style="margin:14px 0 6px">מאגר יעדים</h3>'+v.goals.map(g=>'<div>• '+esc(g)+'</div>').join('')+
+    '<h3 style="margin:14px 0 6px">מאגר צעדים ראשונים</h3>'+v.steps.map(g=>'<div>• '+esc(g)+'</div>').join('')+'</div>').join('');
+}
+
+// ===== כניסה =====
+function renderLogin(err){
+  KRAuth.gate({root,err,phone:S.phone,head:'<img src="'+LOGO+'" alt="כנפי רוח" style="display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 6px"><h1>תעודות</h1><div class="muted">כנפי רוח · כניסה בטלפון ובסיסמה אישית</div>',
+    verify:ph=>rpc('hanhala_me',{p_phone:ph}).then(me=>me&&me.name?null:'המספר הזה עדיין לא פתוח לכלי התעודות.',()=>'המספר הזה עדיין לא פתוח לכלי התעודות.'),
+    ok:async ph=>{S.phone=ph;try{localStorage.setItem('teudot_phone',ph)}catch(x){};await loadMe()}});
+}
+async function loadMe(){
+  render();
+  try{const me=await rpc('hanhala_me',{p_phone:S.phone});if(!me||!me.name)throw new Error('forbidden');S.me=me;render()}
+  catch(e){logout('המספר הזה עדיין לא פתוח לכלי התעודות.')}
+}
+function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.me=null;try{localStorage.removeItem('teudot_phone')}catch(e){};renderLogin(msg)}
+
+// ===== אירועים =====
+function go(v){S.view=v;S.q='';if(v!=='mech')S.stu=null;closeOv();render();window.scrollTo(0,0)}
+function closeOv(){ov.classList.remove('on')}
+document.addEventListener('click',e=>{
+  const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go)return go(b.dataset.go);
+  if(b.dataset.subjGo){S.subj=b.dataset.subjGo;return go('teach')}
+  if(b.dataset.subj){S.subj=b.dataset.subj;return render()}
+  if(b.dataset.tab){S.tab=b.dataset.tab;return render()}
+  if(b.dataset.orient){S.orient=b.dataset.orient;return render()}
+  if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];setRate(S.subj,m,sid,nv);
+    b.dataset.v=nv;b.textContent=nv?LEVELS[nv]:'—';b.setAttribute('aria-label',LEVELS[nv]||'לא הוזן');
+    const t=root.querySelector('.tabs button[aria-selected=true] .cnt');if(t){const ms=measuresFor(S.tab);let f=0;ms.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));t.textContent=f+'/'+ms.length*STUDENTS.length}return}
+  if(b.dataset.fill){openFill(b.dataset.fill);return}
+  if(b.dataset.fillV){const m=ov.dataset.m,v=+b.dataset.fillV;let n=0;stuList().forEach(s=>{if(!rateOf(S.subj,m,s.id)){setRate(S.subj,m,s.id,v);n++}});closeOv();render();toast(n?'מולאו '+n+' תאים ריקים':'אין תאים ריקים בעמודה');return}
+  if(b.dataset.inote){const [m,sid]=b.dataset.inote.split('|');return openNote(m,sid)}
+  if(b.dataset.saveNote){const v=document.getElementById('inoteTxt').value.trim(),k=S.subj+'|'+b.dataset.saveNote;if(v)D.inote[k]=v;else delete D.inote[k];closeOv();render();toast('נשמר (בהדגמה בלבד)');return}
+  if(b.dataset.card)return openCard(b.dataset.card);
+  if(b.dataset.stu){S.stu=b.dataset.stu;render();window.scrollTo(0,0);return}
+  if(b.dataset.prev){S.prev=b.dataset.prev;return go('prev')}
+  if(b.dataset.bk){S.bk=b.dataset.bk;return render()}
+  const a=b.dataset.act;
+  if(a==='close')return closeOv();
+  if(a==='back'){S.stu=null;return render()}
+  if(a==='accept-all'){[...MIDOT,...HERGELIM].forEach(([m])=>{if(!D.sum[S.stu+'|'+m])D.sum[S.stu+'|'+m]=suggest(S.stu,m)});render();toast('ההצעות אומצו. אפשר לשנות כל אחת');return}
+  if(a==='print')return window.print();
+  if(a==='approve')return toast('בגרסה המלאה: התעודה עוברת לאישור הרב חגי');
+  if(a==='return')return openReturn();
+  if(a==='return-send'){closeOv();return toast('בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
+  if(a==='soon')return toast('העריכה תיפתח בחיבור לנתונים');
+  if(a==='mine')return window.KFB&&KFB.mine?KFB.mine():toast('המשוב לא נטען');
+  if(a==='logout')return logout();
+});
+function openFill(m){
+  const n=[...MIDOT,...HERGELIM,...SUBJECTS[S.subj].skills].find(x=>x[0]===m)[1];ov.dataset.m=m;
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>מילוי עמודה: '+esc(n)+'</h2><div class="muted">ממלא רק תאים ריקים. תאים שכבר הוזנו לא משתנים.</div><div class="chips" style="margin-top:14px">'+
+   [4,3,2,1].map(v=>'<button class="chip btn" data-fill-v="'+v+'">'+LEVELS[v]+'</button>').join('')+'</div>';
+  ov.classList.add('on');
+}
+ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='q'){S.q=t.value;const g=document.getElementById('gridbox'),n=document.getElementById('notesbox');if(g)g.innerHTML=gridHtml();else if(n)n.innerHTML=notesHtml();else{const pos=t.selectionStart;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos)}return}
+  if(t.dataset.word){const k=S.subj+'|'+t.dataset.word;D.word[k]=t.value;const c=document.getElementById('ck-'+t.dataset.word);if(c)c.innerHTML=checksFor(t.dataset.word,t.value);return}
+  if(t.dataset.letter){D.letter[t.dataset.letter]=t.value;return}
+  if(t.dataset.sumnote){D.sumNote[S.stu+'|'+t.dataset.sumnote]=t.value;return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.goal){D.goal[S.subj+'|'+t.dataset.goal]=t.value;return}
+  if(t.dataset.step){D.step[S.subj+'|'+t.dataset.step]=t.value;return}
+  if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;if(t.value)D.sum[k]=+t.value;else delete D.sum[k];return}
+  if(t.id==='prevStu'){S.prev=t.value;render();return}
+});
+if(S.phone)loadMe();else renderLogin();
+}
+</script>
+<script src="/feedback/badge.js" defer></script>
+<script src="/assets/pw-eye.js" defer></script>
+</body>
+</html>
