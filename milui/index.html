@@ -155,6 +155,24 @@ td select,td input{min-height:44px;font-size:16px;padding:0 10px}
 .err{color:var(--red);font-weight:600}
 .loading{padding:40px;text-align:center;color:var(--ink-muted)}
 .holiday{padding:24px;font-size:18px}
+/* בניית מערכת */
+table.pgrid{border-spacing:4px;table-layout:fixed;min-width:760px}
+.pgrid th{text-align:center;padding:4px}
+.pgrid td.pc{padding:0;background:var(--card-muted);border:2px solid transparent;border-radius:8px;vertical-align:top;height:62px}
+.pgrid td.pc:first-child{border-right:2px solid transparent}
+.pgrid td.pc>button{display:flex;flex-direction:column;gap:4px;width:100%;min-height:58px;height:100%;border:0;background:none;padding:6px 8px;text-align:right;font-size:14px;line-height:1.3;border-radius:6px}
+.pgrid td.pc>button:hover{background:#eaf3fc}
+.pgrid .pl{display:flex;flex-direction:column}.pgrid .pl b{font-weight:600}.pgrid .pl span{color:var(--ink-muted)}.pgrid .pl em{color:var(--red);font-style:normal;font-weight:700}
+.pgrid .pl+.pl{border-top:1px dashed #cfd6de;padding-top:4px}
+.pgrid td.pc-empty{background:transparent}
+.pgrid td.pc-red{background:#fdecea;border-color:var(--red)}
+.pgrid td.pc-ch{background:#eaf3fc;border-color:var(--blue)}
+.pgrid .pk-other{padding:6px 8px;font-size:14px}
+.pkey{display:inline-block;padding:0 8px;border-radius:6px;border:2px solid;margin-inline-start:6px}.pk-gap,.pk-bad{border-color:var(--red);background:#fdecea}.pk-ch{border-color:var(--blue);background:#eaf3fc}
+.pbad{display:inline-flex;min-width:20px;height:20px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center;padding:0 5px}
+.pkpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media (max-width:760px){.pkpis{gap:8px}.pkpis .kpi{flex-direction:column-reverse;align-items:flex-start;padding:12px}.pkpis .kpi div>span:not(.go){display:none}.pkpis .kpi .n{font-size:38px;line-height:38px}}
+.pwarn{background:#fdecea;border-right:6px solid var(--red);border-radius:var(--r-sm);padding:10px 14px;font-size:16px;color:#7d1a14}
 @media (max-width:900px){
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cols{grid-template-columns:1fr}
@@ -226,6 +244,8 @@ async function load(force){
   d.T={};d.teachers.forEach(t=>d.T[t.id]=t);
   d.slots=d.slots.map(a=>({id:a[0],tid:a[1],day:a[2],hour:a[3],kind:a[4],subject:a[5]||'',classes:a[6]||[],detail:a[7]||''}));
   d.SL={};d.slots.forEach(s=>d.SL[s.id]=s);
+  /* שיעורים שהוחלפו בבניית מערכת: נשארים לחיפוש של מילויי מקום שעברו (התחשבנות, היסטוריה) */
+  (d.old_slots||[]).forEach(a=>{if(!d.SL[a[0]])d.SL[a[0]]={id:a[0],tid:a[1],day:a[2],hour:a[3],kind:a[4],subject:a[5]||'',classes:a[6]||[],detail:a[7]||'',old:true}});
   d.byTD={};d.slots.forEach(s=>{(d.byTD[s.tid+'|'+s.day]=d.byTD[s.tid+'|'+s.day]||[]).push(s)});
   d.knows={};d.slots.forEach(s=>s.classes.forEach(c=>{d.knows[s.tid+'|'+c]=1}));
   S.data=d;S.me=d.me;S.loadedMonth=m;
@@ -274,6 +294,7 @@ const ICON={
  board:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  absence:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
  pay:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>',
+ plan:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12"/></svg>',
  teachers:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 15c3 0 6 1.6 6 4.5"/></svg>',
  msg:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
  plus:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -281,7 +302,7 @@ const ICON={
  ok:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>'
 };
 function shell(inner){
-  const nav=[['board','לוח היום'],['absence','היעדרויות'],['pay','התחשבנות'],['teachers','מורים']];
+  const nav=[['board','לוח היום'],['absence','היעדרויות'],['pay','התחשבנות'],['plan','בניית מערכת'],['teachers','מורים']];
   const cur=S.view==='cand'?'board':S.view==='trip'?'absence':S.view;
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" title="לדף הראשי" style="cursor:pointer" onclick="location.href=\'/hanhala/\'" onkeydown="if(event.key===\'Enter\')location.href=\'/hanhala/\'"><img src="/icons/kanfei-ruach-logo.png" alt="כנפי רוח" class="klogo"><span class="ktxt">מילוי מקום</span></div>'+
     /* כפתור "ראשי": חזרה ללוח הראשי מכל מסך, גם בטלפון (שם הלוגו מוסתר) */
@@ -292,7 +313,7 @@ function shell(inner){
 function render(){
   if(!S.phone)return renderLogin();
   if(!S.data){root.innerHTML='<div class="loading">טוען…</div>';return}
-  const v={board:viewBoard,cand:viewCand,absence:viewAbsence,trip:viewTrip,pay:viewPay,teachers:viewTeachers}[S.view]||viewBoard;
+  const v={board:viewBoard,cand:viewCand,absence:viewAbsence,trip:viewTrip,pay:viewPay,teachers:viewTeachers,plan:()=>PLAN.view()}[S.view]||viewBoard;
   root.innerHTML=shell(v());
   const f=root.querySelector('[autofocus]');if(f)f.focus();
 }
@@ -661,6 +682,7 @@ function absFor(slotId){const it=openItems(S.date).find(i=>i.slot.id===slotId);r
 
 root.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(window.PLAN&&await PLAN.submit(e.target))return;
   if(e.target.id==='loginForm'){
     const ph=e.target.querySelector('#ph').value;
     try{const n=await rpc('milui_login',{p_phone:ph});if(!n){renderLogin('המספר הזה לא מורשה להיכנס.');return}
@@ -673,8 +695,9 @@ root.addEventListener('submit',async e=>{
 });
 root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-go],[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;
-  if(b.dataset.go){S.view=b.dataset.go;if(S.view==='absence')S.abs={};window.scrollTo(0,0);render();if(S.view==='absence')root.querySelector('#q')?.focus();return}
+  if(b.dataset.go){if(S.view==='plan'&&window.PLAN)PLAN.flush();S.view=b.dataset.go;if(S.view==='plan'){window.scrollTo(0,0);render();PLAN.enter();return}if(S.view==='absence')S.abs={};window.scrollTo(0,0);render();if(S.view==='absence')root.querySelector('#q')?.focus();return}
   const a=b.dataset.act,slot=+b.dataset.slot,tid=+b.dataset.tid,D=S.date;
+  if(a&&a.startsWith('p_')){await PLAN.click(a,b,e);return}
   switch(a){
    case 'logout':logout();break;
    case 'day':{const n=+b.dataset.n;let d=addDays(D,n);if(dow(d)===6)d=addDays(d,n);S.date=d;await act(()=>load());break}
@@ -759,6 +782,7 @@ root.addEventListener('click',async e=>{
   }
 });
 root.addEventListener('input',e=>{const a=e.target.dataset.act;
+  if(a&&a.startsWith('p_')){PLAN.input(a,e.target);return}
   if(a==='q'){S.abs.q=e.target.value;S.abs.act=0;refreshCombo(true)}
   if(a==='dailyedit'&&S.modal){S.modal.text=e.target.value}
   if(a==='triptitle'){S.trip.title=e.target.value}
@@ -767,6 +791,7 @@ root.addEventListener('input',e=>{const a=e.target.dataset.act;
 });
 root.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&S.modal){S.modal=null;render();return}
+  if(e.key==='Escape'&&S.view==='plan'&&PLAN.esc())return;
   if(e.target.id!=='q')return;const n=(S.abs.opts||[]).length;
   if(e.key==='ArrowDown'){e.preventDefault();S.abs.act=Math.min(n-1,(S.abs.act||0)+1);refreshCombo(true)}
   else if(e.key==='ArrowUp'){e.preventDefault();S.abs.act=Math.max(0,(S.abs.act||0)-1);refreshCombo(true)}
@@ -792,6 +817,7 @@ document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S.ph
   lastLoad=Date.now();try{await load(true);render()}catch(e){}});
 (async()=>{if(!S.phone){renderLogin();return}try{await load(true);render();checkNotices()}catch(e){if(e.message==='no_access')logout('המספר הזה לא מורשה להיכנס.');else root.innerHTML='<div class="loading">אין חיבור לשרת. רעננו את הדף.</div>'}})();
 </script>
+<script src="/milui/plan.js"></script>
 <script src="/feedback/badge.js" defer></script>
 </body>
 </html>
