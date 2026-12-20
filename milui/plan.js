@@ -145,9 +145,11 @@ function candList(L){const p=P(),q=p.q||'',ws=fold(q).split(' ').filter(Boolean)
     '<input type="text" id="pQ" data-act="p_q" value="'+esc(q)+'" placeholder="הקלידו שם מורה" autocomplete="off" aria-label="חיפוש מורה">';
   if(p.confirm&&p.confirm.k===L.k){const t=p.confirm.tid,st=status(t,L.day,L.hour,L.k);
     h+='<div class="pwarn" role="alert"><b>'+esc(tn(t))+' לא מתאים/ה כאן.</b><br>'+esc(st.why)+(st.ls.length?'. אם משבצים, '+esc(st.ls.map(s=>s.classes.map(cls).join(', ')).join(' ו־'))+' תישאר בלי מורה.':'.')+'<div class="chips" style="margin-top:8px"><button class="btn xs" style="background:var(--red)" data-act="p_force" data-k="'+L.k+'" data-tid="'+t+'">לשבץ בכל זאת</button><button class="btn sec xs" data-act="p_nof">ביטול</button></div></div>'}
-  let lastG=0,n=0;const cap=ws.length?40:18;
-  for(const r of rows){if(n>=cap&&r.st.g!==1)break;if(r.st.g!==lastG){h+='<div class="ghead" style="'+(r.st.g>=3?'background:var(--red)':r.st.g===2?'background:var(--orange)':'')+'">'+G[r.st.g]+'</div>';lastG=r.st.g}
+  let lastG=0,n=0,hid=0;const cap=ws.length?40:10;
+  for(const r of rows){if(r.st.g!==lastG){if(hid)h+='<div class="small muted">ועוד '+hid+'. הקלידו שם כדי למצוא.</div>';hid=0;n=0;h+='<div class="ghead" style="'+(r.st.g>=3?'background:var(--red)':r.st.g===2?'background:var(--orange)':'')+'">'+G[r.st.g]+'</div>';lastG=r.st.g}
+    if(n>=cap){hid++;continue}
     h+='<button type="button" class="cand" style="border:0;text-align:right;cursor:pointer'+(r.st.red?';outline:1.5px solid #f2b8b3':'')+'" data-act="p_as" data-k="'+L.k+'" data-tid="'+r.t.id+'"><span class="who"><b'+(r.st.red?' style="color:var(--red)"':'')+'>'+esc(r.t.name)+(r.knows?' <span class="star">'+ICON.star+'</span>':'')+'</b><span class="small muted">'+esc(r.st.why)+'</span></span></button>';n++}
+  if(hid)h+='<div class="small muted">ועוד '+hid+'. הקלידו שם כדי למצוא.</div>';
   if(!rows.length)h+='<div class="empty">לא נמצא מורה בשם הזה.</div>';
   return h+'<div class="small muted">⭐ = כבר מלמד/ת בכיתה הזו</div></div>'}
 function applyPanel(ix,ch){
