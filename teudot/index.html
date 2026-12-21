@@ -174,9 +174,18 @@ const LOGO='/icons/kanfei-ruach-logo.png';
 const LEVELS={4:'מבוסס ועצמאי',3:'מתקדם',2:'בתהליך רכישה',1:'נדרש חיזוק וליווי'};
 const LEVEL_DESC={4:'שולט במיומנות ומיישם אותה באופן עצמאי ועקבי.',3:'עומד בדרישות ומגלה שליטה טובה, עם מקום להמשך העמקה.',2:'רוכש את המיומנות, מתקדם בה ונדרש להמשך תרגול.',1:'עדיין מתקשה במיומנות ונדרש ליווי ממוקד כדי להתקדם.'};
 const CYCLE=[0,4,3,2,1];   // לחיצה על תא: ריק → מבוסס → מתקדם → בתהליך → נדרש חיזוק → ריק
-const MIDOT=[['m1','כבוד למבוגרים'],['m2','כבוד לזולת'],['m3','הקשבה ושיתוף פעולה'],['m4','עבודת צוות'],['m5','עמידה בזמנים'],['m6','כבוד לערכי בית הספר ולכלליו']];
+const MIDOT=[['m1','כבוד למבוגרים'],['m2','כבוד לזולת'],['m4','עבודת צוות ושיתוף פעולה'],['m5','עמידה בזמנים'],['m6','כבוד לערכי בית הספר ולכלליו'],['m7','קוד לבוש והופעה']];
 const HERGELIM=[['h1','ביצוע משימות'],['h2','התארגנות יעילה'],['h3','הקשבה והשתתפות'],['h4','התמדה ומיצוי זמן הלמידה'],['h5','עצמאות ואחריות ללמידה']];
 const PERIOD='מחצית א׳ · תשפ״ז';
+/* ברירת המחדל של ההערכה המסכמת נשאבת ממפת הכיתה (משוב הרב חגי #85). לכל מדד: מאילו שדות במפת הכיתה, והגרוע מביניהם קובע.
+   במפת הכיתה: 1 = תקין/מקפיד, 2 = בינוני, 3 = דורש התערבות. בתעודה: 1 → מבוסס ועצמאי, 2 → בתהליך רכישה, 3 → נדרש חיזוק וליווי */
+const MK_IND={16:['נוכחות סדירה',{1:'תקין',3:'דורש התערבות'}],17:['הגעה בזמן',{1:'תקין',3:'דורש התערבות'}],18:['מצב רגשי-התנהגותי',{1:'תקין',2:'בינוני',3:'דורש התערבות'}],
+ 20:['מצב חברתי',{1:'תקין',2:'בינוני',3:'דורש התערבות'}],22:['תפקוד בשיעורים',{1:'טוב',2:'בינוני',3:'גרוע'}],23:['מוטיבציה לימודית',{1:'עובד בהתלהבות',2:'מוטיבציה חלקית',3:'מנותק'}],
+ 24:['ציוד וארגון',{1:'מצויד ומאורגן',2:'לעיתים לא',3:'לרוב לא'}],25:['שיעורי בית ועבודות',{1:'מכין',2:'רק בחלק מהמקצועות',3:'נמנע כמעט לגמרי'}],
+ 28:['כיפה',{1:'מקפיד',3:'לא מקפיד'}],29:['ציצית',{1:'מקפיד',3:'לא מקפיד'}],30:['תלבושת',{1:'מקפיד',3:'לא מקפיד'}],31:['שפה נקייה',{1:'מקפיד',3:'לא מקפיד'}],
+ 32:['הימנעות מאלימות',{1:'מקפיד',3:'לא מקפיד'}],33:['כבוד וקבלת סמכות',{1:'מקפיד',3:'לא מקפיד'}],34:['קשב ושת״פ בקודש',{1:'מקפיד',2:'בינוני',3:'גרוע'}]};
+const MK_MAP={m1:[33],m2:[31,32],m4:[20],m5:[17],m6:[18,28,29],m7:[30],h1:[25],h2:[24],h3:[22,34],h4:[23],h5:[23,25]};
+const MK_TO_LEVEL={1:4,2:2,3:1};
 
 // ===== נתוני הדגמה (פיקטיביים) =====
 const DEMO_CLASS='ו׳1';
@@ -202,13 +211,15 @@ const OTHER_TEACHERS=['המורה לתורה','המורה לעברית','המו�
 const S={phone:null,me:null,view:'home',as:'teacher',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
 try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
 // נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
-const D={rate:{},inote:{},goal:{},step:{},word:{},sum:{},sumNote:{},letter:{},others:{}};
+const D={rate:{},inote:{},goal:{},step:{},word:{},sum:{},sumNote:{},letter:{},others:{},mk:{}};
 (function seed(){
   // דירוגים מדומים של מורים אחרים, כדי שלמחנך תהיה תמונה
   let x=7;const rnd=()=>{x=(x*9301+49297)%233280;return x/233280};
-  STUDENTS.forEach(s=>{D.others[s.id]={};[...MIDOT,...HERGELIM].forEach(([m])=>{D.others[s.id][m]=OTHER_TEACHERS.map(()=>{const r=rnd();return r<.35?4:r<.7?3:r<.9?2:1})})});
+  // נתוני מפת הכיתה (דוגמה) וסימונים של מורים מקצועיים: רק מי שרצו להעביר מסר למחנך (משוב #87)
+  STUDENTS.forEach(s=>{D.mk[s.id]={};Object.keys(MK_IND).forEach(c=>{const r=rnd();let v=r<.72?1:r<.9?2:3;if(!MK_IND[c][1][v])v=v===2?1:3;D.mk[s.id][c]=v});
+    D.others[s.id]={};[...MIDOT,...HERGELIM].forEach(([m])=>{D.others[s.id][m]=OTHER_TEACHERS.map(t=>{const r=rnd();return r<.18?{t,v:r<.08?2:r<.13?1:4}:null}).filter(Boolean)})});
   // מילוי חלקי של המקצוע הראשון, כדי לראות תאים מלאים וריקים
-  D.rate.torah={};[...MIDOT,...HERGELIM,...SUBJECTS.torah.skills].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if((i<4||i>=11)&&j<6)D.rate.torah[m][s.id]=D.others[s.id][m]?D.others[s.id][m][0]:[4,3,3,2][(i+j)%4]})});
+  D.rate.torah={};[...MIDOT,...HERGELIM,...SUBJECTS.torah.skills].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if(((i<11&&(i+j)%4===0)||i>=11)&&j<6)D.rate.torah[m][s.id]=[4,3,3,2][(i+j)%4]})});
   D.goal['torah|s1']=SUBJECTS.torah.goals[0];D.step['torah|s1']=SUBJECTS.torah.steps[0];
   D.word['torah|s1']='איתן מגלה עניין בלימוד התורה ושמח להשתתף בשיח. ניכר שהוא מבין היטב את רצף הסיפור, וכעת חשוב להמשיך ולחזק את היכולת להסביר את הרעיונות במילים שלו.';
   D.letter.s1='איתן היקר,\nבמהלך המחצית ראיתי אותך מתקדם ומתפתח, מגלה סקרנות ורצון ללמוד, ומשקיע מאמץ גם כשלא הכול פשוט.\n\nבהערכה ובאמונה,\nהמחנך';
@@ -225,8 +236,8 @@ const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect 
  fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>')};
 
 // ===== מעטפת =====
-const NAV=[['home','סקירה'],['teach','הזנה למורה'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['set','מקצועות ומיומנויות']];
-const TITLES={home:['תעודות',PERIOD],teach:['הזנה למורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת ומכתב אישי'],
+const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['set','מקצועות ומיומנויות']];
+const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת ומכתב אישי'],
  check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
 function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
@@ -246,7 +257,7 @@ function render(){
 }
 
 // ===== סקירה =====
-function fillPct(subj){const ms=[...MIDOT,...HERGELIM,...SUBJECTS[subj].skills];let n=0,f=0;ms.forEach(([m])=>STUDENTS.forEach(s=>{n++;if(rateOf(subj,m,s.id))f++}));return n?Math.round(f/n*100):0}
+function fillPct(subj){const ms=SUBJECTS[subj].skills;let n=0,f=0;ms.forEach(([m])=>STUDENTS.forEach(s=>{n++;if(rateOf(subj,m,s.id))f++}));return n?Math.round(f/n*100):0}
 function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
@@ -255,7 +266,7 @@ function vHome(){
    kpi(pend?'k-orange':'k-green',pend,'מכתבי מחנך חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',2,'הוחזרו לתיקון','חלקים שמנהלת הבית החזירה',"check")+
    kpi('k-gray',0,'תעודות מאושרות','מוכנות להדפסה',"prev")+'</div>'+
-   '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הערכות מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה</th></tr>'+
+   '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הישגים מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה</th></tr>'+
    subs.map(k=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+SUBJECTS[k].n+'</button></td><td>'+SUBJECTS[k].teacher+'</td><td>'+p+'%</td><td><div class="prog"><i style="width:'+p+'%"></i></div></td><td>'+wordsDone(k)+'/'+STUDENTS.length+'</td></tr>'}).join('')+
    '</table></div></div>';
 }
@@ -264,6 +275,7 @@ function kpi(cls,n,title,sub,go){return '<button type="button" class="kpi '+cls+
 // ===== הזנה למורה מקצועי =====
 const TABS=[['midot','מידות והליכות'],['hergelim','הרגלי למידה'],['skills','הישגים מקצועיים'],['notes','הערות אישיות']];
 function measuresFor(tab){return tab==='midot'?MIDOT:tab==='hergelim'?HERGELIM:SUBJECTS[S.subj].skills}
+function marked(tab){const ms=measuresFor(tab);return STUDENTS.filter(s=>ms.some(([m])=>rateOf(S.subj,m,s.id))).length}
 function stuList(){const q=S.q.trim();return q?STUDENTS.filter(s=>s.name.includes(q)):STUDENTS}
 function legend(){return '<div class="legend"><span>לחיצה על תא מחליפה רמה:</span>'+[4,3,2,1].map(v=>'<span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span>').join('')+'<span>· לחיצה על כותרת עמודה ממלאת את כל התאים הריקים בה</span></div>'}
 function cell(m,sid){const v=rateOf(S.subj,m,sid),k=S.subj+'|'+m+'|'+sid,n=D.inote[k];
@@ -314,13 +326,13 @@ function notesHtml(){
 function vTeach(){
   const subjChips=Object.entries(SUBJECTS).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
   const ms=S.tab==='notes'?null:measuresFor(S.tab);
-  const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
+  const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;if(t!=='skills')return 'סומנו '+marked(t);const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
   return topbar('<span class="chip">כיתה '+DEMO_CLASS+'</span>'+subjChips)+
    '<div class="card"><div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
    '<div class="row" style="margin:14px 0">'+
     '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
     (ms?'<div class="chips" role="group" aria-label="תצוגה"><button type="button" class="chip btn" data-orient="stu" aria-pressed="'+(S.orient==='stu')+'">תלמיד בכל שורה</button><button type="button" class="chip btn" data-orient="m" aria-pressed="'+(S.orient==='m')+'">מדד בכל שורה</button></div>':'')+
-   '</div>'+(ms?legend()+'<div style="margin-top:12px" id="gridbox">'+gridHtml()+'</div>':
+   '</div>'+(ms&&S.tab!=='skills'?'<div class="demo" style="margin-bottom:12px;border-right-color:var(--brand);background:#eaf3fc">לא חובה למלא הכל. מסמנים רק תלמידים שחשוב לך להעביר עליהם מסר למחנך. ברירת המחדל בתעודה נשאבת ממפת הכיתה, והמחנך מחליט.</div>':'')+(ms?legend()+'<div style="margin-top:12px" id="gridbox">'+gridHtml()+'</div>':
     '<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div><div id="notesbox">'+notesHtml()+'</div>')+'</div>';
 }
 
@@ -341,7 +353,10 @@ function openNote(m,sid){
 }
 
 // ===== מחנך =====
-function suggest(sid,m){const a=(D.others[sid]||{})[m]||[];if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor((s.length-1)/2)]}   // חציון, בעיגול כלפי מטה
+function mkWorst(sid,m){const cs=MK_MAP[m]||[];let w=0;cs.forEach(c=>{const v=(D.mk[sid]||{})[c]||0;if(v>w)w=v});return w}
+function suggest(sid,m){const w=mkWorst(sid,m);return w?MK_TO_LEVEL[w]:0}
+const sumOf=(sid,m)=>+D.sum[sid+'|'+m]||suggest(sid,m);
+function mkTxt(sid,m){return (MK_MAP[m]||[]).map(c=>{const v=(D.mk[sid]||{})[c];return MK_IND[c][0]+': '+(v?(MK_IND[c][1][v]||'—'):'לא מולא')}).join(' · ')}
 function vMech(){
   if(S.stu)return vMechStu();
   const st=stuList();
@@ -349,18 +364,19 @@ function vMech(){
    '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
    Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh">'+v.n+'</td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>'+
    '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים</h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
-   '<div class="list" style="margin-top:12px">'+st.map(s=>{const sumN=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,tot=MIDOT.length+HERGELIM.length,lt=!!(D.letter[s.id]||'').trim();
-    return '<button type="button" class="card item '+(lt&&sumN===tot?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">הערכה מסכמת: '+sumN+'/'+tot+' · מכתב אישי: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>';
+   '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim();
+    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מכתב אישי: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>';
 }
 function vMechStu(){
   const s=STUDENTS.find(x=>x.id===S.stu);
-  const rows=(title,ms)=>'<h3 style="margin:16px 0 8px">'+title+'</h3><div class="tw"><table class="grid"><tr><th class="rh">מדד</th>'+OTHER_TEACHERS.map(t=>'<th>'+t+'</th>').join('')+'<th>הצעת המערכת</th><th>הערכה מסכמת</th><th style="min-width:220px">הערה אישית של המחנך (בתעודה)</th></tr>'+
-   ms.map(([m,n])=>{const sg=suggest(s.id,m),cur=D.sum[s.id+'|'+m]||'';return '<tr><td class="rh">'+esc(n)+'</td>'+(D.others[s.id][m]||[]).map(v=>'<td><span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span></td>').join('')+
-    '<td><span class="lvtag" data-v="'+sg+'">'+LEVELS[sg]+'</span></td><td><select data-sum="'+m+'" style="min-width:150px"><option value="">לבחירה…</option>'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(+cur===v?' selected':'')+'>'+LEVELS[v]+'</option>').join('')+'</select></td>'+
+  const rows=(title,ms)=>'<h3 style="margin:16px 0 8px">'+title+'</h3><div class="tw"><table class="grid"><tr><th class="rh">מדד</th><th>במפת הכיתה</th><th>מה סימנו המורים</th><th>הערכה מסכמת</th><th style="min-width:220px">התייחסות אישית (בתעודה)</th></tr>'+
+   ms.map(([m,n])=>{const sg=suggest(s.id,m),cur=sumOf(s.id,m),own=!!D.sum[s.id+'|'+m],marks=(D.others[s.id]||{})[m]||[];
+    return '<tr><td class="rh">'+esc(n)+'</td><td style="font-size:13.5px;text-align:right">'+esc(mkTxt(s.id,m))+'</td>'+
+    '<td>'+(marks.length?marks.map(x=>'<div style="font-size:13px">'+esc(x.t)+': <span class="lvtag" data-v="'+x.v+'">'+LEVELS[x.v]+'</span></div>').join(''):'<span class="muted" style="font-size:13px">לא סימנו</span>')+'</td>'+
+    '<td><select data-sum="'+m+'" style="min-width:250px">'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+LEVELS[v]+(v===sg?' (מפת הכיתה)':'')+'</option>').join('')+'</select>'+(own?'<div style="font-size:12.5px;color:var(--orange-ink)">שונה מברירת המחדל</div>':'')+'</td>'+
     '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר"></td></tr>'}).join('')+'</table></div>';
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
-   '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכות של כל המורים הן בסיס להחלטה שלך, לא תחליף לה. "הצעת המערכת" היא החציון של ההערכות.</div>'+
-   '<div class="chips" style="margin-top:10px"><button class="btng sm" data-act="accept-all">אימוץ כל ההצעות</button></div>'+
+   '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
    '<div class="card"><h2>מכתב אישי מהמחנך</h2><div class="muted">פותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea>'+
    '<div class="chips" style="margin-top:10px"><button class="btnp sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>';
@@ -388,7 +404,7 @@ function openReturn(){
 function vPrev(){
   const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>';
   const lvl=v=>v?LEVELS[v]:ph('טרם הוזן');
-  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>הערה אישית של המחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(+D.sum[s.id+'|'+m]||0)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
+  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>התייחסות אישית</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m))+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
   const subj=Object.entries(SUBJECTS).map(([k,v])=>'<h4>'+v.n+'</h4><div><b>נושאים שנלמדו:</b> '+esc(v.topics)+'</div><table><tr><th>מיומנות / תחום</th><th style="width:30%">הערכה</th></tr>'+
     v.skills.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(rateOf(k,m,s.id))+'</td></tr>').join('')+'</table>'+
     '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
@@ -438,7 +454,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.orient){S.orient=b.dataset.orient;return render()}
   if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];setRate(S.subj,m,sid,nv);
     b.dataset.v=nv;b.textContent=nv?LEVELS[nv]:'—';b.setAttribute('aria-label',LEVELS[nv]||'לא הוזן');
-    const t=root.querySelector('.tabs button[aria-selected=true] .cnt');if(t){const ms=measuresFor(S.tab);let f=0;ms.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));t.textContent=f+'/'+ms.length*STUDENTS.length}return}
+    const t=root.querySelector('.tabs button[aria-selected=true] .cnt');if(t){const ms=measuresFor(S.tab);let f=0;ms.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));t.textContent=S.tab==='skills'?f+'/'+ms.length*STUDENTS.length:'סומנו '+marked(S.tab)}return}
   if(b.dataset.fill){openFill(b.dataset.fill);return}
   if(b.dataset.fillV){const m=ov.dataset.m,v=+b.dataset.fillV;let n=0;stuList().forEach(s=>{if(!rateOf(S.subj,m,s.id)){setRate(S.subj,m,s.id,v);n++}});closeOv();render();toast(n?'מולאו '+n+' תאים ריקים':'אין תאים ריקים בעמודה');return}
   if(b.dataset.inote){const [m,sid]=b.dataset.inote.split('|');return openNote(m,sid)}
@@ -450,7 +466,6 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act;
   if(a==='close')return closeOv();
   if(a==='back'){S.stu=null;return render()}
-  if(a==='accept-all'){[...MIDOT,...HERGELIM].forEach(([m])=>{if(!D.sum[S.stu+'|'+m])D.sum[S.stu+'|'+m]=suggest(S.stu,m)});render();toast('ההצעות אומצו. אפשר לשנות כל אחת');return}
   if(a==='print')return window.print();
   if(a==='approve')return toast('בגרסה המלאה: התעודה עוברת לאישור הרב חגי');
   if(a==='return')return openReturn();
@@ -478,7 +493,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.goal){D.goal[S.subj+'|'+t.dataset.goal]=t.value;return}
   if(t.dataset.step){D.step[S.subj+'|'+t.dataset.step]=t.value;return}
-  if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;if(t.value)D.sum[k]=+t.value;else delete D.sum[k];return}
+  if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;if(+t.value===suggest(S.stu,t.dataset.sum))delete D.sum[k];else D.sum[k]=+t.value;render();return}
   if(t.id==='prevStu'){S.prev=t.value;render();return}
 });
 if(S.phone)loadMe();else renderLogin();
