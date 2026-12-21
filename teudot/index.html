@@ -464,10 +464,32 @@ const Q={tefila:['פְּתַח שַׁעֲרֵי שָׁמַיִם לִתְפִל�
 const quote=k=>'<div class="q">"'+Q[k][0]+'" ('+Q[k][1]+')</div>';
 /* תצוגת תעודה: ברירת המחדל היא הגלופה עצמה (קובץ הוורד של השכבה, ממולא לתלמיד שנבחר, מוצג בדפדפן) */
 function loadDocxPreview(){return window.docx&&window.docx.renderAsync?Promise.resolve(window.docx):loadZip().then(()=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js';sc.onload=()=>ok(window.docx);sc.onerror=no;document.head.appendChild(sc)}))}
+/* התצוגה בדפדפן לא יודעת למקם תמונות וצורות "צפות" של וורד (מסגרת, עיטור, לוגו). כאן קוראים את המיקום מהקובץ וממקמים אותן בעצמנו */
+function fixAnchors(box,xml){try{
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',WP='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',A='http://schemas.openxmlformats.org/drawingml/2006/main',PIC='http://schemas.openxmlformats.org/drawingml/2006/picture';
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),pt=e=>(+e||0)/12700;
+  const imgs=[...box.querySelectorAll('img')].filter(i=>i.parentElement&&i.parentElement.style.width==='0px');let k=0;
+  const one=(a,tag)=>a.getElementsByTagNameNS(WP,tag)[0];
+  const pos=el=>{if(!el)return {rel:'column',off:0};const al=el.getElementsByTagNameNS(WP,'align')[0],of=el.getElementsByTagNameNS(WP,'posOffset')[0];return {rel:el.getAttribute('relativeFrom'),align:al?al.textContent:'',off:of?pt(of.textContent):0}};
+  const clr=n=>{if(!n)return '';const c=n.getElementsByTagNameNS(A,'srgbClr')[0];if(c)return '#'+c.getAttribute('val');const sc=n.getElementsByTagNameNS(A,'schemeClr')[0];return sc?(/^bg/.test(sc.getAttribute('val'))?'#fff':'#000'):''};
+  for(const p of doc.getElementsByTagNameNS(W,'p')){
+    const anchors=[...p.getElementsByTagNameNS(WP,'anchor')].filter(a=>!a.closest('Fallback'));if(!anchors.length)continue;
+    const items=anchors.map(a=>{const ext=one(a,'extent'),sp=a.getElementsByTagNameNS('http://schemas.microsoft.com/office/word/2010/wordprocessingShape','spPr')[0];let fill='',line='';
+      if(sp){const sf=[...sp.children].find(c=>c.localName==='solidFill');fill=clr(sf);const ln=[...sp.children].find(c=>c.localName==='ln');if(ln&&!ln.getElementsByTagNameNS(A,'noFill').length){const lc=clr(ln);if(lc)line=Math.max(1,pt(ln.getAttribute('w')||12700))+'pt solid '+lc}}
+      return {pic:a.getElementsByTagNameNS(PIC,'pic').length>0,h:pos(one(a,'positionH')),v:pos(one(a,'positionV')),w:pt(ext.getAttribute('cx')),ht:pt(ext.getAttribute('cy')),behind:a.getAttribute('behindDoc')==='1',z:+a.getAttribute('relativeHeight')||0,fill,line}});
+    if(!items.some(x=>x.pic))continue;const first=imgs[k];if(!first)break;const hp=first.closest('p'),sec=first.closest('section');if(!hp||!sec){k+=items.filter(x=>x.pic).length;continue}
+    hp.style.position='relative';sec.style.isolation='isolate';
+    const ranks=[...items].sort((a,b)=>a.z-b.z),sr=sec.getBoundingClientRect(),cs=getComputedStyle(sec),hr=hp.getBoundingClientRect(),ppx=96/72;
+    const left=it=>{const pageW=sr.width,cl=parseFloat(cs.paddingLeft),cw=pageW-cl-parseFloat(cs.paddingRight),w=it.w*ppx;let x;
+      if(it.h.rel==='page')x=it.h.align==='right'?pageW-w:it.h.align==='center'?(pageW-w)/2:it.h.off*ppx;
+      else x=cl+(it.h.align==='right'?cw-w:it.h.align==='center'?(cw-w)/2:it.h.off*ppx);return sr.left+x-hr.left};
+    items.forEach(it=>{let el;if(it.pic){const img=imgs[k++];if(!img)return;el=img.parentElement}else{el=document.createElement('div');el.style.cssText='box-sizing:border-box;width:'+it.w+'pt;height:'+it.ht+'pt;pointer-events:none;'+(it.fill?'background:'+it.fill+';':'')+(it.line?'border:'+it.line+';':'');hp.appendChild(el)}
+      el.style.position='absolute';el.style.direction='ltr';el.style.left=left(it)+'px';el.style.right='auto';if(it.v.rel==='paragraph'||it.v.rel==='line')el.style.top=it.v.off+'pt';el.style.zIndex=(it.behind?-1000:1)+ranks.indexOf(it)})}
+  }catch(e){console.error(e)}}
 let GV=0;
 async function renderGlufa(){const box=document.getElementById('gluview');if(!box)return;const my=++GV;
-  try{const [dx,blob]=await Promise.all([loadDocxPreview(),buildDocx([S.prev])]);if(my!==GV)return;box.innerHTML='';
-    await dx.renderAsync(blob,box,null,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true,experimental:true,renderHeaders:true,renderFooters:true})}
+  try{const [dx,blob]=await Promise.all([loadDocxPreview(),buildDocx([S.prev],true)]);if(my!==GV)return;box.innerHTML='';
+    await dx.renderAsync(blob,box,null,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true,experimental:true,renderHeaders:true,renderFooters:true});if(my===GV)fixAnchors(box,buildDocx.xml)}
   catch(e){console.error(e);if(my===GV)box.innerHTML='<div class="empty">לא הצלחתי להציג את הגלופה. אפשר לעבור ל"תצוגה פשוטה" או להפיק קובץ וורד.</div>'}}
 function vPrev(){
   if(S.prevMode!=='html'){const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0];
@@ -577,7 +599,7 @@ function vGlufa(){
 }
 function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function loadZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>ok(window.JSZip);sc.onerror=no;document.head.appendChild(sc)})}
-async function buildDocx(sids){
+async function buildDocx(sids,preview){
     const [JSZip,gf]=await Promise.all([loadZip(),loadGF()]);const list=gf[S.grade]||[];
     const buf=await (await fetch('/teudot/glufot/'+GFILE[S.grade]+'.docx',{cache:'no-cache'})).arrayBuffer();
     const zip=await JSZip.loadAsync(buf),xml=await zip.file('word/document.xml').async('string');
@@ -589,7 +611,9 @@ async function buildDocx(sids){
         return xmlEsc(gValue(src,sid,st?+st[2]:0)).replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')})
       .replace(/ w14:(paraId|textId)="[^"]*"/g,'').replace(/<w:bookmark(Start|End)[^>]*\/>/g,'').replace(/(<wp:docPr [^>]*?id=")\d+/g,(_,a)=>a+(++pic));
     const brk='<w:p><w:pPr>'+sect+'</w:pPr></w:p>';
-    const out=head+sids.map(one).join(brk)+sect+tail;
+    let out=head+sids.map(one).join(brk)+sect+tail;
+    /* לתצוגה בדפדפן בלבד: רכיב התצוגה מכיר "בלי גבול" רק בכתיב nil, ובלי זה מצייר גבול שחור */
+    if(preview){out=out.replace(/(<w:(?:top|left|bottom|right|insideH|insideV|start|end) w:val=")none"/g,'$1nil"');buildDocx.xml=out}
     zip.file('word/document.xml',out);
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
