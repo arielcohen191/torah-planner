@@ -131,6 +131,12 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .rc .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px;text-align:center;font-size:14px}
 .rc .sig div{border-top:1px solid var(--ink);padding-top:6px}
 .rc .ph{color:#a0aab6;font-style:italic}
+.rc .school{font-size:14px;color:var(--ink-muted);font-weight:600}
+.rc .rhead>div:nth-child(2){flex:1}
+.rc .pname{font-weight:700;font-size:15px;align-self:flex-start}
+.rc .q{text-align:center;color:var(--brand-dark);font-size:15px;margin:22px 0 6px;font-weight:500}
+.rc .stars{color:#e0a100;letter-spacing:2px;font-size:17px;white-space:nowrap}
+.runname{display:none}
 
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
 @media (max-width:760px){
@@ -146,6 +152,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
  .rc{padding:20px 16px}.rc .sig{grid-template-columns:repeat(2,1fr)}
 }
 @media print{
+ .runname{display:block;position:fixed;top:0;left:0;font-weight:700;font-size:13px}.rc .pname{display:none}.rc .pb{break-before:page}
  body{background:#fff}nav.rail,.topbar,.demo,.noprint,#toast{display:none!important}
  main{padding:0;max-width:none}.rc{box-shadow:none;padding:0;max-width:none}
  .rc h3{break-after:avoid}.rc table{break-inside:avoid}
@@ -195,30 +202,51 @@ const MK_MAP={m1:[33],m2:[31,32],m4:[20],m5:[17],m6:[18,28,29],m7:[30],h1:[25],h
 const MK_TO_LEVEL={1:4,2:2,3:1};
 
 // ===== נתוני הדגמה (פיקטיביים) =====
-const DEMO_CLASS='ו׳1';
-const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','יהונתן כהן'],['s4','אליה מזרחי'],['s5','דביר פרץ'],['s6','הראל אברהם'],['s7','עמית דוד'],['s8','אוריה ביטון']].map(([id,name])=>({id,name}));
-const SUBJECTS={
- torah:{n:'תורה',teacher:'המורה לתורה',topics:'פרשיות לך לך, וירא וחיי שרה; היכרות עם דמויות, אירועים ורעיונות מרכזיים בפרשיות.',
-  skills:[['t1','הבנת רצף האירועים בפרשה'],['t2','היכרות עם רש״י והבנת פירושו'],['t3','איתור מידע בפסוקים'],['t4','הסבר רעיון מרכזי במילים שלו']],
-  goals:['להסביר רעיון מרכזי בפרשה תוך הסתייעות בפסוקים וברש״י','לקרוא פסוק עם רש״י באופן עצמאי'],
-  steps:['לאחר לימוד קטע, לנסח בעל פה משפט אחד המסכם את הרעיון המרכזי ולבסס אותו על מקור','לסמן בכל שיעור מילה אחת ברש״י ולהסביר אותה']},
- ivrit:{n:'עברית',teacher:'המורה לעברית',topics:'קריאה שוטפת ומדויקת, הבנת הנקרא, הרחבת אוצר מילים, כתיבת פסקה וסימני פיסוק.',
-  skills:[['i1','קריאה שוטפת ומדויקת'],['i2','איתור מידע מפורש בטקסט'],['i3','הסקת מסקנות והבנת מסרים'],['i4','כתיבת פסקה מאורגנת']],
+/* מבנה התעודה לפי שכבה (גלופות מחצית א׳ תשפ״ז + התייחסות הרב חגי, 21.12.2026)
+   kind: kodesh = מקצוע קודש: נושאים שנלמדו + "מילה מהמלמד" · general = נושאים + "מילה מהמורה" (ובחלק מהשכבות גם הערכה הישגית)
+         word = התייחסות אישית בלבד (פרשת שבוע) · skills = כמו בתצוגת התעודה: מיומנויות עם סולם, יעד, צעד ומילה מהמורה */
+const GRADES='אבגדהו';
+const SUBJ_DEF={
+ torah:{n:'תורה',kind:'kodesh',g:'אבגדהו'},
+ navi:{n:'נביא',kind:'kodesh',g:'גדהו'},
+ mishna:{n:'משנה',kind:'kodesh',g:'דהו'},
+ gemara:{n:'גמרא',kind:'kodesh',g:'הו'},
+ halacha:{n:'הלכה',kind:'kodesh',g:'אבגדהו'},
+ parasha:{n:'פרשת שבוע',kind:'word',g:'אבגדה'},
+ ivrit:{n:'עברית',kind:'skills',g:'אבגדהו',stars:'אבג',
+  skills:{א:['קריאה','כתיבה','הבנת הנקרא'],ב:['קריאה','כתיבה','הבנת הנקרא'],ג:['קריאה והבנתה','כתיבה'],ד:['קריאה והבנתה','כתיבה'],ה:['קריאה והבנתה','כתיבה'],ו:['קריאה והבנתה','כתיבה']},
   goals:['לבסס תשובות מלאות הכוללות הסבר והסתמכות על הטקסט','לכתוב פסקה עם משפט פתיחה, הסבר וסיכום'],
   steps:['בכל תשובה לשאלת הבנה, לסמן תחילה את המשפט בטקסט שמסייע לבסס אותה','לפני הכתיבה, לרשום שלוש מילות מפתח לפסקה']},
- math:{n:'מתמטיקה',teacher:'המורה למתמטיקה',topics:'ארבע פעולות החשבון, כפל וחילוק, בעיות מילוליות, שברים פשוטים וגאומטריה בסיסית.',
-  skills:[['x1','שליטה בעובדות הכפל והחילוק'],['x2','ביצוע פעולות חשבון'],['x3','פתרון בעיות מילוליות'],['x4','זיהוי תכונות של צורות גאומטריות']],
-  goals:['לפתור בעיות מילוליות באופן עצמאי, תוך בחירת דרך פעולה מתאימה'],
-  steps:['לפני הפתרון, לכתוב מה ידוע בשאלה ומה צריך למצוא']}
+ math:{n:'מתמטיקה',kind:'skills',g:'אבגדהו',stars:'אבג',
+  skills:{א:['הכרת המספרים עד 10','חיבור וחיסור עד 10','גאומטריה'],ב:['חיבור וחיסור עד 20','המבנה העשרוני בתחום ה־100','גאומטריה'],ג:['כפל וחילוק עד 10×10','המבנה העשרוני בתחום ה־1,000','גאומטריה'],
+   ד:['המבנה העשרוני עד מיליון, חיבור וחיסור','הכרת השבר הפשוט','גאומטריה'],ה:['פעולות במספרים טבעיים','פעולות בשברים','גאומטריה'],ו:['פעולות במספרים טבעיים','פעולות בשברים ובמספרים עשרוניים','גאומטריה']},
+  goals:['לפתור בעיות מילוליות באופן עצמאי, תוך בחירת דרך פעולה מתאימה'],steps:['לפני הפתרון, לכתוב מה ידוע בשאלה ומה צריך למצוא']},
+ eng:{n:'אנגלית',kind:'general',g:'גדהו',rated:'גדהו',stars:'ג'},
+ sci:{n:'מדעים',kind:'general',g:'אבגדהו',rated:'גדהו',stars:'ג'},
+ zahav:{n:'זהירות בדרכים',kind:'general',g:'ו'},
+ sport:{n:'חנ״ג',kind:'general',g:'אבגדהו'},
+ life:{n:'כישורי חיים',kind:'general',g:'אבגדהו'},
+ music:{n:'בית ספר מנגן',kind:'general',g:'ג'}
 };
+const KODESH_ORDER=['torah','navi','mishna','gemara','halacha','parasha'],OTHER_ORDER=['eng','sci','zahav','sport','life','music'];
+const DEMO_TOPICS={torah:'פרשיות לך לך, וירא וחיי שרה; היכרות עם דמויות, אירועים ורעיונות מרכזיים בפרשיות.',ivrit:'קריאה שוטפת ומדויקת, הבנת הנקרא, הרחבת אוצר מילים, כתיבת פסקה וסימני פיסוק.',math:'ארבע פעולות החשבון, שברים וגאומטריה.'};
+function buildSubjects(gr){const o={};Object.entries(SUBJ_DEF).forEach(([k,d])=>{if(!d.g.includes(gr))return;
+  o[k]={n:d.n,kind:d.kind,teacher:(d.kind==='kodesh'||d.kind==='word'?'המלמד ל':'המורה ל')+d.n,topics:DEMO_TOPICS[k]||'',
+   skills:d.kind==='skills'?d.skills[gr].map((n,i)=>[k.slice(0,2)+(i+1),n]):[],goals:d.goals||[],steps:d.steps||[],
+   rated:!!(d.rated&&d.rated.includes(gr)),stars:!!(d.stars&&d.stars.includes(gr)),
+   wordLabel:d.kind==='word'?'התייחסות אישית':d.kind==='kodesh'?'מילה מהמלמד':'מילה מהמורה'}});return o}
+let SUBJECTS=buildSubjects('ו');
+const DEMO_CLASS_OF=g=>g+'׳1';
+const TEACHER_OF=g=>g==='ו'?{t:'הרב',n:'אריאל כהן'}:{t:'הרב',n:'(שם המחנך)'};   /* מחנך = "הרב", מחנכת = "המורה" */
+const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','יהונתן כהן'],['s4','אליה מזרחי'],['s5','דביר פרץ'],['s6','הראל אברהם'],['s7','עמית דוד'],['s8','אוריה ביטון']].map(([id,name])=>({id,name}));
 // דמה של שלושה מורים נוספים שכבר דירגו מידות והרגלים (לתצוגת המחנך)
 const OTHER_TEACHERS=['המורה לתורה','המורה לעברית','המורה למתמטיקה'];
 
 // ===== מצב =====
-const S={phone:null,me:null,view:'home',as:'teacher',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
+const S={phone:null,me:null,view:'home',as:'teacher',grade:'ו',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
 try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
 // נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
-const D={rate:{},inote:{},goal:{},step:{},word:{},sum:{},sumNote:{},letter:{},others:{},mk:{}};
+const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{}};
 (function seed(){
   // דירוגים מדומים של מורים אחרים, כדי שלמחנך תהיה תמונה
   let x=7;const rnd=()=>{x=(x*9301+49297)%233280;return x/233280};
@@ -226,8 +254,9 @@ const D={rate:{},inote:{},goal:{},step:{},word:{},sum:{},sumNote:{},letter:{},ot
   STUDENTS.forEach(s=>{D.mk[s.id]={};Object.keys(MK_IND).forEach(c=>{const r=rnd();let v=r<.72?1:r<.9?2:3;if(!MK_IND[c][1][v])v=v===2?1:3;D.mk[s.id][c]=v});
     D.others[s.id]={};[...MIDOT,...HERGELIM].forEach(([m])=>{D.others[s.id][m]=OTHER_TEACHERS.map(t=>{const r=rnd();return r<.18?{t,v:r<.08?2:r<.13?1:4}:null}).filter(Boolean)})});
   // מילוי חלקי של המקצוע הראשון, כדי לראות תאים מלאים וריקים
-  D.rate.torah={};[...MIDOT,...HERGELIM,...SUBJECTS.torah.skills].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if(((i<11&&(i+j)%4===0)||i>=11)&&j<6)D.rate.torah[m][s.id]=[4,3,3,2][(i+j)%4]})});
-  D.goal['torah|s1']=SUBJECTS.torah.goals[0];D.step['torah|s1']=SUBJECTS.torah.steps[0];
+  D.rate.torah={};[...MIDOT,...HERGELIM].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if((i+j)%4===0&&j<6)D.rate.torah[m][s.id]=[4,3,3,2][(i+j)%4]})});
+  D.rate.ivrit={};SUBJECTS.ivrit.skills.forEach(([m],i)=>{D.rate.ivrit[m]={};STUDENTS.forEach((s,j)=>{if(j<6)D.rate.ivrit[m][s.id]=[4,3,3,2][(i+j)%4]})});
+  D.goal['ivrit|s1']=SUBJECTS.ivrit.goals[0];D.step['ivrit|s1']=SUBJECTS.ivrit.steps[0];D.tefila.s1='איתן מתפלל בכוונה ובשמחה, ומשתתף בקול בתפילה המשותפת.';
   D.word['torah|s1']='איתן מגלה עניין בלימוד התורה ושמח להשתתף בשיח. ניכר שהוא מבין היטב את רצף הסיפור, וכעת חשוב להמשיך ולחזק את היכולת להסביר את הרעיונות במילים שלו.';
   D.letter.s1='איתן היקר,\nבמהלך המחצית ראיתי אותך מתקדם ומתפתח, מגלה סקרנות ורצון ללמוד, ומשקיע מאמץ גם כשלא הכול פשוט.\n\nבהערכה ובאמונה,\nהמחנך';
 })();
@@ -244,7 +273,7 @@ const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect 
 
 // ===== מעטפת =====
 const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['set','מקצועות ומיומנויות']];
-const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת ומכתב אישי'],
+const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת, מלב אל לב ותפילה'],
  check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
 function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
@@ -254,7 +283,7 @@ function shell(inner){
    '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
    '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
 }
-function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(extra||'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
+function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(S.view!=='check'?gradeChips():'')+(extra||'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
 /* ===== ביטול ושחזור: כל שינוי בנתונים עובר דרך act, ששומר תמונת מצב לפני ואחרי ===== */
 const snap=()=>JSON.stringify(D);
 function restore(js){const o=JSON.parse(js);Object.keys(D).forEach(k=>{D[k]=o[k]})}
@@ -262,6 +291,10 @@ function undoable(label,before){const after=snap();if(after===before||!window.KR
 function act(label,fn){const b=snap();const r=fn();undoable(label,b);return r}
 const sName=sid=>(STUDENTS.find(x=>x.id===sid)||{}).name||'';
 const mName=m=>([...MIDOT,...HERGELIM,...Object.values(SUBJECTS).flatMap(v=>v.skills)].find(x=>x[0]===m)||[])[1]||'';
+/* כוכבים: 4 = מבוסס ועצמאי ... 1 = נדרש חיזוק וליווי */
+const STARS=v=>v?'★'.repeat(v)+'☆'.repeat(4-v):'';
+function setGrade(g){S.grade=g;SUBJECTS=buildSubjects(g);if(!SUBJECTS[S.subj])S.subj=Object.keys(SUBJECTS)[0];if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes'}
+const gradeChips=()=>'<span class="chips noprint" role="group" aria-label="שכבה"><span class="muted">שכבה</span>'+[...GRADES].map(g=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-grade="'+g+'" aria-pressed="'+(S.grade===g)+'">'+g+'׳</button>').join('')+'</span>';
 const DEMO_NOTE='<div class="demo noprint"><b>שלד לבדיקה.</b> הנתונים כאן לדוגמה ושום דבר לא נשמר. המטרה: לראות את המסכים ואת זרימת העבודה לפני החיבור לנתונים האמיתיים.</div>';
 function render(){
   if(!S.phone)return renderLogin();
@@ -277,18 +310,19 @@ function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').t
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
   return topbar()+'<div class="kpis">'+
-   kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS+' · לחצו להזנה',"teach")+
-   kpi(pend?'k-orange':'k-green',pend,'מכתבי מחנך חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
+   kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
+   kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',2,'הוחזרו לתיקון','חלקים שמנהלת הבית החזירה',"check")+
    kpi('k-gray',0,'תעודות מאושרות','מוכנות להדפסה',"prev")+'</div>'+
-   '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הישגים מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה</th></tr>'+
-   subs.map(k=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+SUBJECTS[k].n+'</button></td><td>'+SUBJECTS[k].teacher+'</td><td>'+p+'%</td><td><div class="prog"><i style="width:'+p+'%"></i></div></td><td>'+wordsDone(k)+'/'+STUDENTS.length+'</td></tr>'}).join('')+
+   '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS_OF(S.grade)+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הישגים מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה / מהמלמד</th></tr>'+
+   subs.map(k=>{const p=fillPct(k),sk=SUBJECTS[k].skills.length;return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+SUBJECTS[k].n+'</button></td><td>'+SUBJECTS[k].teacher+'</td><td>'+(sk?p+'%':'—')+'</td><td>'+(sk?'<div class="prog"><i style="width:'+p+'%"></i></div>':'<span class="muted" style="font-size:13px">אין מיומנויות עם סולם</span>')+'</td><td>'+wordsDone(k)+'/'+STUDENTS.length+'</td></tr>'}).join('')+
    '</table></div></div>';
 }
 function kpi(cls,n,title,sub,go){return '<button type="button" class="kpi '+cls+'" data-go="'+go+'"><div><b>'+title+'</b><span>'+sub+'</span><span class="go">הצג ←</span></div><span class="n">'+n+'</span></button>'}
 
 // ===== הזנה למורה מקצועי =====
-const TABS=[['midot','מידות והליכות'],['hergelim','הרגלי למידה'],['skills','הישגים מקצועיים'],['notes','הערות אישיות']];
+const TABS0=[['midot','מידות והליכות'],['hergelim','הרגלי למידה'],['skills','הישגים מקצועיים'],['notes','הערות אישיות']];
+const tabsFor=()=>TABS0.filter(([k])=>k!=='skills'||SUBJECTS[S.subj].kind==='skills').map(([k,l])=>[k,k==='notes'?(SUBJECTS[S.subj].kind==='skills'?'יעד, צעד ומילה':SUBJECTS[S.subj].rated?'הערכה ו'+SUBJECTS[S.subj].wordLabel:SUBJECTS[S.subj].wordLabel):l]);
 function measuresFor(tab){return tab==='midot'?MIDOT:tab==='hergelim'?HERGELIM:SUBJECTS[S.subj].skills}
 function marked(tab){const ms=measuresFor(tab);return STUDENTS.filter(s=>ms.some(([m])=>rateOf(S.subj,m,s.id))).length}
 function stuList(){const q=S.q.trim();return q?STUDENTS.filter(s=>s.name.includes(q)):STUDENTS}
@@ -325,15 +359,16 @@ function notesHtml(){
   const subj=SUBJECTS[S.subj],st=stuList();
   if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
   return '<div class="list">'+st.map(s=>{const k=S.subj+'|'+s.id,g=D.goal[k]||'',p=D.step[k]||'';
-    const sk=subj.skills.map(([m,n])=>'<div>'+esc(n)+': <span class="lvtag" data-v="'+rateOf(S.subj,m,s.id)+'">'+(LEVELS[rateOf(S.subj,m,s.id)]||'לא הוזן')+'</span></div>').join('');
+    const sk=(subj.skills.length?'':'<div class="muted">אין במקצוע הזה מיומנויות עם סולם.</div>')+subj.skills.map(([m,n])=>'<div>'+esc(n)+': <span class="lvtag" data-v="'+rateOf(S.subj,m,s.id)+'">'+(LEVELS[rateOf(S.subj,m,s.id)]||'לא הוזן')+'</span></div>').join('');
     const weak=[...MIDOT,...HERGELIM].filter(([m])=>{const v=rateOf(S.subj,m,s.id);return v&&v<=2}).map(([,n])=>n);
     const ins=Object.keys(D.inote).filter(x=>x.startsWith(S.subj+'|')&&x.endsWith('|'+s.id)).map(x=>D.inote[x]);
     return '<div class="card item"><div class="t"><h3>'+esc(s.name)+'</h3><button class="btng sm" data-card="'+s.id+'">כרטיס תלמיד</button></div>'+
      '<div class="split"><div>'+
-      '<label>היעד הבא<select data-goal="'+s.id+'"><option value="">בחירה מהמאגר…</option>'+subj.goals.map(x=>'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
+      (subj.kind==='skills'?'<label>היעד הבא<select data-goal="'+s.id+'"><option value="">בחירה מהמאגר…</option>'+subj.goals.map(x=>'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
       '<label style="margin-top:10px">הצעד הראשון בדרך אל היעד<select data-step="'+s.id+'"><option value="">בחירה מהמאגר…</option>'+subj.steps.map(x=>'<option'+(x===p?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
-      '<div class="muted" style="font-size:13.5px;margin-top:4px">אפשר לבחור מהמאגר ולערוך, או לכתוב יעד וצעד משלך (בחיבור לנתונים).</div>'+
-      '<label style="margin-top:10px">מילה מהמורה<textarea data-word="'+s.id+'" placeholder="התייחסות אישית לתלמיד, בקול שלך">'+esc(D.word[k]||'')+'</textarea></label>'+
+      '<div class="muted" style="font-size:13.5px;margin-top:4px">אפשר לבחור מהמאגר ולערוך, או לכתוב יעד וצעד משלך (בחיבור לנתונים).</div>':'')+
+      (subj.rated?'<label>הערכה הישגית'+(subj.stars?' (מוצגת בכוכבים)':'')+'<select data-ach="'+s.id+'"><option value="">לבחירה…</option>'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(+D.ach[k]===v?' selected':'')+'>'+LEVELS[v]+(subj.stars?' '+STARS(v):'')+'</option>').join('')+'</select></label>':'')+
+      '<label style="margin-top:10px">'+subj.wordLabel+'<textarea data-word="'+s.id+'" placeholder="התייחסות אישית לתלמיד, בקול שלך">'+esc(D.word[k]||'')+'</textarea></label>'+
       '<div class="checks" id="ck-'+s.id+'">'+checksFor(s.id,D.word[k])+'</div>'+
      '</div><div class="side"><h4>הנתונים של '+esc(s.name.split(' ')[0])+' ב'+subj.n+'</h4>'+sk+
       '<h4 style="margin-top:6px">מידות והרגלים שדורשים חיזוק</h4><div>'+(weak.length?esc(weak.join(' · ')):'<span class="muted">אין</span>')+'</div>'+
@@ -343,8 +378,8 @@ function vTeach(){
   const subjChips=Object.entries(SUBJECTS).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
   const ms=S.tab==='notes'?null:measuresFor(S.tab);
   const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;if(t!=='skills')return 'סומנו '+marked(t);const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
-  return topbar('<span class="chip">כיתה '+DEMO_CLASS+'</span>'+subjChips)+
-   '<div class="card"><div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
+  return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>'+subjChips)+
+   '<div class="card"><div class="tabs" role="tablist">'+tabsFor().map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
    '<div class="row" style="margin:14px 0">'+
     '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
     (ms?'<div class="chips" role="group" aria-label="תצוגה"><button type="button" class="chip btn" data-orient="stu" aria-pressed="'+(S.orient==='stu')+'">תלמיד בכל שורה</button><button type="button" class="chip btn" data-orient="m" aria-pressed="'+(S.orient==='m')+'">מדד בכל שורה</button></div>':'')+
@@ -357,8 +392,8 @@ function openCard(sid){
   const s=STUDENTS.find(x=>x.id===sid),subj=SUBJECTS[S.subj];
   const block=(title,ms)=>'<h3 style="margin:14px 0 6px">'+title+'</h3><table class="grid">'+ms.map(([m,n])=>'<tr><td class="rh">'+esc(n)+'</td><td><span class="lvtag" data-v="'+rateOf(S.subj,m,sid)+'">'+(LEVELS[rateOf(S.subj,m,sid)]||'לא הוזן')+'</span></td></tr>').join('')+'</table>';
   ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>'+esc(s.name)+' · '+subj.n+'</h2><div class="muted">כל מה שהוזן לתלמיד במקצוע הזה, מאותו מאגר נתונים</div>'+
-   block('מידות והליכות',MIDOT)+block('הרגלי למידה',HERGELIM)+block('הישגים מקצועיים',subj.skills)+
-   '<h3 style="margin:14px 0 6px">יעד, צעד ומילה מהמורה</h3><div>'+esc(D.goal[S.subj+'|'+sid]||'—')+'</div><div>'+esc(D.step[S.subj+'|'+sid]||'—')+'</div><div style="margin-top:6px">'+esc(D.word[S.subj+'|'+sid]||'—')+'</div>';
+   block('מידות והליכות',MIDOT)+block('הרגלי למידה',HERGELIM)+(subj.skills.length?block('הישגים מקצועיים',subj.skills):'')+
+   '<h3 style="margin:14px 0 6px">'+(subj.kind==='skills'?'יעד, צעד ו':'')+subj.wordLabel+'</h3><div>'+esc(D.goal[S.subj+'|'+sid]||'—')+'</div><div>'+esc(D.step[S.subj+'|'+sid]||'—')+'</div><div style="margin-top:6px">'+esc(D.word[S.subj+'|'+sid]||'—')+'</div>';
   ov.classList.add('on');
 }
 function openNote(m,sid){
@@ -376,12 +411,12 @@ function mkTxt(sid,m){return (MK_MAP[m]||[]).map(c=>{const v=(D.mk[sid]||{})[c];
 function vMech(){
   if(S.stu)return vMechStu();
   const st=stuList();
-  return topbar('<span class="chip">כיתה '+DEMO_CLASS+'</span>')+
+  return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>')+
    '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
    Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh">'+v.n+'</td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>'+
    '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים</h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
    '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim();
-    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מכתב אישי: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>';
+    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>';
 }
 function vMechStu(){
   const s=STUDENTS.find(x=>x.id===S.stu);
@@ -394,12 +429,13 @@ function vMechStu(){
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
    '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
-   '<div class="card"><h2>מכתב אישי מהמחנך</h2><div class="muted">פותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea>'+
+   '<div class="card"><h2>מלב אל לב...</h2><div class="muted">המכתב האישי שפותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea></div>'+
+   '<div class="card"><h2>תפילה באהבה</h2><div class="muted">הערכה לתפילה, נפרדת מהמידות ומהרגלי הלמידה. התייחסות אישית בלבד.</div><textarea data-tefila="'+s.id+'" style="min-height:110px;margin-top:10px">'+esc(D.tefila[s.id]||'')+'</textarea>'+
    '<div class="chips" style="margin-top:10px"><button class="btnp sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>';
 }
 
 // ===== בקרה ואישור =====
-const CHECK_ROWS=[{cls:'ו׳1',stu:'איתן ישראלי',st:'pending',by:'המחנך'},{cls:'ו׳1',stu:'נועם לוי',st:'returned',part:'תורה · מילה מהמורה',by:'מנהלת הבית'},{cls:'ו׳1',stu:'יהונתן כהן',st:'returned',part:'מכתב אישי',by:'מנהלת הבית'},{cls:'ו׳2',stu:'(דוגמה) תלמיד',st:'waiting',by:'—'},{cls:'ה׳1',stu:'(דוגמה) תלמיד',st:'approved',by:'הרב חגי'}];
+const CHECK_ROWS=[{cls:'ו׳1',stu:'איתן ישראלי',st:'pending',by:'המחנך'},{cls:'ו׳1',stu:'נועם לוי',st:'returned',part:'תורה · מילה מהמלמד',by:'מנהלת הבית'},{cls:'ו׳1',stu:'יהונתן כהן',st:'returned',part:'מלב אל לב',by:'מנהלת הבית'},{cls:'ו׳2',stu:'(דוגמה) תלמיד',st:'waiting',by:'—'},{cls:'ה׳1',stu:'(דוגמה) תלמיד',st:'approved',by:'הרב חגי'}];
 const CK={pending:['ממתינות לבדיקה','k-blue','s-warn'],returned:['הוחזרו לתיקון','k-red','s-bad'],approved:['אושרו','k-green','s-ok'],waiting:['טרם הוגשו','k-gray','']};
 function vCheck(){
   const list=CHECK_ROWS.filter(r=>r.st===S.bk);
@@ -409,7 +445,7 @@ function vCheck(){
      (r.st==='pending'?'<div class="chips"><button class="btnp sm" data-prev="s1">פתיחת התעודה</button><button class="btng sm" data-act="approve">אישור</button><button class="btng sm" data-act="return">החזרת חלק לתיקון</button></div>':'')+'</div>').join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
 }
 function openReturn(){
-  const parts=['מכתב אישי מהמחנך','מידות והליכות','הרגלי למידה',...Object.values(SUBJECTS).map(v=>v.n+' · הערכות'),...Object.values(SUBJECTS).map(v=>v.n+' · יעד, צעד ומילה מהמורה')];
+  const parts=['מלב אל לב...','תפילה באהבה','מידות והליכות','הרגלי למידה',...Object.values(SUBJECTS).map(v=>v.n+' · '+(v.kind==='skills'?'הערכות, יעד, צעד ומילה':v.rated?'הערכה ו'+v.wordLabel:v.wordLabel))];
   ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>החזרת חלק לתיקון</h2><div class="muted">החלק חוזר רק למי שכתב אותו. שאר התעודה ממשיכה להתקדם.</div>'+
    '<label style="margin-top:12px">איזה חלק<select>'+parts.map(p=>'<option>'+esc(p)+'</option>').join('')+'</select></label><label style="margin-top:10px">מה לתקן<textarea placeholder="הערה למורה"></textarea></label>'+
    '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="return-send">שליחה</button><button class="btng" data-act="close">ביטול</button></div>';
@@ -417,31 +453,50 @@ function openReturn(){
 }
 
 // ===== תצוגת תעודה =====
+const Q={tefila:['פְּתַח שַׁעֲרֵי שָׁמַיִם לִתְפִלָּתֵנוּ','מתוך התפילה'],midot:['הוֹרֵנִי ה׳ דַּרְכֶּךָ וּנְחֵנִי בְּאֹרַח מִישׁוֹר','תהילים כ״ז'],
+ kodesh:['אַשְׁרֵי מִי שֶׁגָּדֵל בַּתּוֹרָה, וַעֲמָלוֹ בַּתּוֹרָה, וְעוֹשֶׂה נַחַת רוּחַ לְיוֹצְרוֹ','ברכות י״ז'],ivrit:['בְּשָׂפָה בְרוּרָה וּבִנְעִימָה','מן התפילה'],
+ math:['כִּי יֵשׁ אָדָם שֶׁעֲמָלוֹ בְּחָכְמָה וּבְדַעַת וּבְכִשְׁרוֹן','קהלת ב׳ כ״א']};
+const quote=k=>'<div class="q">"'+Q[k][0]+'" ('+Q[k][1]+')</div>';
 function vPrev(){
-  const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>';
-  const lvl=v=>v?LEVELS[v]:ph('טרם הוזן');
-  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>התייחסות אישית</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m))+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
-  const subj=Object.entries(SUBJECTS).map(([k,v])=>'<h4>'+v.n+'</h4><div><b>נושאים שנלמדו:</b> '+esc(v.topics)+'</div><table><tr><th>מיומנות / תחום</th><th style="width:30%">הערכה</th></tr>'+
-    v.skills.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(rateOf(k,m,s.id))+'</td></tr>').join('')+'</table>'+
-    '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
-    '<div class="goal"><b>מילה מהמורה:</b> '+(esc(D.word[k+'|'+s.id]||'')||ph('טרם נכתבה'))+'</div><div class="muted">'+v.teacher+'</div>').join('');
+  const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>',T=TEACHER_OF(S.grade),midStars=S.grade==='א';
+  const lvl=(v,st)=>v?(st?'<span class="stars" title="'+LEVELS[v]+'">'+STARS(v)+'</span>':LEVELS[v]):ph('טרם הוזן');
+  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>התייחסות אישית של המחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m),midStars)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
+  const w=(k,v)=>esc(D.word[k+'|'+s.id]||'')||ph('טרם נכתב');
+  /* מקצוע עם שתי שורות: נושאים שנלמדו, ומילה מהמלמד/מהמורה (ובמקצועות עם הערכה הישגית גם הרמה) */
+  const twoRows=(k,v)=>'<tr><td rowspan="'+(v.kind==='word'?1:2)+'" style="width:22%"><b>'+v.n+'</b><div class="muted" style="font-size:12.5px">'+v.teacher+'</div></td>'+
+    (v.kind==='word'?'<td><b>'+v.wordLabel+':</b> '+w(k,v)+'</td></tr>':
+    '<td><b>נושאים ומיומנויות שנלמדו:</b> '+(esc(v.topics)||ph('ימולא על ידי רכז המקצוע'))+(v.rated?'<div style="margin-top:4px"><b>הערכה הישגית:</b> '+lvl(+D.ach[k+'|'+s.id]||0,v.stars)+'</div>':'')+'</td></tr><tr><td><b>'+v.wordLabel+':</b> '+w(k,v)+'</td></tr>');
+  const skillsBlock=(k)=>{const v=SUBJECTS[k];if(!v)return '';
+    return quote(k)+'<table><tr><th style="width:30%">'+v.n+'<div class="muted" style="font-size:12.5px;font-weight:400">'+v.teacher+'</div></th><th style="width:22%">'+(v.stars?'סולם הערכה':'הערכה')+'</th><th>נושאים שנלמדו</th></tr>'+
+     v.skills.map(([m,n],i)=>'<tr><td>'+esc(n)+'</td><td>'+lvl(rateOf(k,m,s.id),v.stars)+'</td>'+(i===0?'<td rowspan="'+v.skills.length+'">'+(esc(v.topics)||ph('ימולא על ידי רכז המקצוע'))+'</td>':'')+'</tr>').join('')+'</table>'+
+     '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
+     '<div class="goal"><b>מילה מהמורה:</b> '+w(k,v)+'</div>'};
+  const kod=KODESH_ORDER.filter(k=>SUBJECTS[k]),oth=OTHER_ORDER.filter(k=>SUBJECTS[k]),anyStars=midStars||Object.values(SUBJECTS).some(v=>v.stars);
   return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><button class="btnp sm" data-act="print">הדפסה</button>')+
-   '<div class="rc"><div class="rhead"><img src="'+LOGO+'" alt="כנפי רוח"><div><h2>תעודת הערכה</h2><div class="meta"><span>כנפי רוח · חמ״ד תורני בנים</span><span>'+PERIOD+'</span></div></div></div>'+
-   '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS+'</span></div>'+
-   '<h3>מכתב אישי מהמחנך</h3><div class="letter">'+(esc(D.letter[s.id]||'')||ph('המכתב טרם נכתב'))+'</div>'+
-   '<h3>מידות והליכות</h3>'+tbl(MIDOT)+'<h3>הרגלי למידה ותלמידאות</h3>'+tbl(HERGELIM)+'<h3>מקצועות הלימוד</h3>'+subj+
-   '<h3>מקרא סולם ההערכה</h3><table><tr><th style="width:30%">רמת הערכה</th><th>משמעות</th></tr>'+[4,3,2,1].map(v=>'<tr><td>'+LEVELS[v]+'</td><td>'+LEVEL_DESC[v]+'</td></tr>').join('')+'</table>'+
-   '<div class="sig"><div>מחנך</div><div>מנהלת שכבה</div><div>מנהל בית הספר</div><div>הורים</div></div><div class="muted" style="margin-top:10px;font-size:13px">חתימת ההורים מאשרת את קבלת התעודה ואת העיון בה.</div></div>';
+   '<div class="runname">'+esc(s.name)+'</div>'+
+   '<div class="rc"><div class="rhead"><img src="'+LOGO+'" alt="כנפי רוח"><div><div class="school">בית חינוך ותלמוד תורה ממ״ד ׳כנפי רוח׳ בנים</div><h2>תעודת הערכה · מחצית א׳ תשפ״ז</h2></div><div class="pname">'+esc(s.name)+'</div></div>'+
+   '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS_OF(S.grade)+'</span><span><b>'+T.t+':</b> '+esc(T.n)+'</span></div>'+
+   '<h3>מלב אל לב...</h3><div class="letter">'+(esc(D.letter[s.id]||'')||ph('טרם נכתב'))+'<div style="margin-top:8px;font-weight:600">'+T.t+' '+esc(T.n)+'</div></div>'+
+   quote('tefila')+'<table><tr><td style="width:30%"><b>תפילה באהבה</b></td><td>'+(esc(D.tefila[s.id]||'')||ph('טרם נכתב'))+'</td></tr></table>'+
+   quote('midot')+'<h3>מידות והליכות</h3>'+tbl(MIDOT)+'<h3>הרגלי למידה ותלמידאות</h3>'+tbl(HERGELIM)+
+   '<div class="pb"></div>'+(kod.length?quote('kodesh')+'<h3>לימודי קודש</h3><table>'+kod.map(k=>twoRows(k,SUBJECTS[k])).join('')+'</table>':'')+
+   skillsBlock('ivrit')+skillsBlock('math')+
+   (oth.length?'<h3>תחומי דעת נוספים</h3><table>'+oth.map(k=>twoRows(k,SUBJECTS[k])).join('')+'</table>':'')+
+   '<h3>מקרא סולם ההערכה</h3><table><tr><th style="width:30%">רמת הערכה</th>'+(anyStars?'<th style="width:16%">בכוכבים</th>':'')+'<th>משמעות</th></tr>'+[4,3,2,1].map(v=>'<tr><td>'+LEVELS[v]+'</td>'+(anyStars?'<td class="stars">'+STARS(v)+'</td>':'')+'<td>'+LEVEL_DESC[v]+'</td></tr>').join('')+'</table>'+
+   '<div class="sig"><div>חתימת '+T.t+'<br>'+esc(T.n)+'</div><div>חתימת מנהלת השכבה</div><div>חתימת ההורים</div><div>חתימת מנהל בית הספר<br>הרב חגי כהן</div></div><div class="muted" style="margin-top:10px;font-size:13px">חתימת ההורים מאשרת את קבלת התעודה ואת העיון בה.</div></div>';
 }
 
 // ===== מקצועות ומיומנויות =====
 function vSet(){
-  return topbar('<span class="chip">שכבה ו׳</span>')+
-   '<div class="card"><div class="muted">כל רכז מקצוע מגדיר פעם אחת לכל שכבה: נושאים, מיומנויות, ומאגר יעדים וצעדים. ההגדרות משותפות לכל תלמידי השכבה ונשארות לתעודה הבאה כל עוד התוכנית לא השתנתה.</div></div>'+
-   Object.values(SUBJECTS).map(v=>'<div class="card"><h2>'+v.n+'</h2><label>נושאים שנלמדו<textarea>'+esc(v.topics)+'</textarea></label>'+
-    '<h3 style="margin:14px 0 6px">מיומנויות</h3><div class="chips">'+v.skills.map(([,n])=>'<span class="chip">'+esc(n)+'</span>').join('')+'<button class="chip btn" data-act="soon">+ מיומנות</button></div>'+
+  const kindTxt=v=>v.kind==='skills'?'מיומנויות עם סולם'+(v.stars?' (כוכבים)':'')+', יעד, צעד ומילה מהמורה':v.kind==='word'?'התייחסות אישית בלבד':'נושאים שנלמדו + '+v.wordLabel+(v.rated?' + הערכה הישגית'+(v.stars?' בכוכבים':''):'');
+  return topbar()+
+   '<div class="card"><div class="muted">כל רכז מקצוע מגדיר פעם אחת לכל שכבה את הנושאים והמיומנויות שנלמדו, ובעברית ובמתמטיקה גם מאגר יעדים וצעדים. ההגדרות משותפות לכל תלמידי השכבה ונשארות לתעודה הבאה כל עוד התוכנית לא השתנתה.</div>'+
+   '<div class="tw" style="margin-top:12px"><table class="grid"><tr><th class="rh">תחום דעת</th><th>מה מופיע בתעודה בשכבה '+S.grade+'׳</th></tr>'+Object.values(SUBJECTS).map(v=>'<tr><td class="rh">'+v.n+'</td><td style="text-align:right">'+kindTxt(v)+'</td></tr>').join('')+
+   '<tr><td class="rh">מידות והליכות, הרגלי למידה</td><td style="text-align:right">הערכה מסכמת'+(S.grade==='א'?' בכוכבים':'')+' + התייחסות אישית של המחנך</td></tr><tr><td class="rh">תפילה באהבה</td><td style="text-align:right">התייחסות אישית של המחנך בלבד</td></tr></table></div></div>'+
+   Object.values(SUBJECTS).filter(v=>v.kind!=='word').map(v=>'<div class="card"><h2>'+v.n+'</h2><label>נושאים ומיומנויות שנלמדו<textarea placeholder="ימולא על ידי רכז המקצוע">'+esc(v.topics)+'</textarea></label>'+
+    (v.kind==='skills'?'<h3 style="margin:14px 0 6px">מיומנויות עם סולם</h3><div class="chips">'+v.skills.map(([,n])=>'<span class="chip">'+esc(n)+'</span>').join('')+'<button class="chip btn" data-act="soon">+ מיומנות</button></div>'+
     '<h3 style="margin:14px 0 6px">מאגר יעדים</h3>'+v.goals.map(g=>'<div>• '+esc(g)+'</div>').join('')+
-    '<h3 style="margin:14px 0 6px">מאגר צעדים ראשונים</h3>'+v.steps.map(g=>'<div>• '+esc(g)+'</div>').join('')+'</div>').join('');
+    '<h3 style="margin:14px 0 6px">מאגר צעדים ראשונים</h3>'+v.steps.map(g=>'<div>• '+esc(g)+'</div>').join(''):'')+'</div>').join('');
 }
 
 // ===== כניסה =====
@@ -464,8 +519,9 @@ document.addEventListener('click',e=>{
   const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go)return go(b.dataset.go);
-  if(b.dataset.subjGo){S.subj=b.dataset.subjGo;return go('teach')}
-  if(b.dataset.subj){S.subj=b.dataset.subj;return render()}
+  if(b.dataset.subjGo){S.subj=b.dataset.subjGo;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return go('teach')}
+  if(b.dataset.subj){S.subj=b.dataset.subj;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return render()}
+  if(b.dataset.grade){setGrade(b.dataset.grade);return render()}
   if(b.dataset.tab){S.tab=b.dataset.tab;return render()}
   if(b.dataset.orient){S.orient=b.dataset.orient;return render()}
   if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];act((nv?'סימון "'+LEVELS[nv]+'"':'מחיקת סימון')+' · '+sName(sid)+' · '+mName(m),()=>setRate(S.subj,m,sid,nv));
@@ -530,18 +586,20 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){S.q=t.value;const g=document.getElementById('gridbox'),n=document.getElementById('notesbox');if(g)g.innerHTML=gridHtml();else if(n)n.innerHTML=notesHtml();else{const pos=t.selectionStart;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos)}return}
   if(t.dataset.word){const k=S.subj+'|'+t.dataset.word;D.word[k]=t.value;const c=document.getElementById('ck-'+t.dataset.word);if(c)c.innerHTML=checksFor(t.dataset.word,t.value);return}
   if(t.dataset.letter){D.letter[t.dataset.letter]=t.value;return}
+  if(t.dataset.tefila){D.tefila[t.dataset.tefila]=t.value;return}
   if(t.dataset.sumnote){D.sumNote[S.stu+'|'+t.dataset.sumnote]=t.value;return}
 });
 let PRE=null;
-document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&(t.dataset.word||t.dataset.letter||t.dataset.sumnote))PRE=snap()});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&(t.dataset.word||t.dataset.letter||t.dataset.tefila||t.dataset.sumnote))PRE=snap()});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.ach){act('הערכה הישגית · '+sName(t.dataset.ach)+' · '+SUBJECTS[S.subj].n,()=>{const k=S.subj+'|'+t.dataset.ach;if(t.value)D.ach[k]=+t.value;else delete D.ach[k]});return}
   if(t.dataset.goal){act('יעד · '+sName(t.dataset.goal),()=>{D.goal[S.subj+'|'+t.dataset.goal]=t.value});return}
   if(t.dataset.step){act('צעד ראשון · '+sName(t.dataset.step),()=>{D.step[S.subj+'|'+t.dataset.step]=t.value});return}
   if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;act('הערכה מסכמת "'+LEVELS[+t.value]+'" · '+sName(S.stu)+' · '+mName(t.dataset.sum),()=>{if(+t.value===suggest(S.stu,t.dataset.sum))delete D.sum[k];else D.sum[k]=+t.value});render();return}
   /* שדה טקסט: כל ההקלדה בשדה נרשמת כפעולה אחת כשיוצאים ממנו */
-  if((t.dataset.word||t.dataset.letter||t.dataset.sumnote)&&PRE!==null){const b=PRE;PRE=null;
-    undoable(t.dataset.word?'מילה מהמורה · '+sName(t.dataset.word):t.dataset.letter?'מכתב אישי · '+sName(t.dataset.letter):'התייחסות אישית · '+sName(S.stu)+' · '+mName(t.dataset.sumnote),b);return}
+  if((t.dataset.word||t.dataset.letter||t.dataset.tefila||t.dataset.sumnote)&&PRE!==null){const b=PRE;PRE=null;
+    undoable(t.dataset.word?SUBJECTS[S.subj].wordLabel+' · '+sName(t.dataset.word):t.dataset.letter?'מלב אל לב · '+sName(t.dataset.letter):t.dataset.tefila?'תפילה באהבה · '+sName(t.dataset.tefila):'התייחסות אישית · '+sName(S.stu)+' · '+mName(t.dataset.sumnote),b);return}
   if(t.id==='prevStu'){S.prev=t.value;render();return}
 });
 if(S.phone)loadMe();else renderLogin();
