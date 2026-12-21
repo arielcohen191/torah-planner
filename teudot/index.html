@@ -267,14 +267,14 @@ function setRate(subj,m,sid,v){((D.rate[subj]=D.rate[subj]||{})[m]=D.rate[subj][
 const SVG=p=>'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
  teach:SVG('<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4M8 9h8M8 12h5"/>'),mech:SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
- check:SVG('<path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>'),prev:SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
+ check:SVG('<path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>'),glufa:SVG('<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/>'),prev:SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
  set:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
  fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>')};
 
 // ===== מעטפת =====
-const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['set','מקצועות ומיומנויות']];
+const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה'],['set','מקצועות ומיומנויות']];
 const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת, מלב אל לב ותפילה'],
- check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
+ check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],glufa:['גלופות והפקה','הגלופות של בית הספר: כל שדה בגלופה ממולא מהנתון המתאים בכלי, וכל הכיתה יוצאת בקובץ וורד אחד'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
 function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
    '<button type="button" data-href="/hanhala/" title="ללוח ההנהלה">'+ICON.main+'ראשי</button>'+
@@ -299,7 +299,7 @@ const DEMO_NOTE='<div class="demo noprint"><b>שלד לבדיקה.</b> הנתו�
 function render(){
   if(!S.phone)return renderLogin();
   if(!S.me){root.innerHTML='<div class="loading">טוען…</div>';return}
-  const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,set:vSet}[S.view]||vHome;
+  const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
   root.innerHTML=shell(DEMO_NOTE+v());
   if(window.KRUndo)KRUndo.sync();
 }
@@ -472,7 +472,7 @@ function vPrev(){
      '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
      '<div class="goal"><b>מילה מהמורה:</b> '+w(k,v)+'</div>'};
   const kod=KODESH_ORDER.filter(k=>SUBJECTS[k]),oth=OTHER_ORDER.filter(k=>SUBJECTS[k]),anyStars=midStars||Object.values(SUBJECTS).some(v=>v.stars);
-  return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><button class="btnp sm" data-act="print">הדפסה</button>')+
+  return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><button class="btnp sm" data-act="docx">הפקה בגלופה (וורד) לכל הכיתה</button><button class="btng sm" data-act="print">הדפסת התצוגה</button>')+
    '<div class="runname">'+esc(s.name)+'</div>'+
    '<div class="rc"><div class="rhead"><img src="'+LOGO+'" alt="כנפי רוח"><div><div class="school">בית חינוך ותלמוד תורה ממ״ד ׳כנפי רוח׳ בנים</div><h2>תעודת הערכה · מחצית א׳ תשפ״ז</h2></div><div class="pname">'+esc(s.name)+'</div></div>'+
    '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS_OF(S.grade)+'</span><span><b>'+T.t+':</b> '+esc(T.n)+'</span></div>'+
@@ -497,6 +497,87 @@ function vSet(){
     (v.kind==='skills'?'<h3 style="margin:14px 0 6px">מיומנויות עם סולם</h3><div class="chips">'+v.skills.map(([,n])=>'<span class="chip">'+esc(n)+'</span>').join('')+'<button class="chip btn" data-act="soon">+ מיומנות</button></div>'+
     '<h3 style="margin:14px 0 6px">מאגר יעדים</h3>'+v.goals.map(g=>'<div>• '+esc(g)+'</div>').join('')+
     '<h3 style="margin:14px 0 6px">מאגר צעדים ראשונים</h3>'+v.steps.map(g=>'<div>• '+esc(g)+'</div>').join(''):'')+'</div>').join('');
+}
+
+// ===== גלופות והפקה =====
+/* הגלופות של בית הספר (וורד) נשמרות ב־/teudot/glufot/<שכבה>.docx אחרי הכנה ב־tools/prep_glufa.py: כל שדה מיזוג הפך ל־{{שם_שדה}}.
+   כל שדה ממופה למקור נתונים בכלי. ברירת המחדל נגזרת משם השדה ומהכותרת של השורה בגלופה, ואפשר לשנות במסך "גלופות והפקה". */
+const GFILE={א:'a',ב:'b',ג:'g',ד:'d',ה:'h',ו:'v'};
+let GF=null;
+async function loadGF(){if(GF)return GF;try{GF=await (await fetch('/teudot/glufot/fields.json',{cache:'no-cache'})).json()}catch(e){GF={}}return GF}
+const normQ=x=>String(x||'').replace(/[״"']/g,'').replace(/\s+/g,' ').trim();
+const SUBJ_ALIAS={'זהב':'zahav','זהירות בדרכים':'zahav','חנג':'sport','כישורי חיים':'life','בית ספר מנגן':'music','פרשת שבוע':'parasha'};
+function subjByLabel(lbl){const n=normQ(lbl);if(SUBJ_ALIAS[n]&&SUBJECTS[SUBJ_ALIAS[n]])return SUBJ_ALIAS[n];return Object.keys(SUBJECTS).find(k=>normQ(SUBJECTS[k].n)===n)||''}
+/* כותרות המדדים בגלופות ← המדדים בכלי. שיעורי בית אין בכלי, ולכן נשאר ריק עד שהגלופה תתעדכן או שתבחרו מקור אחר */
+const MEASURE_ALIAS={'עמידה בזמנים':'m5','כבוד לצוות':'m1','כבוד לחברים':'m2','הופעה ותלבושת':'m7','הבאת ציוד והתארגנות':'h2','נוכחות והשתתפות':'h3','ביצוע משימות':'h1'};
+function gSources(){const o=[['','(ריק)'],['name','שם התלמיד'],['class','כיתה'],['title','תואר המחנך (הרב / המורה)'],['tname','שם המחנך'],['studentWord','"תלמיד"'],['letter','מלב אל לב...'],['tefila','תפילה באהבה']];
+  [...MIDOT,...HERGELIM].forEach(([m,n])=>o.push(['m:'+m,'מדד: '+n+' (הערכה מסכמת + התייחסות)']));
+  Object.entries(SUBJECTS).forEach(([k,v])=>{o.push(['n:'+k,v.n+' · שם המקצוע'],['teacher:'+k,v.n+' · שם המורה'],['w:'+k,v.n+' · '+v.wordLabel]);if(v.kind!=='word')o.push(['t:'+k,v.n+' · נושאים שנלמדו']);
+    if(v.rated)o.push(['a:'+k,v.n+' · הערכה הישגית']);v.skills.forEach(([m,n],i)=>o.push(['l:'+k+':'+i,v.n+' · '+n+' · רמה']));if(v.kind==='skills')o.push(['g:'+k,v.n+' · יעד'],['st:'+k,v.n+' · צעד ראשון'])});return o}
+function gDefault(fd,list){const f=fd.f,row=fd.row||'';let m;
+  if(f==='שם_תלמיד')return 'name';if(f==='כיתה')return 'class';if(f==='תואר_מחנך')return 'title';if(f==='שם_מחנך')return 'tname';if(f==='תלמיד/ה')return 'studentWord';
+  if(/דבר המלמד/.test(row))return '';                                  /* בוטל לפי הרב חגי */
+  if((m=/^ת1_הערת_מחנך(\d+)/.exec(f))){if(m[1]==='1')return 'letter';if(m[1]==='2')return 'tefila';const id=MEASURE_ALIAS[normQ(row)];return id?'m:'+id:''}
+  /* מספר המקצוע בגלופה ← המקצוע בכלי, לפי התווית שליד "מורהN" */
+  const subjOfN=n=>{const t=list.find(x=>x.f==='מורה'+n);return t?subjByLabel(t.row||t.cell):''};
+  if((m=/^מורה(\d+)$/.exec(f))){const k=subjByLabel(row||fd.cell);return k?'teacher:'+k:''}
+  if((m=/^מקצוע(\d+)$/.exec(f))){const k=subjOfN(m[1]);return k?'n:'+k:''}
+  if((m=/^ת1_מקצוע(\d+)_מרכיב(\d+)(_תמונה(\d))?/.exec(f))){const k=subjByLabel(row)||subjOfN(m[1]);if(!k)return '';const v=SUBJECTS[k],c=+m[2];
+    if(m[3]){if(v.kind==='skills')return 'l:'+k+':'+(c-1);return v.rated?'a:'+k:''}
+    if(c>=7)return v.kind==='skills'?'l:'+k+':'+(c-7):v.rated?'a:'+k:'';
+    if(v.kind==='skills')return c===4?'w:'+k:'';
+    return 'w:'+k}
+  return ''}
+function gMapKey(){return 'teudot_gmap_'+S.grade}
+function gMap(){let o={};try{o=JSON.parse(localStorage.getItem(gMapKey())||'{}')}catch(e){}return o}
+function gSet(f,v){const o=gMap();o[f]=v;try{localStorage.setItem(gMapKey(),JSON.stringify(o))}catch(e){}}
+function gSrcOf(fd,list){const o=gMap();return fd.f in o?o[fd.f]:gDefault(fd,list)}
+function gValue(src,sid,star){const T=TEACHER_OF(S.grade);if(!src)return '';const [a,b,c]=src.split(':');
+  const lvTxt=v=>v?LEVELS[v]:'';
+  if(star){let v=0;if(a==='l'){const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];v=sk?rateOf(b,sk[0],sid):0}else if(a==='a')v=+D.ach[b+'|'+sid]||0;return star<=v?'★':star<=4?'☆':''}
+  switch(a){case 'name':return sName(sid);case 'class':return DEMO_CLASS_OF(S.grade);case 'title':return T.t;case 'tname':return T.n;case 'studentWord':return 'תלמיד';
+   case 'letter':return D.letter[sid]||'';case 'tefila':return D.tefila[sid]||'';
+   case 'm':{const lv=lvTxt(sumOf(sid,b)),nt=D.sumNote[sid+'|'+b]||'';return lv+(nt?' · '+nt:'')}
+   case 'n':return SUBJECTS[b]?SUBJECTS[b].n:'';case 'teacher':return SUBJECTS[b]?SUBJECTS[b].teacher:'';case 'w':return D.word[b+'|'+sid]||'';case 't':return SUBJECTS[b]?SUBJECTS[b].topics:'';
+   case 'a':return lvTxt(+D.ach[b+'|'+sid]||0);case 'g':return D.goal[b+'|'+sid]||'';case 'st':return D.step[b+'|'+sid]||'';
+   case 'l':{const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];return sk?lvTxt(rateOf(b,sk[0],sid)):''}}
+  return ''}
+function vGlufa(){
+  const list=(GF&&GF[S.grade])||[];if(!GF){loadGF().then(render);return topbar()+'<div class="loading">טוען את הגלופה…</div>'}
+  const srcs=gSources(),label=v=>(srcs.find(x=>x[0]===v)||[,'?'])[1];
+  /* שדות הכוכבים (חמישה לכל מיומנות) מוצגים כשורה אחת */
+  const rows=[];list.forEach(fd=>{const st=/^(ת1_מקצוע\d+_מרכיב\d+)_תמונה(\d)/.exec(fd.f);if(st){if(st[2]!=='1')return;rows.push({...fd,star:st[1]})}else rows.push(fd)});
+  const unmapped=rows.filter(r=>!gSrcOf(r,list)&&r.f!=='תז_תלמיד'&&!/דבר המלמד/.test(r.row||'')).length;
+  return topbar('<button class="btnp sm" data-act="docx">הפקת קובץ וורד לכיתה '+DEMO_CLASS_OF(S.grade)+'</button>')+
+   '<div class="card"><h2>גלופת שכבה '+S.grade+'׳</h2><div class="muted">'+(list.length<20?'הגלופה של השכבה הזאת עדיין טיוטה, ויש בה מעט שדות. כשגילה תשלים אותה, מעלים אותה מחדש.':'לכל שדה בגלופה מופיע מאיפה הכלי לוקח את התוכן. אפשר לשנות כל שורה, והשינוי נשמר לשכבה.')+'</div>'+
+   (unmapped?'<div class="demo" style="margin-top:10px">'+unmapped+' שדות בגלופה עדיין בלי מקור בכלי, ויישארו ריקים בתעודה.</div>':'')+
+   '<div class="tw" style="margin-top:12px"><table class="grid"><tr><th class="rh">המקום בגלופה</th><th>שם השדה</th><th>מה נכנס לשם</th></tr>'+
+   rows.map(r=>{const fkey=r.star?r.star+'_תמונה1_50_160':r.f,cur=gSrcOf({...r,f:fkey},list),opts=srcs.filter(([k])=>!r.star||k===''||/^[la]:/.test(k));
+    return '<tr><td class="rh">'+esc(r.row||r.cell||'—')+(r.star?' <span class="muted" style="font-size:12.5px">(כוכבים)</span>':'')+'</td><td style="font-size:12.5px;direction:rtl">'+esc(r.star?r.star+' · כוכבים 1–5':r.f)+'</td>'+
+     '<td><select data-gmap="'+esc(r.star?r.star:r.f)+'" data-star="'+(r.star?1:'')+'" style="min-width:260px'+(cur?'':';border-color:var(--orange)')+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></td></tr>'}).join('')+'</table></div></div>';
+}
+function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function loadZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>ok(window.JSZip);sc.onerror=no;document.head.appendChild(sc)})}
+async function makeDocx(){
+  toast('מפיק את התעודות…');
+  try{
+    const [JSZip,gf]=await Promise.all([loadZip(),loadGF()]);const list=gf[S.grade]||[];
+    const buf=await (await fetch('/teudot/glufot/'+GFILE[S.grade]+'.docx',{cache:'no-cache'})).arrayBuffer();
+    const zip=await JSZip.loadAsync(buf),xml=await zip.file('word/document.xml').async('string');
+    const b0=xml.indexOf('<w:body>')+8,sp=xml.lastIndexOf('<w:sectPr'),be=xml.lastIndexOf('</w:body>');
+    const head=xml.slice(0,b0),body=xml.slice(b0,sp),sect=xml.slice(sp,be),tail=xml.slice(be);
+    let pic=5000;
+    const one=sid=>body.replace(/\{\{(.+?)\}\}/g,(_,f)=>{const st=/^(ת1_מקצוע\d+_מרכיב\d+)_תמונה(\d)/.exec(f);
+        const src=st?gSrcOf({f:st[1]+'_תמונה1_50_160',row:''},list):gSrcOf(list.find(x=>x.f===f)||{f,row:''},list);
+        return xmlEsc(gValue(src,sid,st?+st[2]:0)).replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')})
+      .replace(/ w14:(paraId|textId)="[^"]*"/g,'').replace(/<w:bookmark(Start|End)[^>]*\/>/g,'').replace(/(<wp:docPr [^>]*?id=")\d+/g,(_,a)=>a+(++pic));
+    const brk='<w:p><w:pPr>'+sect+'</w:pPr></w:p>';
+    const out=head+STUDENTS.map(s=>one(s.id)).join(brk)+sect+tail;
+    zip.file('word/document.xml',out);
+    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='תעודות '+DEMO_CLASS_OF(S.grade).replace(/׳/g,'')+' מחצית א תשפז.docx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    toast('הקובץ ירד: '+STUDENTS.length+' תעודות');
+  }catch(e){console.error(e);toast('ההפקה לא הצליחה. נסו שוב.')}
 }
 
 // ===== כניסה =====
@@ -539,6 +620,7 @@ document.addEventListener('click',e=>{
   if(a==='close')return closeOv();
   if(a==='back'){S.stu=null;return render()}
   if(a==='print')return window.print();
+  if(a==='docx')return makeDocx();
   if(a==='approve')return toast('בגרסה המלאה: התעודה עוברת לאישור הרב חגי');
   if(a==='return')return openReturn();
   if(a==='return-send'){closeOv();return toast('בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
@@ -601,6 +683,7 @@ document.addEventListener('change',e=>{
   if((t.dataset.word||t.dataset.letter||t.dataset.tefila||t.dataset.sumnote)&&PRE!==null){const b=PRE;PRE=null;
     undoable(t.dataset.word?SUBJECTS[S.subj].wordLabel+' · '+sName(t.dataset.word):t.dataset.letter?'מלב אל לב · '+sName(t.dataset.letter):t.dataset.tefila?'תפילה באהבה · '+sName(t.dataset.tefila):'התייחסות אישית · '+sName(S.stu)+' · '+mName(t.dataset.sumnote),b);return}
   if(t.id==='prevStu'){S.prev=t.value;render();return}
+  if(t.dataset.gmap){gSet(t.dataset.star?t.dataset.gmap+'_תמונה1_50_160':t.dataset.gmap,t.value);render();toast('נשמר לשכבה '+S.grade+'׳');return}
 });
 if(S.phone)loadMe();else renderLogin();
 }
