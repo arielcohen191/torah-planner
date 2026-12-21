@@ -451,14 +451,39 @@ function schedView(){const t=T(state.ther);if(!therapists.length)return '<div cl
 function roomsView(){const r=RM(state.room);if(!r)return '<div class="card">אין חדרים בכלי.</div>';
   const occ=rm=>{let n=0;DAYS.forEach((_,d)=>HOURS.forEach(h=>{if(sessions.some(x=>x.d===d&&x.h===h&&roomOf(x)===rm)||fixedAt(rm,d,h).length)n++}));return n};
   const blds=[...new Set(rooms.map(x=>x.bld.split(' · ')[0]))];
-  let h=topbar(impBar())+`<div class="card"><div class="tools" style="flex-direction:column;align-items:stretch">`+blds.map(b=>`<div class="row" style="margin:2px 0"><span class="legend" style="min-width:70px">${esc(b)}</span>${rooms.filter(x=>x.bld.split(' · ')[0]===b).map(x=>`<span class="chip btn ${x.id===r.id?'on':''}" onclick="go('rooms',{room:'${x.id}'})">${esc(x.name)} <small>${36-occ(x.id)} פנויות</small></span>`).join('')}</div>`).join('')+`</div></div>
+  let h=topbar(impBar()+`<button class="btng sm" onclick="printRooms(['${r.id}'])">הדפסת ${esc(r.name)}</button><button class="btng sm" onclick="printRooms(rooms.map(x=>x.id))">הדפסת כל החדרים</button>`)+`<div class="card"><div class="tools" style="flex-direction:column;align-items:stretch">`+blds.map(b=>`<div class="row" style="margin:2px 0"><span class="legend" style="min-width:70px">${esc(b)}</span>${rooms.filter(x=>x.bld.split(' · ')[0]===b).map(x=>`<span class="chip btn ${x.id===r.id?'on':''}" onclick="go('rooms',{room:'${x.id}'})">${esc(x.name)} <small>${36-occ(x.id)} פנויות</small></span>`).join('')}</div>`).join('')+`</div></div>
   <div class="card"><div class="row" style="margin-top:0"><b style="font-size:17px">${esc(r.name)}</b><span class="meta">${esc(r.bld)}${r.use?' · '+esc(r.use):''} · ${36-occ(r.id)} משבצות פנויות מתוך 36</span>
   <span class="legend" style="margin-inline-start:auto">קבועים בחדר: ${esc(therapists.filter(t=>t.room===r.id).map(t=>t.name).join(', '))||'—'}</span></div>`;
   h+=grid((d,hr)=>{const xs=sessions.filter(x=>x.d===d&&x.h===hr&&roomOf(x)===r.id),fx=fixedAt(r.id,d,hr);
     if(!xs.length&&!fx.length)return `<div class="slot free" onclick="${ME.ro?'':`newSession(null,${d},${hr},'${r.id}')`}"><div class="plus">פנוי</div></div>`;
     const clash=xs.length+fx.length>1;
-    return `<div class="slot full ${clash?'clash':''}">${clash?'<span class="warn">⚠</span>':''}`+xs.map(x=>`<div onclick="openSession(${x.id})" style="cursor:pointer"><b>${esc(T(x.t).name)}</b>${!counts(x)?' <span class="legend">(מושהה)</span>':''}<br><span class="legend">${x.label?esc(x.label):stuLine(x,', ')}</span></div>`).join('')+fx.map(f=>`<div class="fixed">${esc(f.label)}</div>`).join('')+`</div>`},()=>true);
-  return h+`</div><p class="legend">ירוק = פנוי (לחיצה משבצת מענה בחדר). אפור = שימוש קבוע לפי גיליון החדרים. ⚠ = שני שימושים באותה שעה.</p>`}
+    return `<div class="slot full ${clash?'clash':''}">${clash?'<span class="warn">⚠</span>':''}`+xs.map(x=>`<div onclick="openSession(${x.id})" style="cursor:pointer"><b>${esc(T(x.t).name)}</b>${!counts(x)?' <span class="legend">(מושהה)</span>':''}<br><span class="legend">${esc(roomWhat(x))}</span></div>`).join('')+fx.map(f=>`<div class="fixed">${esc(fixWho(f))}</div>`).join('')+`</div>`},()=>true);
+  return h+`</div><p class="legend">ירוק = פנוי (לחיצה משבצת מענה בחדר). אפור = שימוש קבוע לפי גיליון החדרים. ⚠ = שני שימושים באותה שעה. במערכת החדרים לא מוצגים שמות תלמידים — לחיצה על מענה פותחת אותו.</p>`}
+/* מערכת חדרים בלי שמות תלמידים (משוב #83): מענה מוצג כמטפל + סוג + מספר תלמידים; שימוש קבוע — רק מי שבחדר */
+function roomWhat(x){const n=x.stu.length+(x.hidden||0);return x.label?x.label:(x.mode+(n>1?' · '+n+' תלמידים':''))}
+function fixWho(f){return String(f.label||'').split(' — ')[0]}
+/* הדפסה: כל חדר בעמוד A4 לרוחב משלו. הדפסת חדר אחד = קובץ נפרד לחדר */
+function printRooms(ids){
+  const today=new Date().toLocaleDateString('he-IL');
+  const page=id=>{const r=RM(id);if(!r)return '';
+    let t=`<section class="pg"><header><img src="/icons/kanfei-ruach-logo.png" alt=""><div><h1>${esc(r.name)}</h1><div class="sub">${esc(r.bld)}${r.use?' · '+esc(r.use):''}</div></div><div class="dt">מערכת החדר · ${today}</div></header>
+      <table><thead><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+    HOURS.forEach(hr=>{t+=`<tr><th>שעה ${hr}</th>`+DAYS.map((_,d)=>{
+      const xs=sessions.filter(x=>x.d===d&&x.h===hr&&roomOf(x)===id),fx=fixedAt(id,d,hr);
+      if(!xs.length&&!fx.length)return '<td class="free"></td>';
+      return '<td>'+xs.map(x=>`<div><b>${esc(T(x.t).name)}</b><br><small>${esc(roomWhat(x))}</small></div>`).join('')+fx.map(f=>`<div>${esc(fixWho(f))}</div>`).join('')+'</td>'}).join('')+'</tr>'});
+    return t+'</tbody></table><footer>כלי השילוב · כנפי רוח</footer></section>'};
+  const w=window.open('','_blank');if(!w){toast('הדפדפן חסם חלון חדש — אפשרו חלונות קופצים לאתר');return}
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${ids.length===1&&RM(ids[0])?'מערכת '+esc(RM(ids[0]).name):'מערכת החדרים'}</title><style>
+    @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Heebo,Assistant,Arial,sans-serif;color:#1f2a37}
+    .pg{page-break-after:always;break-after:page;height:188mm;display:flex;flex-direction:column}.pg:last-child{page-break-after:auto;break-after:auto}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:8px}header img{height:42px}h1{margin:0;font-size:24px}.sub{color:#5b6878;font-size:13px}.dt{margin-inline-start:auto;color:#5b6878;font-size:12px}
+    table{width:100%;flex:1;border-collapse:collapse;table-layout:fixed}th,td{border:1.5px solid #9aa5b1;padding:5px;vertical-align:top;font-size:13px;text-align:right}
+    thead th{background:#e8edf3;text-align:center;font-size:14px}tbody th{width:62px;background:#f5f7fa;text-align:center;vertical-align:middle}
+    td div+div{border-top:1px dashed #c9d1db;margin-top:3px;padding-top:3px}td small{color:#5b6878}footer{color:#8a95a3;font-size:11px;margin-top:4px}
+  </style></head><body>${ids.map(page).join('')}<script>window.onload=()=>{setTimeout(()=>window.print(),300)}<\/script></body></html>`);
+  w.document.close();
+}
 
 // ===== תלמיד =====
 function openStudent(id){const s=SBY[id];if(!s)return;
