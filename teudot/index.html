@@ -137,6 +137,10 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .rc .q{text-align:center;color:var(--brand-dark);font-size:15px;margin:22px 0 6px;font-weight:500}
 .rc .stars{color:#e0a100;letter-spacing:2px;font-size:17px;white-space:nowrap}
 .runname{display:none}
+.gluview{background:#dfe4ea;border-radius:var(--r-md);padding:12px;overflow-x:auto}
+.gluview .docx-wrapper{background:transparent;padding:0}
+.gluview .docx-wrapper>section.docx{box-shadow:var(--shadow);margin:0 auto 16px}
+@media print{.gluview{background:none;padding:0}.gluview .docx-wrapper>section.docx{box-shadow:none;margin:0;break-after:page}}
 
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
 @media (max-width:760px){
@@ -302,6 +306,7 @@ function render(){
   const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
   root.innerHTML=shell(DEMO_NOTE+v());
   if(window.KRUndo)KRUndo.sync();
+  if(S.view==='prev'&&S.prevMode!=='html')renderGlufa();
 }
 
 // ===== סקירה =====
@@ -457,7 +462,21 @@ const Q={tefila:['פְּתַח שַׁעֲרֵי שָׁמַיִם לִתְפִל�
  kodesh:['אַשְׁרֵי מִי שֶׁגָּדֵל בַּתּוֹרָה, וַעֲמָלוֹ בַּתּוֹרָה, וְעוֹשֶׂה נַחַת רוּחַ לְיוֹצְרוֹ','ברכות י״ז'],ivrit:['בְּשָׂפָה בְרוּרָה וּבִנְעִימָה','מן התפילה'],
  math:['כִּי יֵשׁ אָדָם שֶׁעֲמָלוֹ בְּחָכְמָה וּבְדַעַת וּבְכִשְׁרוֹן','קהלת ב׳ כ״א']};
 const quote=k=>'<div class="q">"'+Q[k][0]+'" ('+Q[k][1]+')</div>';
+/* תצוגת תעודה: ברירת המחדל היא הגלופה עצמה (קובץ הוורד של השכבה, ממולא לתלמיד שנבחר, מוצג בדפדפן) */
+function loadDocxPreview(){return window.docx&&window.docx.renderAsync?Promise.resolve(window.docx):loadZip().then(()=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js';sc.onload=()=>ok(window.docx);sc.onerror=no;document.head.appendChild(sc)}))}
+let GV=0;
+async function renderGlufa(){const box=document.getElementById('gluview');if(!box)return;const my=++GV;
+  try{const [dx,blob]=await Promise.all([loadDocxPreview(),buildDocx([S.prev])]);if(my!==GV)return;box.innerHTML='';
+    await dx.renderAsync(blob,box,null,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true,experimental:true,renderHeaders:true,renderFooters:true})}
+  catch(e){console.error(e);if(my===GV)box.innerHTML='<div class="empty">לא הצלחתי להציג את הגלופה. אפשר לעבור ל"תצוגה פשוטה" או להפיק קובץ וורד.</div>'}}
 function vPrev(){
+  if(S.prevMode!=='html'){const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0];
+    return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
+      '<span class="chips noprint" role="group" aria-label="סוג תצוגה"><button type="button" class="chip btn" data-pmode="glufa" aria-pressed="true">הגלופה</button><button type="button" class="chip btn" data-pmode="html" aria-pressed="false">תצוגה פשוטה</button></span>'+
+      '<button class="btnp sm" data-act="docx">הפקה בגלופה (וורד) לכל הכיתה</button><button class="btng sm" data-act="print">הדפסת התלמיד</button>')+
+     '<div id="gluview" class="gluview"><div class="loading">טוען את הגלופה של שכבה '+S.grade+'׳…</div></div>'}
+  return vPrevHtml()}
+function vPrevHtml(){
   const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>',T=TEACHER_OF(S.grade),midStars=S.grade==='א';
   const lvl=(v,st)=>v?(st?'<span class="stars" title="'+LEVELS[v]+'">'+STARS(v)+'</span>':LEVELS[v]):ph('טרם הוזן');
   const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>התייחסות אישית של המחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m),midStars)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
@@ -472,7 +491,7 @@ function vPrev(){
      '<div class="goal"><b>היעד הבא:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'+
      '<div class="goal"><b>מילה מהמורה:</b> '+w(k,v)+'</div>'};
   const kod=KODESH_ORDER.filter(k=>SUBJECTS[k]),oth=OTHER_ORDER.filter(k=>SUBJECTS[k]),anyStars=midStars||Object.values(SUBJECTS).some(v=>v.stars);
-  return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><button class="btnp sm" data-act="docx">הפקה בגלופה (וורד) לכל הכיתה</button><button class="btng sm" data-act="print">הדפסת התצוגה</button>')+
+  return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><span class="chips noprint" role="group" aria-label="סוג תצוגה"><button type="button" class="chip btn" data-pmode="glufa" aria-pressed="false">הגלופה</button><button type="button" class="chip btn" data-pmode="html" aria-pressed="true">תצוגה פשוטה</button></span><button class="btnp sm" data-act="docx">הפקה בגלופה (וורד) לכל הכיתה</button><button class="btng sm" data-act="print">הדפסת התצוגה</button>')+
    '<div class="runname">'+esc(s.name)+'</div>'+
    '<div class="rc"><div class="rhead"><img src="'+LOGO+'" alt="כנפי רוח"><div><div class="school">בית חינוך ותלמוד תורה ממ״ד ׳כנפי רוח׳ בנים</div><h2>תעודת הערכה · מחצית א׳ תשפ״ז</h2></div><div class="pname">'+esc(s.name)+'</div></div>'+
    '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS_OF(S.grade)+'</span><span><b>'+T.t+':</b> '+esc(T.n)+'</span></div>'+
@@ -558,9 +577,7 @@ function vGlufa(){
 }
 function xmlEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function loadZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>ok(window.JSZip);sc.onerror=no;document.head.appendChild(sc)})}
-async function makeDocx(){
-  toast('מפיק את התעודות…');
-  try{
+async function buildDocx(sids){
     const [JSZip,gf]=await Promise.all([loadZip(),loadGF()]);const list=gf[S.grade]||[];
     const buf=await (await fetch('/teudot/glufot/'+GFILE[S.grade]+'.docx',{cache:'no-cache'})).arrayBuffer();
     const zip=await JSZip.loadAsync(buf),xml=await zip.file('word/document.xml').async('string');
@@ -572,9 +589,14 @@ async function makeDocx(){
         return xmlEsc(gValue(src,sid,st?+st[2]:0)).replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')})
       .replace(/ w14:(paraId|textId)="[^"]*"/g,'').replace(/<w:bookmark(Start|End)[^>]*\/>/g,'').replace(/(<wp:docPr [^>]*?id=")\d+/g,(_,a)=>a+(++pic));
     const brk='<w:p><w:pPr>'+sect+'</w:pPr></w:p>';
-    const out=head+STUDENTS.map(s=>one(s.id)).join(brk)+sect+tail;
+    const out=head+sids.map(one).join(brk)+sect+tail;
     zip.file('word/document.xml',out);
-    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function makeDocx(){
+  toast('מפיק את התעודות…');
+  try{
+    const blob=await buildDocx(STUDENTS.map(s=>s.id));
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='תעודות '+DEMO_CLASS_OF(S.grade).replace(/׳/g,'')+' מחצית א תשפז.docx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
     toast('הקובץ ירד: '+STUDENTS.length+' תעודות');
   }catch(e){console.error(e);toast('ההפקה לא הצליחה. נסו שוב.')}
@@ -616,6 +638,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.stu){S.stu=b.dataset.stu;render();window.scrollTo(0,0);return}
   if(b.dataset.prev){S.prev=b.dataset.prev;return go('prev')}
   if(b.dataset.bk){S.bk=b.dataset.bk;return render()}
+  if(b.dataset.pmode){S.prevMode=b.dataset.pmode;return render()}
   const a=b.dataset.act;
   if(a==='close')return closeOv();
   if(a==='back'){S.stu=null;return render()}
