@@ -155,6 +155,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 </style>
 <script src="/assets/kr-auth.js"></script>
 <script src="/as/as.js"></script>
+<script src="/assets/kr-undo.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -253,13 +254,21 @@ function shell(inner){
    '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
    '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
 }
-function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div>'+(extra?'<div class="chips">'+extra+'</div>':'')+'</header>'}
+function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(extra||'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
+/* ===== ביטול ושחזור: כל שינוי בנתונים עובר דרך act, ששומר תמונת מצב לפני ואחרי ===== */
+const snap=()=>JSON.stringify(D);
+function restore(js){const o=JSON.parse(js);Object.keys(D).forEach(k=>{D[k]=o[k]})}
+function undoable(label,before){const after=snap();if(after===before||!window.KRUndo)return;KRUndo.push({label,undo:()=>{restore(before);render()},redo:()=>{restore(after);render()}})}
+function act(label,fn){const b=snap();const r=fn();undoable(label,b);return r}
+const sName=sid=>(STUDENTS.find(x=>x.id===sid)||{}).name||'';
+const mName=m=>([...MIDOT,...HERGELIM,...Object.values(SUBJECTS).flatMap(v=>v.skills)].find(x=>x[0]===m)||[])[1]||'';
 const DEMO_NOTE='<div class="demo noprint"><b>שלד לבדיקה.</b> הנתונים כאן לדוגמה ושום דבר לא נשמר. המטרה: לראות את המסכים ואת זרימת העבודה לפני החיבור לנתונים האמיתיים.</div>';
 function render(){
   if(!S.phone)return renderLogin();
   if(!S.me){root.innerHTML='<div class="loading">טוען…</div>';return}
   const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,set:vSet}[S.view]||vHome;
   root.innerHTML=shell(DEMO_NOTE+v());
+  if(window.KRUndo)KRUndo.sync();
 }
 
 // ===== סקירה =====
@@ -459,13 +468,13 @@ document.addEventListener('click',e=>{
   if(b.dataset.subj){S.subj=b.dataset.subj;return render()}
   if(b.dataset.tab){S.tab=b.dataset.tab;return render()}
   if(b.dataset.orient){S.orient=b.dataset.orient;return render()}
-  if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];setRate(S.subj,m,sid,nv);
+  if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];act((nv?'סימון "'+LEVELS[nv]+'"':'מחיקת סימון')+' · '+sName(sid)+' · '+mName(m),()=>setRate(S.subj,m,sid,nv));
     b.dataset.v=nv;b.textContent=nv?LEVELS[nv]:'—';b.setAttribute('aria-label',LEVELS[nv]||'לא הוזן');
     const t=root.querySelector('.tabs button[aria-selected=true] .cnt');if(t){const ms=measuresFor(S.tab);let f=0;ms.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));t.textContent=S.tab==='skills'?f+'/'+ms.length*STUDENTS.length:'סומנו '+marked(S.tab)}return}
   if(b.dataset.fill){openFill(b.dataset.fill);return}
-  if(b.dataset.fillV){const m=ov.dataset.m,v=+b.dataset.fillV;let n=0;stuList().forEach(s=>{if(!rateOf(S.subj,m,s.id)){setRate(S.subj,m,s.id,v);n++}});closeOv();render();toast(n?'מולאו '+n+' תאים ריקים':'אין תאים ריקים בעמודה');return}
+  if(b.dataset.fillV){const m=ov.dataset.m,v=+b.dataset.fillV;let n=0;act('מילוי עמודה "'+mName(m)+'" ב"'+LEVELS[v]+'"',()=>stuList().forEach(s=>{if(!rateOf(S.subj,m,s.id)){setRate(S.subj,m,s.id,v);n++}}));closeOv();render();toast(n?'מולאו '+n+' תאים ריקים':'אין תאים ריקים בעמודה');return}
   if(b.dataset.inote){const [m,sid]=b.dataset.inote.split('|');return openNote(m,sid)}
-  if(b.dataset.saveNote){const v=document.getElementById('inoteTxt').value.trim(),k=S.subj+'|'+b.dataset.saveNote;if(v)D.inote[k]=v;else delete D.inote[k];closeOv();render();toast('נשמר (בהדגמה בלבד)');return}
+  if(b.dataset.saveNote){const v=document.getElementById('inoteTxt').value.trim(),k=S.subj+'|'+b.dataset.saveNote,[nm,ns]=b.dataset.saveNote.split('|');act('הערה פנימית · '+sName(ns)+' · '+mName(nm),()=>{if(v)D.inote[k]=v;else delete D.inote[k]});closeOv();render();toast('נשמר (בהדגמה בלבד)');return}
   if(b.dataset.card)return openCard(b.dataset.card);
   if(b.dataset.stu){S.stu=b.dataset.stu;render();window.scrollTo(0,0);return}
   if(b.dataset.prev){S.prev=b.dataset.prev;return go('prev')}
@@ -507,14 +516,14 @@ document.addEventListener('pointermove',e=>{if(!FILL)return;const el=document.el
   const box=document.getElementById('gridbox');if(box){const tw=box.querySelector('.tw'),r=tw.getBoundingClientRect();if(e.clientX<r.left+30)tw.scrollLeft-=12;else if(e.clientX>r.right-30)tw.scrollLeft+=12}
   if(e.clientY>innerHeight-50)scrollBy(0,16);else if(e.clientY<60)scrollBy(0,-16)});
 function fillEnd(){if(!FILL)return;const f=FILL;FILL=null;document.body.classList.remove('filling');
-  const list=f.last.filter(([m,sid])=>!(m===f.m&&sid===f.sid));if(!list.length){fillMark([]);return}list.forEach(([m,sid])=>setRate(S.subj,m,sid,f.v));
+  const list=f.last.filter(([m,sid])=>!(m===f.m&&sid===f.sid));if(!list.length){fillMark([]);return}act('גרירת "'+LEVELS[f.v]+'" ל־'+list.length+' תאים',()=>list.forEach(([m,sid])=>setRate(S.subj,m,sid,f.v)));
   const sv=(document.querySelector('#gridbox .tw')||{}).scrollLeft||0;render();const tw=document.querySelector('#gridbox .tw');if(tw)tw.scrollLeft=sv;
   if(list.length)toast('הסימון "'+LEVELS[f.v]+'" הועתק ל־'+list.length+' תאים')}
 document.addEventListener('pointerup',fillEnd);document.addEventListener('pointercancel',fillEnd);
 /* לחיצה כפולה על הידית: ממלאת את התאים הריקים מהתא הזה עד סוף העמודה (בתצוגה הנוכחית) */
 document.addEventListener('dblclick',e=>{const h=e.target.closest('.fh');if(!h)return;const [m,sid]=h.dataset.fh.split('|'),v=rateOf(S.subj,m,sid);
   let list=[];if(S.orient==='stu'){const st=stuList().map(x=>x.id);list=st.slice(st.indexOf(sid)+1).map(x=>[m,x])}else{const ms=measuresFor(S.tab).map(x=>x[0]);list=ms.slice(ms.indexOf(m)+1).map(x=>[x,sid])}
-  list=list.filter(([a,b])=>!rateOf(S.subj,a,b));list.forEach(([a,b])=>setRate(S.subj,a,b,v));render();toast(list.length?'מולאו '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"':'אין תאים ריקים בהמשך')});
+  list=list.filter(([a,b])=>!rateOf(S.subj,a,b));act('מילוי '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"',()=>list.forEach(([a,b])=>setRate(S.subj,a,b,v)));render();toast(list.length?'מולאו '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"':'אין תאים ריקים בהמשך')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -523,11 +532,16 @@ document.addEventListener('input',e=>{
   if(t.dataset.letter){D.letter[t.dataset.letter]=t.value;return}
   if(t.dataset.sumnote){D.sumNote[S.stu+'|'+t.dataset.sumnote]=t.value;return}
 });
+let PRE=null;
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&(t.dataset.word||t.dataset.letter||t.dataset.sumnote))PRE=snap()});
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset.goal){D.goal[S.subj+'|'+t.dataset.goal]=t.value;return}
-  if(t.dataset.step){D.step[S.subj+'|'+t.dataset.step]=t.value;return}
-  if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;if(+t.value===suggest(S.stu,t.dataset.sum))delete D.sum[k];else D.sum[k]=+t.value;render();return}
+  if(t.dataset.goal){act('יעד · '+sName(t.dataset.goal),()=>{D.goal[S.subj+'|'+t.dataset.goal]=t.value});return}
+  if(t.dataset.step){act('צעד ראשון · '+sName(t.dataset.step),()=>{D.step[S.subj+'|'+t.dataset.step]=t.value});return}
+  if(t.dataset.sum){const k=S.stu+'|'+t.dataset.sum;act('הערכה מסכמת "'+LEVELS[+t.value]+'" · '+sName(S.stu)+' · '+mName(t.dataset.sum),()=>{if(+t.value===suggest(S.stu,t.dataset.sum))delete D.sum[k];else D.sum[k]=+t.value});render();return}
+  /* שדה טקסט: כל ההקלדה בשדה נרשמת כפעולה אחת כשיוצאים ממנו */
+  if((t.dataset.word||t.dataset.letter||t.dataset.sumnote)&&PRE!==null){const b=PRE;PRE=null;
+    undoable(t.dataset.word?'מילה מהמורה · '+sName(t.dataset.word):t.dataset.letter?'מכתב אישי · '+sName(t.dataset.letter):'התייחסות אישית · '+sName(S.stu)+' · '+mName(t.dataset.sumnote),b);return}
   if(t.id==='prevStu'){S.prev=t.value;render();return}
 });
 if(S.phone)loadMe();else renderLogin();
