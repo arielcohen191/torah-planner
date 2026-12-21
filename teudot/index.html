@@ -72,6 +72,12 @@ table.grid{border-collapse:collapse;width:100%;font-size:15px}
 .grid th.rh,.grid td.rh{text-align:right;white-space:nowrap;position:sticky;right:0;background:#fff;z-index:1;font-weight:500}
 .grid th.rh{background:var(--card-muted);z-index:2}
 .grid th button.colfill{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--brand-dark);text-decoration:underline dotted}
+.cw{position:relative;display:inline-block}
+.fh{position:absolute;left:-5px;bottom:-5px;width:14px;height:14px;background:var(--brand);border:2px solid #fff;border-radius:3px;cursor:crosshair;touch-action:none;box-shadow:0 0 0 1px var(--brand-dark);opacity:.85}
+.fh:hover{opacity:1;transform:scale(1.15)}
+@media (pointer:coarse){.fh{width:20px;height:20px;left:-8px;bottom:-8px}}
+td.fill-on{background:#eaf3fc;outline:2px dashed var(--brand);outline-offset:-3px}
+body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .lv{min-width:104px;min-height:40px;border-radius:var(--r-sm);border:1.5px dashed #c9d1db;background:#fff;color:#a0aab6;font-size:14px;font-weight:600;padding:2px 6px;line-height:1.2}
 .lv[data-v="4"]{background:var(--l4bg);color:var(--l4);border:1.5px solid transparent}
 .lv[data-v="3"]{background:var(--l3bg);color:var(--l3);border:1.5px solid transparent}
@@ -277,9 +283,10 @@ const TABS=[['midot','מידות והליכות'],['hergelim','הרגלי למי
 function measuresFor(tab){return tab==='midot'?MIDOT:tab==='hergelim'?HERGELIM:SUBJECTS[S.subj].skills}
 function marked(tab){const ms=measuresFor(tab);return STUDENTS.filter(s=>ms.some(([m])=>rateOf(S.subj,m,s.id))).length}
 function stuList(){const q=S.q.trim();return q?STUDENTS.filter(s=>s.name.includes(q)):STUDENTS}
-function legend(){return '<div class="legend"><span>לחיצה על תא מחליפה רמה:</span>'+[4,3,2,1].map(v=>'<span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span>').join('')+'<span>· לחיצה על כותרת עמודה ממלאת את כל התאים הריקים בה</span></div>'}
+function legend(){return '<div class="legend"><span>לחיצה על תא מחליפה רמה:</span>'+[4,3,2,1].map(v=>'<span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span>').join('')+'<span>· גרירת הריבוע הכחול בפינת תא מעתיקה את הסימון לתאים הסמוכים, כמו באקסל · לחיצה כפולה עליו ממלאת את התאים הריקים עד סוף השורה או העמודה · לחיצה על כותרת עמודה ממלאת את כל הריקים בה</span></div>'}
 function cell(m,sid){const v=rateOf(S.subj,m,sid),k=S.subj+'|'+m+'|'+sid,n=D.inote[k];
-  return '<td><button type="button" class="lv" data-v="'+v+'" data-cell="'+m+'|'+sid+'" aria-label="'+esc(LEVELS[v]||'לא הוזן')+'">'+(v?LEVELS[v]:'—')+'</button>'+
+  return '<td data-m="'+m+'" data-sid="'+sid+'"><span class="cw"><button type="button" class="lv" data-v="'+v+'" data-cell="'+m+'|'+sid+'" aria-label="'+esc(LEVELS[v]||'לא הוזן')+'">'+(v?LEVELS[v]:'—')+'</button>'+
+   (v?'<span class="fh" data-fh="'+m+'|'+sid+'" title="גרירה מעתיקה את הסימון לתאים הסמוכים · לחיצה כפולה ממלאת עד סוף העמודה"></span>':'')+'</span>'+
    (S.tab!=='skills'?'<br><button type="button" class="inote" data-inote="'+m+'|'+sid+'">'+(n?'הערה פנימית ✓':'+ הערה פנימית')+'</button>':'')+'</td>'}
 function gridHtml(){
   const ms=measuresFor(S.tab),st=stuList();
@@ -481,6 +488,33 @@ function openFill(m){
   ov.classList.add('on');
 }
 ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+/* ===== גרירת סימון (ידית מילוי כמו באקסל) =====
+   גוררים את הריבוע שבפינת תא מלא: הטווח נקבע לפי הכיוון הדומיננטי (לאורך המדדים או לאורך התלמידים),
+   בלי קשר לתצוגה (תלמיד בשורה או מדד בשורה). בעזיבה כל התאים בטווח מקבלים את אותה רמה. */
+let FILL=null;
+function fillRange(t){const ms=measuresFor(S.tab).map(x=>x[0]),st=stuList().map(x=>x.id),mi=ms.indexOf(FILL.m),si=st.indexOf(FILL.sid),mj=ms.indexOf(t.m),sj=st.indexOf(t.sid);
+  if(mj<0||sj<0)return [];
+  /* בתצוגת "תלמיד בכל שורה" גרירה אנכית = לאורך התלמידים; ב"מדד בכל שורה" אנכית = לאורך המדדים. מחליטים לפי מה שזז יותר */
+  const out=[];
+  if(Math.abs(sj-si)>=Math.abs(mj-mi)){for(let i=Math.min(si,sj);i<=Math.max(si,sj);i++)out.push([FILL.m,st[i]])}
+  else{for(let i=Math.min(mi,mj);i<=Math.max(mi,mj);i++)out.push([ms[i],FILL.sid])}
+  return out}
+function fillMark(list){root.querySelectorAll('td.fill-on').forEach(x=>x.classList.remove('fill-on'));list.forEach(([m,sid])=>{const td=root.querySelector('td[data-m="'+m+'"][data-sid="'+sid+'"]');if(td)td.classList.add('fill-on')})}
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.fh');if(!h)return;e.preventDefault();
+  const [m,sid]=h.dataset.fh.split('|');FILL={m,sid,v:rateOf(S.subj,m,sid),last:[[m,sid]]};document.body.classList.add('filling');try{h.setPointerCapture(e.pointerId)}catch(x){}fillMark(FILL.last)});
+document.addEventListener('pointermove',e=>{if(!FILL)return;const el=document.elementFromPoint(e.clientX,e.clientY),td=el&&el.closest('td[data-m]');if(!td)return;
+  FILL.last=fillRange({m:td.dataset.m,sid:td.dataset.sid});fillMark(FILL.last);
+  const box=document.getElementById('gridbox');if(box){const tw=box.querySelector('.tw'),r=tw.getBoundingClientRect();if(e.clientX<r.left+30)tw.scrollLeft-=12;else if(e.clientX>r.right-30)tw.scrollLeft+=12}
+  if(e.clientY>innerHeight-50)scrollBy(0,16);else if(e.clientY<60)scrollBy(0,-16)});
+function fillEnd(){if(!FILL)return;const f=FILL;FILL=null;document.body.classList.remove('filling');
+  const list=f.last.filter(([m,sid])=>!(m===f.m&&sid===f.sid));if(!list.length){fillMark([]);return}list.forEach(([m,sid])=>setRate(S.subj,m,sid,f.v));
+  const sv=(document.querySelector('#gridbox .tw')||{}).scrollLeft||0;render();const tw=document.querySelector('#gridbox .tw');if(tw)tw.scrollLeft=sv;
+  if(list.length)toast('הסימון "'+LEVELS[f.v]+'" הועתק ל־'+list.length+' תאים')}
+document.addEventListener('pointerup',fillEnd);document.addEventListener('pointercancel',fillEnd);
+/* לחיצה כפולה על הידית: ממלאת את התאים הריקים מהתא הזה עד סוף העמודה (בתצוגה הנוכחית) */
+document.addEventListener('dblclick',e=>{const h=e.target.closest('.fh');if(!h)return;const [m,sid]=h.dataset.fh.split('|'),v=rateOf(S.subj,m,sid);
+  let list=[];if(S.orient==='stu'){const st=stuList().map(x=>x.id);list=st.slice(st.indexOf(sid)+1).map(x=>[m,x])}else{const ms=measuresFor(S.tab).map(x=>x[0]);list=ms.slice(ms.indexOf(m)+1).map(x=>[x,sid])}
+  list=list.filter(([a,b])=>!rateOf(S.subj,a,b));list.forEach(([a,b])=>setRate(S.subj,a,b,v));render();toast(list.length?'מולאו '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"':'אין תאים ריקים בהמשך')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
 document.addEventListener('input',e=>{
   const t=e.target;
