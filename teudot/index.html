@@ -526,7 +526,7 @@ function vPrevHtml(){
    skillsBlock('ivrit')+skillsBlock('math')+
    (oth.length?'<h3>תחומי דעת נוספים</h3><table>'+oth.map(k=>twoRows(k,SUBJECTS[k])).join('')+'</table>':'')+
    '<h3>מקרא סולם ההערכה</h3><table><tr><th style="width:30%">רמת הערכה</th>'+(anyStars?'<th style="width:16%">בכוכבים</th>':'')+'<th>משמעות</th></tr>'+[4,3,2,1].map(v=>'<tr><td>'+LEVELS[v]+'</td>'+(anyStars?'<td class="stars">'+STARS(v)+'</td>':'')+'<td>'+LEVEL_DESC[v]+'</td></tr>').join('')+'</table>'+
-   '<div class="sig"><div>חתימת '+T.t+'<br>'+esc(T.n)+'</div><div>חתימת מנהלת השכבה</div><div>חתימת ההורים</div><div>חתימת מנהל בית הספר<br>הרב חגי כהן</div></div><div class="muted" style="margin-top:10px;font-size:13px">חתימת ההורים מאשרת את קבלת התעודה ואת העיון בה.</div></div>';
+   '<div class="sig"><div>חתימת '+(T.t==='המורה'?'המחנכת':'המחנך')+'<br>'+T.t+' '+esc(T.n)+'</div><div>חתימת מנהלת השכבה</div><div>חתימת ההורים</div><div>חתימת מנהל בית הספר<br>הר׳ חגי כהן</div></div><div class="muted" style="margin-top:10px;font-size:13px">חתימת ההורים מאשרת את קבלת התעודה ואת העיון בה.</div></div>';
 }
 
 // ===== מקצועות ומיומנויות =====
@@ -606,7 +606,11 @@ async function buildDocx(sids,preview){
     const buf=await (await fetch('/teudot/glufot/'+GFILE[S.grade]+'.docx',{cache:'no-cache'})).arrayBuffer();
     const zip=await JSZip.loadAsync(buf),xml=await zip.file('word/document.xml').async('string');
     const b0=xml.indexOf('<w:body>')+8,sp=xml.lastIndexOf('<w:sectPr'),be=xml.lastIndexOf('</w:body>');
-    const head=xml.slice(0,b0),body=xml.slice(b0,sp),sect=xml.slice(sp,be),tail=xml.slice(be);
+    /* שורת החתימה (משובים 89, 90): "חתימת המחנך" או "המחנכת", ומתחתיה התואר והשם: "הרב אריאל כהן" */
+    const mw=TEACHER_OF(S.grade).t==='המורה'?'מחנכת':'מחנך';
+    const sigFix=x=>x.replace(/<w:p[ >][\s\S]*?<\/w:p>/g,p=>{if(p.indexOf('חתימת')<0||p.indexOf('{{שם_מחנך}}')<0)return p;
+      return p.replace('{{תואר_מחנך}}',mw).replace(/>המחנכ\/ת</,'>ה'+mw+'<').replace(/(<w:t[^>]*>)\s*:\s*(<\/w:t>)/,'$1$2').replace('{{שם_מחנך}}','{{תואר_מחנך}} {{שם_מחנך}}')});
+    const head=xml.slice(0,b0),body=sigFix(xml.slice(b0,sp)),sect=xml.slice(sp,be),tail=xml.slice(be);
     let pic=5000;
     const one=sid=>body.replace(/\{\{(.+?)\}\}/g,(_,f)=>{const st=/^(ת1_מקצוע\d+_מרכיב\d+)_תמונה(\d)/.exec(f);
         const src=st?gSrcOf({f:st[1]+'_תמונה1_50_160',row:''},list):gSrcOf(list.find(x=>x.f===f)||{f,row:''},list);
