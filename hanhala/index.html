@@ -1126,7 +1126,7 @@ function pedMeetForm(){
       '<label id="pedAttO" hidden class="small" style="font-weight:600;display:flex;flex-direction:column;gap:4px;margin-top:6px">מי עוד?<input name="att_other" maxlength="120"></label></div>'+
     '<div><div class="small" style="font-weight:600;margin-bottom:6px">הפגישה עם האדם · מדד אנרגיה שבועי</div><div class="opts" style="flex-direction:column;align-items:stretch">'+[1,2,3,4].map(i=>'<label class="opt"><input type="radio" name="energy" value="'+i+'" required><span>'+i+'. '+ENERGY[i]+'</span></label>').join('')+'</div></div>'+
     '<label class="opt" style="align-self:flex-start"><input type="checkbox" name="reviewed"><span>עברנו על רשימת התלמידים והסטטוס המשימתי של המחנך <span class="muted">(לא חובה)</span></span></label>'+
-    '<label class="small" style="font-weight:600;display:flex;flex-direction:column;gap:4px">תמצית המפגש (2–3 משפטים)<textarea name="summary" rows="2" maxlength="300" required class="ta" placeholder="למשל: התמקדנו בבעיות משמעת בכיתה ובבניית תוכנית עבודה מול תלמיד"></textarea></label>'+
+    '<label class="small" style="font-weight:600;display:flex;flex-direction:column;gap:4px">תמצית ומסקנות מהמפגש<textarea name="summary" rows="5" required class="ta" style="min-height:120px;resize:vertical" oninput="this.style.height=\'auto\';this.style.height=Math.max(120,this.scrollHeight+2)+\'px\'" placeholder="למשל: התמקדנו בבעיות משמעת בכיתה ובבניית תוכנית עבודה מול תלמיד. סיכמנו ש…"></textarea></label>'+
     '<div><div class="small" style="font-weight:600;margin-bottom:6px">דורש התערבות או ידיעה של המנהל?</div><div class="opts"><label class="opt"><input type="radio" name="escalate" value="0" checked><span>לא</span></label><label class="opt"><input type="radio" name="escalate" value="1"><span>כן</span></label></div></div>'+
     '<label id="pedEsc" hidden class="small" style="font-weight:600;display:flex;flex-direction:column;gap:4px">פירוט למנהל<textarea name="escalate_text" rows="3" maxlength="1500" class="ta"></textarea></label>'+
     '<p class="small muted" style="margin:0">רק הרב חגי ומי שממלא רואים את הפגישה. אנרגיה 4 או "כן" מגיעים אליו מיד כמשימה דחופה.</p>'+
@@ -1136,7 +1136,7 @@ function pedMeetForm(){
 function pedMeetItem(m){
   const flag=(m.escalate||m.energy===4);
   return '<div class="item '+(flag&&!m.seen_at?'s-open':'s-ok')+'" data-s="'+esc(pedS(m.teacher,m.summary,m.escalate_text,m.by))+'"><div class="t"><b>'+esc(m.teacher)+' · '+shortDate(m.met_on)+'</b><span class="tag '+ENERGY_C[m.energy]+'">אנרגיה '+m.energy+' · '+ENERGY[m.energy].split(' / ')[0]+'</span></div>'+
-    '<div>'+esc(m.summary)+'</div>'+(m.escalate?'<div class="note bad" style="margin:4px 0 0"><b>הצפה למנהל:</b> '+esc(m.escalate_text||'')+'</div>':'')+
+    '<div style="white-space:pre-wrap">'+esc(m.summary)+'</div>'+(m.escalate?'<div class="note bad" style="margin:4px 0 0"><b>הצפה למנהל:</b> '+esc(m.escalate_text||'')+'</div>':'')+
     ((m.attendees||[]).length?'<div class="small">משתתפים: '+(m.attendees||[]).map(a=>esc(a==='אחר'&&m.attendees_other?m.attendees_other:a)).join(' · ')+'</div>':'')+
     '<div class="small muted">תיעד/ה: '+esc(m.by||'')+(m.seen_at?' · נראה ע"י המנהל':'')+'</div>'+
     (flag&&!m.seen_at&&S.ped.me.principal?'<div class="chips"><button class="btn sm" data-act="ped-seen" data-id="'+m.id+'">ראיתי, אטפל</button></div>':'')+'</div>';
