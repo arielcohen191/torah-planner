@@ -274,8 +274,9 @@ function initials(n){const p=fold(n).split(' ');return (p[0]||'').slice(0,1)+(p[
 function tinfo(tid){const sl=S.data.slots.filter(s=>s.tid===tid&&isLesson(s));const c={},sub={};sl.forEach(s=>{s.classes.forEach(x=>c[x]=(c[x]||0)+1);if(s.subject)sub[s.subject]=(sub[s.subject]||0)+1});
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const cs=top(c).map(cls),ss=top(sub);
   return (ss.slice(0,2).join(', ')||'בלי שיעורים מול כיתה')+(cs.length?' · '+cs.slice(0,3).join(', ')+(cs.length>3?' ועוד':''):'')}
-function matchTeachers(q){const f=fold(q),ws=f?f.split(' '):[];
-  return S.data.teachers.filter(t=>!t.is_external&&ws.every(w=>fold(t.name).split(' ').some(x=>x.startsWith(w))||fold(t.name).includes(w)))
+/* ממלאי מקום מבחוץ: נכללים כשיש להם שיעורים קבועים במערכת, או תמיד עם ext */
+function matchTeachers(q,ext){const f=fold(q),ws=f?f.split(' '):[];
+  return S.data.teachers.filter(t=>(ext||!t.is_external||S.data.slots.some(s=>s.tid===t.id&&isLesson(s)))&&ws.every(w=>fold(t.name).split(' ').some(x=>x.startsWith(w))||fold(t.name).includes(w)))
    .sort((a,b)=>{const rav=/^\s*הרב/.test(q),r=n=>rav&&!/^הרב/.test(n)?1:0,fa=fold(a.name),fb=fold(b.name),s=x=>ws.length&&x.split(' ').some(y=>y.startsWith(ws[0]))?0:1;return r(a.name)-r(b.name)||s(fa)-s(fb)||fa.localeCompare(fb,'he')})}
 function hl(name,q){const ws=fold(q).split(' ').filter(Boolean);if(!ws.length)return esc(name);
   return name.split(' ').map(part=>{const f=fold(part);const w=ws.find(w=>f.startsWith(w));return w?'<mark>'+esc(part.slice(0,w.length))+'</mark>'+esc(part.slice(w.length)):esc(part)}).join(' ')}
@@ -388,7 +389,7 @@ function candidates(date,slot){
     const day=S.data.byTD[t.id+'|'+d]||[];
     const at=day.find(s=>s.hour===h);
     let g,why='';
-    if(t.is_external){g=8;why='ממלא/ת מקום מבחוץ'}
+    if(t.is_external&&!(at&&isLesson(at))){g=8;why='ממלא/ת מקום מבחוץ'}
     else if(t.kind==='support'){g=5.5;why='מסייע/ת · מערכת השעות לא בכלי, לבדוק זמינות'}
     else if(!day.length){g=7;why='לא עובד/ת ביום '+DAYS[d]}
     else if(!at){const hs=day.map(s=>s.hour);if(h>Math.min(...hs)&&h<Math.max(...hs)){g=1;why='חלון'}else{g=7;why='לא בבית הספר בשעה זו'}}

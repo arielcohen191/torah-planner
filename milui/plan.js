@@ -136,9 +136,13 @@ function classView(ix,ro){const p=P(),C=S.data.classes||[];
       (ls.length?ls.map(s=>'<span class="pl"><b>'+esc(s.subject||'שיעור')+'</b><span>'+(s.tid?(longAbs()[s.tid]?'<em>'+esc(tshort(s.tid))+' · נעדר/ת</em>':esc(tshort(s.tid))):'<em>חסר מורה</em>')+'</span></span>').join(''):(liveHad?'<span class="muted small">בוטל</span>':''))+'</button></td>'});
   return h}
 function teacherView(ix,ro){const p=P();
-  const list=matchTeachers(p.tq||'').slice(0,p.tq?12:0);
+  const list=matchTeachers(p.tq||'',true).slice(0,p.tq?12:0);
   let h='<div class="combo" style="max-width:520px"><div class="field"><input type="text" id="pTq" data-act="p_tq" value="'+esc(p.tq||'')+'" placeholder="חיפוש מורה לפי שם" autocomplete="off" aria-label="חיפוש מורה"></div>'+
-    (list.length?'<div class="pop" style="position:static;margin-top:6px">'+list.map(t=>'<button type="button" class="opt" data-act="p_tid" data-tid="'+t.id+'"><span class="av" style="background:'+AVC[t.id%AVC.length]+'">'+esc(initials(t.name))+'</span><span class="tx"><b>'+hl(t.name,p.tq)+'</b></span></button>').join('')+'</div>':'')+'</div>';
+    (list.length?'<div class="pop" style="position:static;margin-top:6px">'+list.map(t=>'<button type="button" class="opt" data-act="p_tid" data-tid="'+t.id+'"><span class="av" style="background:'+AVC[t.id%AVC.length]+'">'+esc(initials(t.name))+'</span><span class="tx"><b>'+hl(t.name,p.tq)+'</b>'+(t.is_external?'<span>ממלא/ת מקום מבחוץ</span>':'')+'</span></button>').join('')+'</div>':'')+'</div>';
+  /* ממלאי מקום מבחוץ שיש להם שיעורים קבועים במערכת: קיצור לפריסה השבועית שלהם */
+  const cnt={};P().draft.slots.forEach(s=>{if(isL(s)&&s.tid!=null)cnt[s.tid]=(cnt[s.tid]||0)+1});
+  const ext=S.data.teachers.filter(t=>t.is_external&&cnt[t.id]).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+  if(ext.length)h+='<div class="pills" role="group" aria-label="ממלאי מקום מבחוץ"><span class="small muted" style="align-self:center">ממלאי מקום:</span>'+ext.map(t=>'<button type="button" data-act="p_tid" data-tid="'+t.id+'" aria-pressed="'+(p.tid===t.id)+'">'+esc(t.name)+' · '+cnt[t.id]+'</button>').join('')+'</div>';
   if(!p.tid)return h+'<div class="empty">בחרו מורה כדי לראות את המערכת שלו/ה.</div>';
   const mine=P().draft.slots.filter(s=>s.tid===p.tid),nL=mine.filter(isL).length,la=longAbs()[p.tid];
   if(la&&nL)h+='<div class="pwarn">'+esc(tn(p.tid))+' '+esc(absTxt(la))+'. השיעורים שלו/ה מסומנים באדום עד שמשבצים להם מחליפים, או לוחצים "פינוי כל השיעורים" ומשבצים אחד אחד.</div>';
