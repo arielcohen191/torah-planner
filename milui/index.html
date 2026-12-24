@@ -170,6 +170,20 @@ table.pgrid{border-spacing:4px;table-layout:fixed;min-width:760px}
 .pgrid .pk-other{padding:6px 8px;font-size:14px}
 .pkey{display:inline-block;padding:0 8px;border-radius:6px;border:2px solid;margin-inline-start:6px}.pk-gap,.pk-bad{border-color:var(--red);background:#fdecea}.pk-ch{border-color:var(--blue);background:#eaf3fc}
 .pbad{display:inline-flex;min-width:20px;height:20px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center;padding:0 5px}
+.pp-wrap{position:fixed;inset:0;z-index:70;background:#fff;overflow:auto;padding:0 16px 24px}
+.pp-bar{position:sticky;top:0;background:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);z-index:1}
+.pp-bar b{font-size:20px}
+.pp-head{margin:14px 0 6px;font-size:15px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.pp-head b{font-size:18px}
+.pp-legend{margin-inline-start:auto;font-size:12px;color:var(--ink-muted)}
+table.pp-t{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:10px;font-size:11px;line-height:1.25}
+.pp-t th,.pp-t td{border:1px solid #9aa6b2;padding:3px 4px;vertical-align:top;text-align:right}
+.pp-t thead th{background:#e9eef3;text-align:center;font-size:12px}
+.pp-t .pp-h{width:34px;text-align:center;background:#e9eef3}
+.pp-tt .pp-n{width:140px;background:#f4f6f8;font-weight:600}
+.pp-l{display:flex;flex-direction:column}.pp-l+.pp-l{border-top:1px dashed #b5bfc9;margin-top:2px;padding-top:2px}
+.pp-l span{color:#4a5563}.pp-o{color:#7a8592}
+.pp-red{color:#c62a20;font-weight:700}.pp-bad{background:#fdecea}
+@media print{@page{size:A4 landscape;margin:8mm}body *{visibility:hidden}#pPrint,#pPrint *{visibility:visible}#pPrint{position:absolute;inset:0;overflow:visible;padding:0}.noprint{display:none!important}.pp-break{break-before:page}.pp-t tr{break-inside:avoid}}
 .btn:disabled{opacity:.45;cursor:default;pointer-events:none}
 .pkpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 @media (max-width:760px){.pkpis{gap:8px}.pkpis .kpi{flex-direction:column-reverse;align-items:flex-start;padding:12px}.pkpis .kpi div>span:not(.go){display:none}.pkpis .kpi .n{font-size:38px;line-height:38px}}

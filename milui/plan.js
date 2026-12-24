@@ -96,7 +96,7 @@ function view(){const p=P();
     (ro?'<h1>'+esc(D.name)+'</h1>':'<input type="text" data-act="p_name" value="'+esc(D.name)+'" aria-label="שם הטיוטה" style="font-size:22px;font-weight:700;max-width:520px">')+
     '<div class="muted small" id="pSaved" aria-live="polite">'+(ro?'':D.saving?'שומר…':'נשמר ✓')+'</div></div>'+
     '<div class="chips">'+(ro?'':'<button class="btn sec sm" data-act="p_undo"'+(U.length?'':' disabled')+' title="Ctrl+Z" aria-label="ביטול פעולה">↶ ביטול פעולה</button><button class="btn sec sm" data-act="p_redo"'+(R.length?'':' disabled')+' title="Ctrl+Y" aria-label="שחזור פעולה">↷ שחזור</button><button class="btn ok" data-act="p_apply">'+(D.reverted_at?'הפעלה מחדש':'הפעלה')+'</button>')+
-    (ro&&D.can_revert?'<button class="btn sm" style="background:var(--red)" data-act="p_revert">ביטול ההפעלה</button>':'')+'<button class="btn sec sm" data-act="p_back">כל הטיוטות</button></div></header>'+
+    (ro&&D.can_revert?'<button class="btn sm" style="background:var(--red)" data-act="p_revert">ביטול ההפעלה</button>':'')+'<button class="btn sec sm" data-act="p_print">פריסת יום (PDF)</button><button class="btn sec sm" data-act="p_back">כל הטיוטות</button></div></header>'+
     (ro&&!D.can_revert?'<div class="pwarn">אחרי הטיוטה הזו הופעלה טיוטה חדשה יותר. כדי לבטל את זו, קודם מבטלים את החדשה.</div>':'')+
     (p.revertAsk?revertPanel(D):'');
   h+='<section class="kpis pkpis">'+
@@ -107,6 +107,7 @@ function view(){const p=P();
     (p.mode==='class'?classView(ix,ro):teacherView(ix,ro))+'</section>';
   if(p.cell)h+=cellPanel(ix,ro);
   if(p.applyAsk)h+=applyPanel(ix,ch);
+  if(p.print!=null)h+=printView(ix,p.print);
   return h}
 function pk(c,t,sub,n,k){return '<button type="button" class="kpi '+c+'" data-act="p_kpi" data-k="'+k+'" aria-pressed="'+(P().list_===k)+'"><div><b>'+t+'</b><span>'+sub+'</span><span class="go">'+(P().list_===k?'סגירה ↑':'הצג ←')+'</span></div><span class="n">'+n+'</span></button>'}
 function viewList(){const p=P(),L=p.list;
@@ -180,6 +181,25 @@ function revertPanel(D){
     '<div>המערכת בכלי תחזור בדיוק למה שהייתה לפני שהפעלת את הטיוטה הזו. שיבוצים עתידיים שנמחקו בהפעלה יחזרו. מילויי מקום שכבר עברו נשארים.</div>'+
     '<div class="small muted">הטיוטה עצמה נשמרת, ואפשר לתקן אותה ולהפעיל שוב.</div></div>'+
     '<div class="mfoot"><button class="btn" style="background:var(--red)" data-act="p_revertok">ביטול ההפעלה</button><button class="btn sec" data-act="p_x3">השארה כמו שזה</button></div></div></div>'}
+/* פריסת יום: כל הכיתות וכל המורים של יום אחד, להדפסה או לשמירה כ-PDF */
+function printView(ix,d){const D=P().draft,C=S.data.classes||[],la=longAbs();
+  const hrs=[];for(let h=1;h<=MAXH;h++)if(D.slots.some(s=>s.day===d&&s.hour===h))hrs.push(h);
+  const tcell=s=>s.tid==null?'<span class="pp-red">חסר מורה</span>':(la[s.tid]||status(s.tid,s.day,s.hour,s.k).ls.length?'<span class="pp-red">'+esc(tshort(s.tid))+(la[s.tid]?' (נעדר/ת)':' (כפול)')+'</span>':esc(tshort(s.tid)));
+  let h='<div class="pp-wrap" id="pPrint" role="dialog" aria-modal="true" aria-labelledby="ppH"><div class="pp-bar noprint"><b id="ppH">פריסת יום</b><div class="pills" role="group" aria-label="יום">'+
+    PD.map(x=>'<button type="button" data-act="p_pday" data-d="'+x+'" aria-pressed="'+(x===d)+'">'+dayName(x)+'</button>').join('')+'</div>'+
+    '<button class="btn sm" data-act="p_pgo">הדפסה / שמירה כ־PDF</button><button class="btn sec sm" data-act="p_px">סגירה</button></div>';
+  h+='<div class="pp-page"><div class="pp-head"><b>מערכת יום '+dayName(d)+'</b> · '+esc(D.name)+(active(D)?' (פעילה)':' (טיוטה)')+' · הופק '+short(today())+'<span class="pp-legend"><span class="pp-red">אדום</span> = חסר מורה / מורה נעדר / מורה בשני מקומות</span></div>';
+  /* לפי כיתה: עד 9 כיתות בכל טבלה */
+  for(let i=0;i<C.length;i+=9){const part=C.slice(i,i+9);
+    h+='<table class="pp-t"><thead><tr><th class="pp-h">שעה</th>'+part.map(c=>'<th>'+esc(cls(c.name))+'</th>').join('')+'</tr></thead><tbody>'+
+      hrs.map(hh=>'<tr><th class="pp-h">'+hh+'</th>'+part.map(c=>{const ls=ix.byC[c.name+'|'+d+'|'+hh]||[];
+        return '<td>'+ls.map(s=>'<div class="pp-l"><b>'+esc(s.subject||'שיעור')+'</b>'+tcell(s)+'</div>').join('')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>'}
+  /* לפי מורה */
+  const tids=[...new Set(D.slots.filter(s=>s.day===d&&s.tid!=null).map(s=>s.tid))].sort((a,b)=>tn(a).localeCompare(tn(b),'he'));
+  h+='<div class="pp-head pp-break"><b>מורים ביום '+dayName(d)+'</b> · '+tids.length+' מורים</div><table class="pp-t pp-tt"><thead><tr><th class="pp-n">מורה</th>'+hrs.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    tids.map(t=>'<tr><th class="pp-n">'+(la[t]?'<span class="pp-red">'+esc(tn(t))+' · נעדר/ת</span>':esc(tn(t)))+'</th>'+hrs.map(hh=>{const here=ix.byT[t+'|'+d+'|'+hh]||[],ls=here.filter(isL);
+      return '<td'+(ls.length>1?' class="pp-bad"':'')+'>'+here.map(s=>isL(s)?'<div class="pp-l"><b>'+esc(s.classes.map(cls).join(', '))+'</b><span>'+esc(s.subject||'')+'</span></div>':'<div class="pp-o">'+esc(KLBL[s.kind]||s.kind)+'</div>').join('')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>';
+  return h+'</div></div>'}
 function applyPanel(ix,ch){
   return '<div class="overlay" data-act="p_close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pApH"><div class="mhead" id="pApH">הפעלת המערכת החדשה</div><div class="mbody">'+
     '<div>'+ch.length+' שינויים ייכנסו לכלי מעכשיו. מילויי מקום שכבר עברו נשמרים כמו שהם. שיבוצים עתידיים לשיעורים שהשתנו יימחקו, ויופיעו שוב בלוח אם עדיין צריך מחליף.</div>'+
@@ -214,6 +234,10 @@ async function click(a,b,e){const p=P();
    case 'p_free':{const tid=+b.dataset.tid;if(!confirm('להוציא את '+tn(tid)+' מכל השיעורים בטיוטה? השיעורים יישארו כחוסרים לשיבוץ.'))break;freeTeacher(tid);p.list_='gaps';render();break}
    case 'p_copych':{const t=changes().map(changeTxt).join('\n');try{await navigator.clipboard.writeText('שינויים במערכת: '+p.draft.name+'\n'+t);toast('הרשימה הועתקה')}catch(x){toast('לא הצלחתי להעתיק')}break}
    case 'p_apply':await save();p.applyAsk=true;render();break;
+   case 'p_print':{const dw=new Date().getDay();p.print=dw<=5?dw:0;render();break}
+   case 'p_pday':p.print=+b.dataset.d;render();break;
+   case 'p_px':p.print=null;render();break;
+   case 'p_pgo':window.print();break;
    case 'p_undo':undo();break;
    case 'p_redo':redo();break;
    case 'p_revert':p.revertAsk=true;render();break;
@@ -233,7 +257,7 @@ async function submit(f){const p=P();
   if(f.id==='pAdd'){const subj=(new FormData(f).get('subject')||'').trim();const {c,d,h}=p.cell;const s=addLesson(c,d,h,subj);p.pick=s.k;render();document.getElementById('pQ')?.focus();return true}
   return false}
 async function enter(){const p=P();if(p.list==null&&!p.draft){try{await loadList()}catch(e){handleErr(e)}render()}}
-function esc_(){const p=P();if(p.revertAsk){p.revertAsk=false}else if(p.confirm){p.confirm=null}else if(p.applyAsk){p.applyAsk=false}else if(p.cell){p.cell=null}else return false;render();return true}
+function esc_(){const p=P();if(p.print!=null){p.print=null}else if(p.revertAsk){p.revertAsk=false}else if(p.confirm){p.confirm=null}else if(p.applyAsk){p.applyAsk=false}else if(p.cell){p.cell=null}else return false;render();return true}
 /* Ctrl+Z / Ctrl+Y (לפי מיקום המקש, עובד גם במקלדת בעברית) */
 document.addEventListener('keydown',e=>{if(S.view!=='plan'||!P().draft||active(P().draft))return;if(!(e.ctrlKey||e.metaKey))return;
   const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
