@@ -12,12 +12,21 @@ const KLBL={'פרטני':'שעה פרטנית','שהייה':'שהייה','תפק
 let saveT=null;
 
 /* ---------- נתונים נגזרים מהטיוטה ---------- */
+/* היעדרות ממושכת (חופשת לידה, מילואים...): יום שלם, קבוע / פתוחה / שבוע ומעלה, ועוד לא הסתיימה */
+function longAbs(){if(S.data._la)return S.data._la;const t=today(),m={};
+  for(const a of S.data.absences||[]){if(a.hours&&a.hours.length)continue;if(a.date_to&&a.date_to<t)continue;
+    const days=a.date_to?(new Date(a.date_to)-new Date(a.date_from))/864e5:999;
+    if(!(a.permanent||!a.date_to||days>=6))continue;
+    const cur=m[a.teacher_id];if(!cur||a.date_from<cur.date_from)m[a.teacher_id]=a}
+  return S.data._la=m}
+const absTxt=a=>'בהיעדרות ממושכת'+(a.date_from>today()?' מ־'+short(a.date_from):'')+(a.date_to?' עד '+short(a.date_to):'');
 function idx(){const D=P().draft;if(D._ix&&D._ix.v===D.v)return D._ix;
   const byT={},byC={},days={};
   for(const s of D.slots){
     if(s.tid!=null){const k=s.tid+'|'+s.day+'|'+s.hour;(byT[k]=byT[k]||[]).push(s);(days[s.tid]=days[s.tid]||new Set()).add(s.day)}
     if(isL(s))for(const c of s.classes){const k=c+'|'+s.day+'|'+s.hour;(byC[k]=byC[k]||[]).push(s)}}
-  const gaps=D.slots.filter(s=>isL(s)&&s.tid==null).sort((a,b)=>a.day-b.day||a.hour-b.hour);
+  const la=longAbs();
+  const gaps=D.slots.filter(s=>isL(s)&&(s.tid==null||la[s.tid])).sort((a,b)=>a.day-b.day||a.hour-b.hour);
   /* התנגשות: מורה עם שני שיעורים או יותר באותה שעה, שלא היו כך במערכת הנוכחית */
   const liveCl=new Set();const lv={};S.data.slots.forEach(s=>{if(isL(s)){const k=s.tid+'|'+s.day+'|'+s.hour;(lv[k]=lv[k]||[]).push(s)}});Object.keys(lv).forEach(k=>{if(lv[k].length>1)liveCl.add(k)});
   const confl=Object.keys(byT).filter(k=>byT[k].filter(isL).length>1&&!liveCl.has(k)).map(k=>byT[k].filter(isL));
@@ -37,6 +46,7 @@ function changeTxt(c){const s=c.now||c.was,where=s.classes.map(cls).join(', ')+'
 
 /* מה מורה עושה בשעה מסוימת בטיוטה */
 function status(tid,d,h,exceptK){const ix=idx();const here=(ix.byT[tid+'|'+d+'|'+h]||[]).filter(s=>s.k!==exceptK);
+  const la=longAbs()[tid];if(la)return{g:5,red:true,why:absTxt(la),ls:[],here,abs:true};
   const ls=here.filter(isL);
   if(ls.length)return{g:3,red:true,why:'מלמד/ת '+ls.map(s=>(s.subject||'')+' ב'+s.classes.map(cls).join(', ')).join(' + '),ls,here};
   if(T(tid)&&T(tid).is_external&&!here.length)return{g:1,red:false,why:'ממלא/ת מקום · זמין/ה בכל יום',ls:[],here};
@@ -90,7 +100,7 @@ function view(){const p=P();
     (ro&&!D.can_revert?'<div class="pwarn">אחרי הטיוטה הזו הופעלה טיוטה חדשה יותר. כדי לבטל את זו, קודם מבטלים את החדשה.</div>':'')+
     (p.revertAsk?revertPanel(D):'');
   h+='<section class="kpis pkpis">'+
-    pk('k-red','חוסרים','שיעורים בלי מורה',ix.gaps.length,'gaps')+pk('k-orange','התנגשויות','מורה בשני מקומות',ix.confl.length,'confl')+pk('k-blue','שינויים','לעומת המערכת היום',ch.length,'changes')+'</section>';
+    pk('k-red','חוסרים','בלי מורה או שהמורה נעדר/ת',ix.gaps.length,'gaps')+pk('k-orange','התנגשויות','מורה בשני מקומות',ix.confl.length,'confl')+pk('k-blue','שינויים','לעומת המערכת היום',ch.length,'changes')+'</section>';
   if(p.list_)h+=listPanel(p.list_,ix,ch);
   h+='<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:14px"><div class="pills" role="group" aria-label="תצוגה">'+
     [['class','לפי כיתה'],['teacher','לפי מורה']].map(([k,l])=>'<button type="button" data-act="p_mode" data-v="'+k+'" aria-pressed="'+(p.mode===k)+'">'+l+'</button>').join('')+'</div>'+
@@ -106,7 +116,7 @@ function viewList(){const p=P(),L=p.list;
   h+='<section class="card box"><h2>טיוטות</h2>'+(L.length?L.map(d=>{const on=d.applied_at&&!d.reverted_at;return '<div class="item '+(on?'s-assigned':d.reverted_at?'s-open':'s-asking')+'"><div class="t"><b>'+esc(d.name)+'</b><span class="tag '+(on?'assigned':d.reverted_at?'open':'asking')+'">'+(on?'פעילה מ־'+short(d.applied_at.slice(0,10)):d.reverted_at?'ההפעלה בוטלה '+short(d.reverted_at.slice(0,10)):'טיוטה')+'</span></div><div class="small muted">עודכנה '+short(d.updated_at.slice(0,10))+(d.updated_by?' · '+esc(d.updated_by):'')+'</div><div class="chips"><button class="btn sm" data-act="p_open" data-id="'+d.id+'">'+(on?'צפייה':'המשך עבודה')+'</button>'+(d.can_revert?'<button class="btn sm" style="background:var(--red)" data-act="p_revertl" data-id="'+d.id+'">ביטול ההפעלה</button>':'')+(on?'':'<button class="btn sec sm" data-act="p_del" data-id="'+d.id+'">מחיקה</button>')+'</div></div>'}).join(''):'<div class="empty">עוד אין טיוטות.</div>')+'</section>';
   return h}
 function listPanel(k,ix,ch){
-  if(k==='gaps')return '<section class="card box" id="pList"><h2>חוסרים: שיעורים בלי מורה</h2>'+(ix.gaps.length?'<div class="muted small">לחיצה פותחת את השעה במערכת של הכיתה.</div>'+ix.gaps.map(s=>'<button type="button" class="item s-open" style="border:0;text-align:right;cursor:pointer" data-act="p_goto" data-c="'+esc(s.classes[0]||'')+'" data-d="'+s.day+'" data-h="'+s.hour+'"><div class="t"><b>'+esc(s.classes.map(cls).join(', '))+' · יום '+dayName(s.day)+' · שעה '+s.hour+'</b><span class="tag open">חסר מורה</span></div><div class="small">'+esc(s.subject||'שיעור')+'</div></button>').join(''):'<div class="empty">אין חוסרים. כל השיעורים מאוישים.</div>')+'</section>';
+  if(k==='gaps')return '<section class="card box" id="pList"><h2>חוסרים: שיעורים שצריך לטפל בהם</h2>'+(ix.gaps.length?'<div class="muted small">שיעורים בלי מורה, ושיעורים של מורים בהיעדרות ממושכת. לחיצה פותחת את השעה במערכת של הכיתה.</div>'+ix.gaps.map(s=>'<button type="button" class="item s-open" style="border:0;text-align:right;cursor:pointer" data-act="p_goto" data-c="'+esc(s.classes[0]||'')+'" data-d="'+s.day+'" data-h="'+s.hour+'"><div class="t"><b>'+esc(s.classes.map(cls).join(', '))+' · יום '+dayName(s.day)+' · שעה '+s.hour+'</b><span class="tag open">'+(s.tid==null?'חסר מורה':esc(tshort(s.tid))+' נעדר/ת')+'</span></div><div class="small">'+esc(s.subject||'שיעור')+(s.tid!=null?' · '+esc(absTxt(longAbs()[s.tid])):'')+'</div></button>').join(''):'<div class="empty">אין חוסרים. כל השיעורים מאוישים.</div>')+'</section>';
   if(k==='confl')return '<section class="card box" id="pList"><h2>התנגשויות: מורה בשני מקומות באותה שעה</h2>'+(ix.confl.length?ix.confl.map(ls=>{const s=ls[0];return '<div class="item s-asking"><div class="t"><b>'+esc(tn(s.tid))+' · יום '+dayName(s.day)+' · שעה '+s.hour+'</b></div><div class="chips">'+ls.map(x=>'<button class="btn sec xs" data-act="p_goto" data-c="'+esc(x.classes[0]||'')+'" data-d="'+x.day+'" data-h="'+x.hour+'">'+esc((x.subject||'')+' · '+x.classes.map(cls).join(', '))+'</button>').join('')+'</div></div>'}).join(''):'<div class="empty">אין התנגשויות.</div>')+'</section>';
   return '<section class="card box" id="pList"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h2>השינויים לעומת המערכת היום</h2>'+(ch.length?'<button class="btn sec sm" data-act="p_copych">העתקת הרשימה (לתלמ"ש)</button>':'')+'</div>'+
     (ch.length?'<ul style="margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px">'+ch.map(c=>'<li>'+esc(changeTxt(c))+'</li>').join('')+'</ul>':'<div class="empty">עוד לא שינית כלום.</div>')+'</section>'}
@@ -122,18 +132,19 @@ function classView(ix,ro){const p=P(),C=S.data.classes||[];
     const liveHad=S.data.slots.some(s=>isL(s)&&s.day===d&&s.hour===h&&s.classes.includes(p.cls));
     const cl=gap||bad?'pc pc-red':chg||(!ls.length&&liveHad)?'pc pc-ch':ls.length?'pc':'pc pc-empty';
     return '<td class="'+cl+'"><button type="button" data-act="p_cell" data-c="'+esc(p.cls)+'" data-d="'+d+'" data-h="'+h+'" aria-label="'+esc(cellLbl(p.cls,d,h))+'">'+
-      (ls.length?ls.map(s=>'<span class="pl"><b>'+esc(s.subject||'שיעור')+'</b><span>'+(s.tid?esc(tshort(s.tid)):'<em>חסר מורה</em>')+'</span></span>').join(''):(liveHad?'<span class="muted small">בוטל</span>':''))+'</button></td>'});
+      (ls.length?ls.map(s=>'<span class="pl"><b>'+esc(s.subject||'שיעור')+'</b><span>'+(s.tid?(longAbs()[s.tid]?'<em>'+esc(tshort(s.tid))+' · נעדר/ת</em>':esc(tshort(s.tid))):'<em>חסר מורה</em>')+'</span></span>').join(''):(liveHad?'<span class="muted small">בוטל</span>':''))+'</button></td>'});
   return h}
 function teacherView(ix,ro){const p=P();
   const list=matchTeachers(p.tq||'').slice(0,p.tq?12:0);
   let h='<div class="combo" style="max-width:520px"><div class="field"><input type="text" id="pTq" data-act="p_tq" value="'+esc(p.tq||'')+'" placeholder="חיפוש מורה לפי שם" autocomplete="off" aria-label="חיפוש מורה"></div>'+
     (list.length?'<div class="pop" style="position:static;margin-top:6px">'+list.map(t=>'<button type="button" class="opt" data-act="p_tid" data-tid="'+t.id+'"><span class="av" style="background:'+AVC[t.id%AVC.length]+'">'+esc(initials(t.name))+'</span><span class="tx"><b>'+hl(t.name,p.tq)+'</b></span></button>').join('')+'</div>':'')+'</div>';
   if(!p.tid)return h+'<div class="empty">בחרו מורה כדי לראות את המערכת שלו/ה.</div>';
-  const mine=P().draft.slots.filter(s=>s.tid===p.tid),nL=mine.filter(isL).length;
+  const mine=P().draft.slots.filter(s=>s.tid===p.tid),nL=mine.filter(isL).length,la=longAbs()[p.tid];
+  if(la&&nL)h+='<div class="pwarn">'+esc(tn(p.tid))+' '+esc(absTxt(la))+'. השיעורים שלו/ה מסומנים באדום עד שמשבצים להם מחליפים, או לוחצים "פינוי כל השיעורים" ומשבצים אחד אחד.</div>';
   h+='<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h2>'+esc(tn(p.tid))+' · '+nL+' שיעורים</h2>'+(ro||!nL?'':'<button class="btn sec sm" data-act="p_free" data-tid="'+p.tid+'">פינוי כל השיעורים (חופשה, מילואים)</button>')+'</div>';
   h+=grid(null,(d,hh)=>{const here=(ix.byT[p.tid+'|'+d+'|'+hh]||[]),ls=here.filter(isL);
     if(!here.length)return '<td class="pc pc-empty"></td>';
-    const red=ls.length>1;
+    const red=ls.length>1||(la&&ls.length);
     return '<td class="'+(red?'pc pc-red':'pc')+'">'+here.map(s=>isL(s)?'<button type="button" data-act="p_goto" data-c="'+esc(s.classes[0]||'')+'" data-d="'+d+'" data-h="'+hh+'" aria-label="'+esc(cellLbl(s.classes[0]||'',d,hh))+'"><span class="pl"><b>'+esc(s.subject||'שיעור')+'</b><span>'+esc(s.classes.map(cls).join(', '))+'</span></span></button>':'<span class="pl pk-other"><span>'+esc(KLBL[s.kind]||s.kind)+'</span></span>').join('')+'</td>'});
   return h}
 function cellPanel(ix,ro){const p=P(),{c,d,h}=p.cell,ls=ix.byC[c+'|'+d+'|'+h]||[];
@@ -152,7 +163,7 @@ function cellPanel(ix,ro){const p=P(),{c,d,h}=p.cell,ls=ix.byC[c+'|'+d+'|'+h]||[
 function candList(L){const p=P(),q=p.q||'',ws=fold(q).split(' ').filter(Boolean);
   const all=S.data.teachers.filter(t=>t.id!==L.tid&&(!ws.length||ws.every(w=>fold(t.name).includes(w))));
   const rows=all.map(t=>({t,st:status(t.id,L.day,L.hour,L.k),knows:S.data.knows[t.id+'|'+(L.classes[0]||'')]})).sort((a,b)=>a.st.g-b.st.g||(b.knows?1:0)-(a.knows?1:0)||a.t.name.localeCompare(b.t.name,'he'));
-  const G={1:'פנויים בשעה הזו',2:'בשעה פרטנית, שהייה או תפקיד (השעה תתבטל)',3:'מלמדים בשעה הזו: ייווצר חוסר',4:'לא בבית הספר ביום הזה'};
+  const G={1:'פנויים בשעה הזו',2:'בשעה פרטנית, שהייה או תפקיד (השעה תתבטל)',3:'מלמדים בשעה הזו: ייווצר חוסר',4:'לא בבית הספר ביום הזה',5:'בהיעדרות ממושכת'};
   let h='<div class="card" style="padding:14px;box-shadow:none;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:10px"><b>מי ייכנס לשיעור?</b>'+
     '<input type="text" id="pQ" data-act="p_q" value="'+esc(q)+'" placeholder="הקלידו שם מורה" autocomplete="off" aria-label="חיפוש מורה">';
   if(p.confirm&&p.confirm.k===L.k){const t=p.confirm.tid,st=status(t,L.day,L.hour,L.k);
@@ -172,7 +183,7 @@ function revertPanel(D){
 function applyPanel(ix,ch){
   return '<div class="overlay" data-act="p_close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pApH"><div class="mhead" id="pApH">הפעלת המערכת החדשה</div><div class="mbody">'+
     '<div>'+ch.length+' שינויים ייכנסו לכלי מעכשיו. מילויי מקום שכבר עברו נשמרים כמו שהם. שיבוצים עתידיים לשיעורים שהשתנו יימחקו, ויופיעו שוב בלוח אם עדיין צריך מחליף.</div>'+
-    (ix.gaps.length?'<div class="pwarn">⚠ יש עוד '+ix.gaps.length+' שיעורים בלי מורה. אם מפעילים עכשיו, הם לא יופיעו במערכת בכלי.</div>':'')+
+    (()=>{const no=ix.gaps.filter(s=>s.tid==null).length,ab=ix.gaps.length-no;return (no?'<div class="pwarn">⚠ יש עוד '+no+' שיעורים בלי מורה. אם מפעילים עכשיו, הם לא יופיעו במערכת בכלי.</div>':'')+(ab?'<div class="pwarn">⚠ '+ab+' שיעורים עדיין של מורים בהיעדרות ממושכת. אחרי ההפעלה הם יופיעו כל יום בלוח כשיעורים פתוחים.</div>':'')})()+
     (ix.confl.length?'<div class="pwarn">⚠ יש '+ix.confl.length+' התנגשויות (מורה בשני מקומות).</div>':'')+
     '<div class="small muted">אם משהו לא מסתדר, אפשר לבטל את ההפעלה בכפתור "ביטול ההפעלה", והמערכת תחזור למה שהייתה. את אותם שינויים צריך להזין גם בתלמ"ש. רשימה מוכנה להעתקה נמצאת באריח "שינויים".</div></div>'+
     '<div class="mfoot"><button class="btn ok" data-act="p_applyok">הפעלה</button><button class="btn sec" data-act="p_x2">ביטול</button></div></div></div>'}
