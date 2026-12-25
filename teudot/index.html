@@ -407,9 +407,11 @@ function mismatch(level,text){const t=(text||'').trim();if(!level||!t)return '';
 const mmHtml=(lv,t)=>{const x=mismatch(lv,t);return x?'⚠ '+esc(x):''};
 function subjLevel(sid){const subj=SUBJECTS[S.subj],v=subj.skills.map(([m])=>rateOf(S.subj,m,sid)).filter(Boolean);if(subj.rated&&D.ach[S.subj+'|'+sid])v.push(+D.ach[S.subj+'|'+sid]);
   return v.length?(v.every(x=>x===4)?4:Math.min(...v)):0}
-function checksFor(sid,text){
+function checksFor(sid,text){if(!(text||'').trim())return '<span class="muted">עדיין לא נכתב</span>';
+  return checkList(sid,text).map(([c,l])=>'<span class="ck-'+c+'">'+(c==='ok'?'✓ ':'⚠ ')+esc(l)+'</span>').join('')}
+function checkList(sid,text){
   const t=(text||'').trim(),words=t?t.split(/\s+/).length:0,out=[];
-  if(!t)return '<span class="muted">עדיין לא נכתב</span>';
+  if(!t)return out;
   out.push(words<15?['warn','קצר מאוד ('+words+' מילים)']:words>80?['warn','ארוך ('+words+' מילים)']:['ok',words+' מילים']);
   // משפט שחוזר אצל תלמיד אחר באותו מקצוע
   const sents=t.split(/[.!?\n]+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=5);
@@ -424,7 +426,7 @@ function checksFor(sid,text){
   if(/[\[\]]/.test(t))out.push(['warn','נשאר חלק בסוגריים להשלמה']);
   {const mm=mismatch(subjLevel(sid),t);if(mm)out.push(['warn',mm])}
   if(/(^|[\s,.])(הוא|שלו|אותו|עליו)([\s,.]|$)/.test(t))out.push(['warn','ייתכן שכתוב בגוף שלישי. כותבים בגוף שני: הינך, שלך']);
-  return out.map(([c,l])=>'<span class="ck-'+c+'">'+(c==='ok'?'✓ ':'⚠ ')+esc(l)+'</span>').join('');
+  return out;
 }
 function notesHtml(){
   const subj=SUBJECTS[S.subj],st=stuList();
@@ -520,16 +522,36 @@ function vMechStu(){
 // ===== בקרה ואישור =====
 const CHECK_ROWS=[{cls:'ו׳1',stu:'איתן ישראלי',st:'pending',by:'המחנך'},{cls:'ו׳1',stu:'נועם לוי',st:'returned',part:'תורה · מילה מהמלמד',by:'מנהלת הבית'},{cls:'ו׳1',stu:'יהונתן כהן',st:'returned',part:'מלב אל לב',by:'מנהלת הבית'},{cls:'ו׳2',stu:'(דוגמה) תלמיד',st:'waiting',by:'—'},{cls:'ה׳1',stu:'(דוגמה) תלמיד',st:'approved',by:'הרב חגי'}];
 const CK={pending:['ממתינות לבדיקה','k-blue','s-warn'],returned:['הוחזרו לתיקון','k-red','s-bad'],approved:['אושרו','k-green','s-ok'],waiting:['טרם הוגשו','k-gray','']};
+/* מצב התעודה בבקרה: ברירת המחדל מהדוגמה, ומעליה מה שהמאשר עשה (נשמר ב-D כדי שביטול פעולה יחזיר גם אותו) */
+function ckRow(r){return Object.assign({},r,(D.ck||{})[r.stu]||{})}
 function vCheck(){
-  const list=CHECK_ROWS.filter(r=>r.st===S.bk);
+  const rows=CHECK_ROWS.map(ckRow),list=rows.filter(r=>r.st===S.bk);
   return topbar('<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+
-   '<div class="kpis">'+Object.entries(CK).map(([k,[t,c]])=>'<button type="button" class="kpi '+c+'" data-bk="'+k+'" aria-pressed="'+(S.bk===k)+'"><div><b>'+t+'</b><span class="go">הצג ←</span></div><span class="n">'+CHECK_ROWS.filter(r=>r.st===k).length+'</span></button>').join('')+'</div>'+
-   '<div class="list">'+(list.length?list.map((r,i)=>'<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+' · ':'')+esc(r.by)+'</span></div>'+
-     (r.st==='pending'?'<div class="chips"><button class="btnp sm" data-prev="s1">פתיחת התעודה</button><button class="btng sm" data-act="approve">אישור</button><button class="btng sm" data-act="return">החזרת חלק לתיקון</button></div>':'')+'</div>').join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
+   '<div class="kpis">'+Object.entries(CK).map(([k,[t,c]])=>'<button type="button" class="kpi '+c+'" data-bk="'+k+'" aria-pressed="'+(S.bk===k)+'"><div><b>'+t+'</b><span class="go">הצג ←</span></div><span class="n">'+rows.filter(r=>r.st===k).length+'</span></button>').join('')+'</div>'+
+   '<div class="card muted" style="font-size:14.5px">תיקון קטן (שגיאת כתיב, ניסוח, פיסוק) המאשר מתקן בעצמו ומאשר, והמורה שכתב מקבל הודעה על מה שתוקן. מחזירים למורה רק כשצריך לכתוב חלק מחדש.</div>'+
+   '<div class="list">'+(list.length?list.map(r=>{const st=STUDENTS.find(x=>x.name===r.stu);return '<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+' · ':'')+esc(r.by)+'</span></div>'+
+     (r.fixed&&r.fixed.length?'<div class="muted" style="font-size:14px">תוקן על ידי המאשר: '+esc(r.fixed.join(' · '))+'</div>':'')+
+     (r.st==='pending'&&st?'<div class="chips"><button class="btng sm" data-prev="'+st.id+'">פתיחת התעודה</button><button class="btnp sm" data-fixopen="'+st.id+'">בדיקה, תיקון ואישור</button><button class="btng sm" data-act="return">החזרה למורה לכתיבה מחדש</button></div>':'')+'</div>'}).join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
 }
+/* כל המלל שנכתב לתלמיד, במקום אחד: המאשר קורא, מתקן אם צריך, ומאשר */
+function fixParts(sid){const out=[['letter','מלב אל לב',D.letter[sid]||'',''],['tefila','תפילה באהבה',D.tefila[sid]||'','']];
+  [...MIDOT,...HERGELIM].forEach(([m,n])=>{const t=D.sumNote[sid+'|'+m];if(t)out.push(['sum|'+m,'מילה מהמחנך · '+n,t,mismatch(sumOf(sid,m),t)])});
+  Object.entries(SUBJECTS).forEach(([k,v])=>{const t=D.word[k+'|'+sid];if(t){const keep=S.subj;S.subj=k;const w=checkList(sid,t).filter(c=>c[0]==='warn').map(c=>c[1]).join(' · ');S.subj=keep;out.push(['word|'+k,v.n+' · '+v.wordLabel,t,w])}});
+  return out.filter(x=>x[2])}
+function openFix(sid){const s=STUDENTS.find(x=>x.id===sid),parts=fixParts(sid);
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>בדיקה, תיקון ואישור · '+esc(s.name)+'</h2><div class="muted">כל המלל שנכתב לתלמיד. אפשר לתקן כאן תיקון קטן, ואז לאשר. המורה שכתב יקבל הודעה על כל חלק שתוקן.</div>'+
+   (parts.length?parts.map(([k,l,t,w])=>'<label style="margin-top:12px">'+esc(l)+'<textarea data-fix="'+k+'" style="min-height:'+(k==='letter'?130:64)+'px">'+esc(t)+'</textarea></label>'+(w?'<div class="mmwarn">⚠ '+esc(w)+'</div>':'')).join(''):'<div class="card empty" style="margin-top:12px">עדיין לא נכתב מלל לתלמיד.</div>')+
+   '<div class="chips" style="margin-top:14px"><button class="btnp" data-fixsave="'+sid+'">'+(parts.length?'שמירת התיקונים ואישור':'אישור')+'</button><button class="btng" data-act="close">ביטול</button></div>';
+  ov.classList.add('on')}
+function saveFix(sid){const s=STUDENTS.find(x=>x.id===sid),parts=fixParts(sid),ch=[];
+  const vals={};ovc.querySelectorAll('[data-fix]').forEach(t=>vals[t.dataset.fix]=t.value.trim());
+  parts.forEach(([k,l,t])=>{if(k in vals&&vals[k]!==t.trim())ch.push([k,l,vals[k]])});
+  act((ch.length?'תיקון ואישור':'אישור')+' · '+s.name,()=>{ch.forEach(([k,,v])=>{const [a,b]=k.split('|');if(a==='letter')D.letter[sid]=v;else if(a==='tefila')D.tefila[sid]=v;else if(a==='sum')D.sumNote[sid+'|'+b]=v;else D.word[b+'|'+sid]=v});
+    (D.ck=D.ck||{})[s.name]={st:'approved',by:'מנהלת הבית',fixed:ch.map(c=>c[1])}});
+  closeOv();render();toast(ch.length?'התעודה אושרה. תוקנו '+ch.length+' חלקים, והמורים שכתבו יקבלו הודעה (בגרסה המלאה)':'התעודה אושרה')}
 function openReturn(){
   const parts=['מלב אל לב...','תפילה באהבה','מידות והליכות','הרגלי למידה',...Object.values(SUBJECTS).map(v=>v.n+' · '+(v.kind==='skills'?'הערכות, יעד, צעד ומילה':v.rated?'הערכה ו'+v.wordLabel:v.wordLabel))];
-  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>החזרת חלק לתיקון</h2><div class="muted">החלק חוזר רק למי שכתב אותו. שאר התעודה ממשיכה להתקדם.</div>'+
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>החזרה למורה לכתיבה מחדש</h2><div class="muted">רק כשצריך לכתוב חלק מחדש. תיקון קטן אפשר לעשות לבד ב\"בדיקה, תיקון ואישור\". החלק חוזר רק למי שכתב אותו, ושאר התעודה ממשיכה להתקדם.</div>'+
    '<label style="margin-top:12px">איזה חלק<select>'+parts.map(p=>'<option>'+esc(p)+'</option>').join('')+'</select></label><label style="margin-top:10px">מה לתקן<textarea placeholder="הערה למורה"></textarea></label>'+
    '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="return-send">שליחה</button><button class="btng" data-act="close">ביטול</button></div>';
   ov.classList.add('on');
@@ -745,6 +767,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.msum){const [sid,m]=b.dataset.msum.split('|'),nv=sumOf(sid,m)>1?sumOf(sid,m)-1:4,k=sid+'|'+m;act('הערכה מסכמת "'+LEVELS[nv]+'" · '+sName(sid)+' · '+mName(m),()=>{if(nv===suggest(sid,m))delete D.sum[k];else D.sum[k]=nv});return render()}
   if(b.dataset.mtab){S.mtab=b.dataset.mtab;S.msort='';return render()}
   if(b.dataset.msort){S.msort=S.msort===b.dataset.msort?'':b.dataset.msort;return render()}
+  if(b.dataset.fixopen)return openFix(b.dataset.fixopen);
+  if(b.dataset.fixsave)return saveFix(b.dataset.fixsave);
   if(b.dataset.sug)return openSug(b.dataset.sug,b.dataset.ssid,b.dataset.sm);
   if(b.dataset.usesug)return useSug(b);
   if(b.dataset.card)return openCard(b.dataset.card);
@@ -757,7 +781,6 @@ document.addEventListener('click',e=>{
   if(a==='back'){S.stu=null;return render()}
   if(a==='print')return window.print();
   if(a==='docx')return makeDocx();
-  if(a==='approve')return toast('בגרסה המלאה: התעודה עוברת לאישור הרב חגי');
   if(a==='return')return openReturn();
   if(a==='return-send'){closeOv();return toast('בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
   if(a==='soon')return toast('העריכה תיפתח בחיבור לנתונים');
