@@ -263,8 +263,8 @@ const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},lette
   // מילוי חלקי של המקצוע הראשון, כדי לראות תאים מלאים וריקים
   D.rate.torah={};[...MIDOT,...HERGELIM].forEach(([m],i)=>{D.rate.torah[m]={};STUDENTS.forEach((s,j)=>{if((i+j)%4===0&&j<6)D.rate.torah[m][s.id]=[4,3,3,2][(i+j)%4]})});
   D.rate.ivrit={};SUBJECTS.ivrit.skills.forEach(([m],i)=>{D.rate.ivrit[m]={};STUDENTS.forEach((s,j)=>{if(j<6)D.rate.ivrit[m][s.id]=[4,3,3,2][(i+j)%4]})});
-  D.goal['ivrit|s1']=SUBJECTS.ivrit.goals[0];D.step['ivrit|s1']=SUBJECTS.ivrit.steps[0];D.tefila.s1='איתן מתפלל בכוונה ובשמחה, ומשתתף בקול בתפילה המשותפת.';
-  D.word['torah|s1']='איתן מגלה עניין בלימוד התורה ושמח להשתתף בשיח. ניכר שהוא מבין היטב את רצף הסיפור, וכעת חשוב להמשיך ולחזק את היכולת להסביר את הרעיונות במילים שלו.';
+  D.goal['ivrit|s1']=SUBJECTS.ivrit.goals[0];D.step['ivrit|s1']=SUBJECTS.ivrit.steps[0];D.tefila.s1='הינך מתפלל בכוונה ובשמחה, ומשתתף בקול בתפילה המשותפת.';
+  D.word['torah|s1']='איתן היקר, הינך מגלה עניין בלימוד התורה ושמח להשתתף בשיח. ניכר שהינך מבין היטב את רצף הסיפור. כעת חשוב שתמשיך לחזק את היכולת להסביר את הרעיונות במילים שלך. יישר כוח, והמשך כך!';
   D.letter.s1='איתן היקר,\nבמהלך המחצית ראיתי אותך מתקדם ומתפתח, מגלה סקרנות ורצון ללמוד, ומשקיע מאמץ גם כשלא הכול פשוט.\n\nבהערכה ובאמונה,\nהמחנך';
 })();
 const rateOf=(subj,m,sid)=>((D.rate[subj]||{})[m]||{})[sid]||0;
@@ -352,23 +352,23 @@ function gridHtml(){
    מאגר משפטים קבוע, בלי בינה מלאכותית. ההצעה נבנית מהנתונים שכבר הוזנו לתלמיד, בגוף שני, לפי המבנה:
    פנייה אל התלמיד ← פתיחה בטוב ← מה דורש חיזוק ← הדרכה מה לעשות ← סיום חיובי. המורה בוחר הצעה ועורך אותה. */
 const PHR={
- m1:['אתה פונה למורים ולצוות בכבוד ובדרך ארץ','חשוב שתקפיד לפנות למבוגרים בכבוד גם ברגעים של אי־הסכמה','לפני שאתה מגיב, עצור רגע ובחר מילים מכבדות'],
- m2:['אתה נוהג בחבריך בכבוד ובנועם','חשוב שתשמור על שפה מכבדת כלפי חבריך גם בזמן ויכוח','כשמשהו מפריע לך, אמור אותו בנחת או פנה למבוגר'],
- m4:['אתה שותף טוב בעבודה בקבוצה ותורם לה מכוחותיך','בעבודה בקבוצה חשוב שתיתן מקום גם לדעות של חבריך','במשימה קבוצתית, הקשב קודם להצעה של חבר ורק אחר כך הצע את שלך'],
- m5:['אתה מקפיד להגיע בזמן','חשוב שתקפיד להגיע בזמן לתחילת היום ולשיעורים','היכנס לכיתה מיד עם הצלצול והכן את הציוד על השולחן'],
- m6:['אתה מכבד את כללי בית הספר ואת ערכיו','חשוב שתקפיד יותר על כללי בית הספר','בחר כלל אחד שקשה לך בו, והקפד עליו במיוחד בשבועות הקרובים'],
- h1:['אתה מבצע את המשימות ברצינות ועד סופן','חשוב שתשלים את המשימות שניתנות בשיעור ובבית','התחל כל משימה מיד כשהיא ניתנת, ובקש עזרה כשאתה נתקע'],
- h2:['אתה מגיע מאורגן, והציוד שלך מוכן ללמידה','חשוב שתגיע לשיעור עם כל הציוד הדרוש','סדר את התיק בערב לפי מערכת השעות'],
- h3:['אתה מקשיב בשיעורים ותורם להם מהמחשבות שלך','חשוב שתקשיב יותר בשיעור ותיקח בו חלק','הצב לעצמך מטרה להשתתף לפחות פעם אחת בכל שיעור'],
- h4:['אתה מתמיד בלמידה ומנצל היטב את זמן השיעור','חשוב שתנצל טוב יותר את זמן הלמידה בשיעור','חלק את המשימה לחלקים קטנים, וסיים חלק אחד בכל פעם'],
- h5:['אתה לוקח אחריות על הלמידה שלך ועובד באופן עצמאי','חשוב שתיקח יותר אחריות על הלמידה שלך','נסה קודם בכוחות עצמך, ורק אחר כך בקש עזרה']};
+ m1:['הינך פונה למורים ולצוות בכבוד ובדרך ארץ','חשוב שתקפיד לפנות למבוגרים בכבוד גם ברגעים של אי־הסכמה','לפני שאתה מגיב, עצור רגע ובחר מילים מכבדות'],
+ m2:['הינך נוהג בחבריך בכבוד ובנועם','חשוב שתשמור על שפה מכבדת כלפי חבריך גם בזמן ויכוח','כשמשהו מפריע לך, אמור אותו בנחת או פנה למבוגר'],
+ m4:['הינך שותף טוב בעבודה בקבוצה ותורם לה מכוחותיך','בעבודה בקבוצה חשוב שתיתן מקום גם לדעות של חבריך','במשימה קבוצתית, הקשב קודם להצעה של חבר ורק אחר כך הצע את שלך'],
+ m5:['הינך מקפיד להגיע בזמן','חשוב שתקפיד להגיע בזמן לתחילת היום ולשיעורים','היכנס לכיתה מיד עם הצלצול והכן את הציוד על השולחן'],
+ m6:['הינך מכבד את כללי בית הספר ואת ערכיו','חשוב שתקפיד יותר על כללי בית הספר','בחר כלל אחד שקשה לך בו, והקפד עליו במיוחד בשבועות הקרובים'],
+ h1:['הינך מבצע את המשימות ברצינות ועד סופן','חשוב שתשלים את המשימות שניתנות בשיעור ובבית','התחל כל משימה מיד כשהיא ניתנת, ובקש עזרה כשאתה נתקע'],
+ h2:['הינך מגיע מאורגן, והציוד שלך מוכן ללמידה','חשוב שתגיע לשיעור עם כל הציוד הדרוש','סדר את התיק בערב לפי מערכת השעות'],
+ h3:['הינך מקשיב בשיעורים ותורם להם מהמחשבות שלך','חשוב שתקשיב יותר בשיעור ותיקח בו חלק','הצב לעצמך מטרה להשתתף לפחות פעם אחת בכל שיעור'],
+ h4:['הינך מתמיד בלמידה ומנצל היטב את זמן השיעור','חשוב שתנצל טוב יותר את זמן הלמידה בשיעור','חלק את המשימה לחלקים קטנים, וסיים חלק אחד בכל פעם'],
+ h5:['הינך לוקח אחריות על הלמידה שלך ועובד באופן עצמאי','חשוב שתיקח יותר אחריות על הלמידה שלך','נסה קודם בכוחות עצמך, ורק אחר כך בקש עזרה']};
 const SUG_OPEN=['ניכרת ההשקעה שלך במחצית הזו.','נעים לראות אותך לומד ומתקדם.','המחצית הזו הייתה עבורך זמן של צמיחה.'];
 const SUG_CLOSE=['יש בך כוחות גדולים. עלה והצלח!','המשך כך, והצלחה רבה בהמשך הדרך.','יישר כוח על המאמץ, ובהצלחה רבה!'];
 /* אוסף חוזקות ונקודות לחיזוק: [רמה, משפט חיובי, משפט לחיזוק, הדרכה] */
 function sugItems(kind,sid){const out=[];
   if(kind==='letter')[...MIDOT,...HERGELIM].forEach(([m])=>{const v=sumOf(sid,m);if(v&&PHR[m])out.push([v,...PHR[m]])});
   else{const subj=SUBJECTS[S.subj];
-    subj.skills.forEach(([m,n],i)=>{const v=rateOf(S.subj,m,sid);if(v)out.push([v,['אתה מגלה שליטה יפה ב','אתה מתקדם יפה ב','אתה משקיע ומצליח ב'][i%3]+n,'ב'+n+' נדרש לך עוד תרגול',subj.steps[0]||'תרגול קצר וקבוע בבית יקדם אותך'])});
+    subj.skills.forEach(([m,n],i)=>{const v=rateOf(S.subj,m,sid);if(v)out.push([v,['הינך מגלה שליטה יפה ב','הינך מתקדם יפה ב','הינך משקיע ומצליח ב'][i%3]+n,'ב'+n+' נדרש לך עוד תרגול',subj.steps[0]||'תרגול קצר וקבוע בבית יקדם אותך'])});
     if(subj.rated&&D.ach[S.subj+'|'+sid]){const v=+D.ach[S.subj+'|'+sid];out.push([v,'ההישגים שלך ב'+subj.n+' יפים','ב'+subj.n+' נדרשים לך עוד חיזוק ותרגול','חזור בבית על מה שנלמד בשיעור, מעט בכל פעם'])}
     [...MIDOT,...HERGELIM].forEach(([m])=>{const v=rateOf(S.subj,m,sid);if(v&&PHR[m])out.push([v,...PHR[m]])})}
   return out}
@@ -378,13 +378,13 @@ function suggestText(kind,sid,m){
     return v>=3?[p[0]+'. המשך כך!','כל הכבוד: '+p[0]+'.',p[0]+', וזה משמח מאוד.']:[p[1]+'. '+p[2]+'.',p[2]+', וכך תתקדם.','יש בך הכוחות לכך: '+p[2]+'.']}
   const it=sugItems(kind,sid),good=it.filter(x=>x[0]>=3).sort((a,b)=>b[0]-a[0]),weak=it.filter(x=>x[0]<=2).sort((a,b)=>a[0]-b[0]);
   return [0,1,2].map(i=>{const g=good.length?good[i%good.length]:null,g2=good.length>1?good[(i+1)%good.length]:null,wk=weak.length?weak[i%weak.length]:null;
-    return first+' היקר,'+(kind==='letter'?'\n':' ')+SUG_OPEN[i]+' '+(g?g[1]+(g2?', ו'+g2[1].replace(/^אתה /,''):'')+'.':'[מה הולך לך טוב]')+' '+
+    return first+' היקר,'+(kind==='letter'?'\n':' ')+SUG_OPEN[i]+' '+(g?g[1]+(g2?', ו'+g2[1].replace(/^הינך /,''):'')+'.':'[מה הולך לך טוב]')+' '+
       (wk?wk[2]+'. '+wk[3]+'.':(it.length?'':'[מה דורש חיזוק, ומה כדאי לעשות] '))+(wk||!it.length?' ':'')+SUG_CLOSE[i]}).map(t=>t.replace(/ {2,}/g,' ').replace(/ \n/g,'\n'))}
 function openSug(kind,sid,m){const list=suggestText(kind,sid,m),s=STUDENTS.find(x=>x.id===sid);
   const title=kind==='letter'?'מלב אל לב':kind==='sumnote'?'התייחסות אישית · '+mName(m):SUBJECTS[S.subj].wordLabel;
   ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>הצעות ניסוח · '+esc(title)+'</h2><div class="muted">'+esc(s.name)+' · ההצעות נבנות מהנתונים שהוזנו, ממאגר משפטים קבוע (בלי בינה מלאכותית). בוחרים הצעה ועורכים אותה בקול שלך. חלק בסוגריים מרובעים מחכה להשלמה שלך.</div>'+
    '<div class="list" style="margin-top:12px">'+list.map((t,i)=>'<div class="card item" style="white-space:pre-wrap"><div>'+esc(t)+'</div><div class="chips" style="margin-top:8px"><button class="btnp sm" data-usesug="'+i+'" data-skind="'+kind+'" data-ssid="'+sid+'" data-sm="'+(m||'')+'">שימוש בהצעה</button></div></div>').join('')+'</div>'+
-   '<div class="muted" style="margin-top:10px;font-size:13.5px">מבנה מומלץ: פנייה אל התלמיד, פתיחה בטוב, מה דורש חיזוק, מה כדאי לעשות, וסיום חיובי. כותבים בגוף שני.</div>';
+   '<div class="muted" style="margin-top:10px;font-size:13.5px">מבנה מומלץ: פנייה אל התלמיד, פתיחה בטוב, מה דורש חיזוק, מה כדאי לעשות, וסיום חיובי. כותבים בגוף שני, בלשון "הינך".</div>';
   ov.classList.add('on')}
 function useSug(b){const kind=b.dataset.skind,sid=b.dataset.ssid,m=b.dataset.sm,t=suggestText(kind,sid,m)[+b.dataset.usesug];
   act('הצעת ניסוח · '+sName(sid),()=>{if(kind==='letter')D.letter[sid]=t;else if(kind==='sumnote')D.sumNote[sid+'|'+m]=t;else D.word[S.subj+'|'+sid]=t});closeOv();render();toast('ההצעה הוכנסה. כדאי לערוך אותה בקול שלך')}
@@ -403,6 +403,7 @@ function checksFor(sid,text){
   if(/ {2,}|\s[,.]/.test(t))out.push(['warn','רווח מיותר']);
   if(!t.startsWith(STUDENTS.find(x=>x.id===sid).name.split(' ')[0]))out.push(['warn','אין פנייה אל התלמיד בשמו בפתיחה']);
   if(/[\[\]]/.test(t))out.push(['warn','נשאר חלק בסוגריים להשלמה']);
+  if(/(^|[\s,.])(הוא|שלו|אותו|עליו)([\s,.]|$)/.test(t))out.push(['warn','ייתכן שכתוב בגוף שלישי. כותבים בגוף שני: הינך, שלך']);
   return out.map(([c,l])=>'<span class="ck-'+c+'">'+(c==='ok'?'✓ ':'⚠ ')+esc(l)+'</span>').join('');
 }
 function notesHtml(){
@@ -476,12 +477,12 @@ function vMechStu(){
     return '<tr><td class="rh">'+esc(n)+'</td><td style="font-size:13.5px;text-align:right">'+esc(mkTxt(s.id,m))+'</td>'+
     '<td>'+(marks.length?marks.map(x=>'<div style="font-size:13px">'+esc(x.t)+': <span class="lvtag" data-v="'+x.v+'">'+LEVELS[x.v]+'</span></div>').join(''):'<span class="muted" style="font-size:13px">לא סימנו</span>')+'</td>'+
     '<td><select data-sum="'+m+'" style="min-width:250px">'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+LEVELS[v]+(v===sg?' (מפת הכיתה)':'')+'</option>').join('')+'</select>'+(own?'<div style="font-size:12.5px;color:var(--orange-ink)">שונה מברירת המחדל</div>':'')+'</td>'+
-    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר, בגוף שני"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button></td></tr>'}).join('')+'</table></div>';
+    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button></td></tr>'}).join('')+'</table></div>';
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
    '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
    '<div class="card"><h2>מלב אל לב...</h2><div class="muted">המכתב האישי שפותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea><div class="chips" style="margin-top:8px"><button type="button" class="btng sm" data-sug="letter" data-ssid="'+s.id+'">הצעות ניסוח</button></div></div>'+
-   '<div class="card"><h2>תפילה באהבה</h2><div class="muted">הערכה לתפילה, נפרדת מהמידות ומהרגלי הלמידה. התייחסות אישית בלבד.</div><textarea data-tefila="'+s.id+'" style="min-height:110px;margin-top:10px">'+esc(D.tefila[s.id]||'')+'</textarea>'+
+   '<div class="card"><h2>תפילה באהבה</h2><div class="muted">הערכה לתפילה, נפרדת מהמידות ומהרגלי הלמידה. התייחסות אישית בלבד.</div><textarea data-tefila="'+s.id+'" placeholder="בגוף שני: הינך מתפלל…" style="min-height:110px;margin-top:10px">'+esc(D.tefila[s.id]||'')+'</textarea>'+
    '<div class="chips" style="margin-top:10px"><button class="btnp sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>';
 }
 
