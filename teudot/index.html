@@ -396,6 +396,31 @@ function openSug(kind,sid,m){const list=suggestText(kind,sid,m),s=STUDENTS.find(
   ov.classList.add('on')}
 function useSug(b){const kind=b.dataset.skind,sid=b.dataset.ssid,m=b.dataset.sm,t=suggestText(kind,sid,m)[+b.dataset.usesug];
   act('הצעת ניסוח · '+sName(sid),()=>{if(kind==='letter')D.letter[sid]=t;else if(kind==='sumnote')D.sumNote[sid+'|'+m]=t;else D.word[S.subj+'|'+sid]=t});closeOv();render();toast('ההצעה הוכנסה. כדאי לערוך אותה בקול שלך')}
+/* ===== בדיקה חכמה והצעת צעד בבינה מלאכותית (משוב הרב חגי) =====
+   לפני השליחה מחליפים את שמות תלמידי הכיתה במילה "התלמיד". נשלחים רק המשפט, הרמה ושם המדד או המקצוע. בלי שם תלמיד, כיתה או מורה.
+   השרת (supabase/functions/teudot-ai) בודק כניסה תקפה ולא שומר דבר. */
+const AI_TIP='נשלחים לבינה המלאכותית רק המשפט והרמה, בלי שם התלמיד, הכיתה או המורה';
+function anon(text){let t=String(text||'');
+  STUDENTS.forEach(s=>s.name.split(' ').forEach(w=>{if(w.length>1)t=t.replace(new RegExp('(^|[^א-ת])([ולש]?)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![א-ת])','g'),'$1$2התלמיד')}));
+  return t.replace(/\d{7,}/g,'').replace(/(התלמיד\s+)+התלמיד/g,'התלמיד')}
+async function aiCall(body){const se=window.KRAuth&&KRAuth.session&&KRAuth.session();if(!se||!se.token)throw new Error('צריך להיכנס מחדש כדי להשתמש בבדיקה החכמה');
+  const r=await fetch(CFG.url+'/functions/v1/teudot-ai',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{phone:se.phone+'~'+se.token}))});
+  const j=await r.json().catch(()=>({error:'http'}));
+  if(j.error)throw new Error({rate:'נעשו הרבה בדיקות בשעה האחרונה. אפשר לנסות שוב בעוד כמה דקות',forbidden:'אין הרשאה לבדיקה החכמה',off:'הבדיקה החכמה כבויה כרגע',no_key:'הבדיקה החכמה עוד לא הוגדרה בשרת'}[j.error]||'הבדיקה החכמה לא זמינה כרגע');return j}
+async function aiCheck(b){const [kind,sid,m]=b.dataset.ai.split('|'),isW=kind==='word';
+  const el=document.querySelector(isW?'[data-word="'+sid+'"]':'[data-sumnote="'+m+'"]'),box=document.getElementById(isW?'ai-w-'+sid:'ai-s-'+m),text=(el&&el.value||'').trim();
+  const lv=isW?subjLevel(sid):sumOf(sid,m);
+  if(!text)return toast('אין עדיין מלל לבדוק');if(!lv)return toast('אין עדיין הערכה להשוות אליה');
+  b.disabled=true;box.className='mmwarn';box.textContent='בודק…';
+  try{const r=await aiCall({task:'check',area:isW?'הישגים לימודיים':MIDOT.some(x=>x[0]===m)?'מידות והליכות':'הרגלי למידה',item:isW?SUBJECTS[S.subj].n:mName(m),level:LEVELS[lv],text:anon(text)});
+    box.className=r.fits?'ck-ok':'mmwarn';box.style.fontSize='12.5px';box.textContent=r.fits?'✓ בדיקה חכמה: המלל תואם את ההערכה':'⚠ בדיקה חכמה: '+(r.note||'המלל לא תואם את ההערכה. כדאי לבדוק')}
+  catch(e){box.textContent=e.message}b.disabled=false}
+async function aiStep(b){const sid=b.dataset.aistep,el=document.querySelector('[data-goal="'+sid+'"]'),goal=(el&&el.value||'').trim();
+  if(!goal)return toast('כותבים קודם יעד, ואז אפשר לקבל הצעה לצעד');
+  b.disabled=true;const old=b.textContent;b.textContent='חושב…';
+  try{const r=await aiCall({task:'step',item:SUBJECTS[S.subj].n,grade:S.grade,goal:anon(goal)});if(!r.step)throw new Error('לא התקבלה הצעה');
+    const k=S.subj+'|'+sid;act('יעד וצעד מוצע · '+sName(sid),()=>{D.goal[k]=goal;D.step[k]=r.step});render();toast('הצעד הוצע לפי היעד. אפשר לערוך')}
+  catch(e){b.disabled=false;b.textContent=old;toast(e.message)}}
 function goalSug(sid){const subj=SUBJECTS[S.subj],sk=subj.skills.map(([m,n])=>[rateOf(S.subj,m,sid)||9,n]).sort((a,b)=>a[0]-b[0]);
   const score=b=>{const i=sk.findIndex(([,n])=>b.k&&new RegExp(b.k).test(n));return i<0?(b.k?50:5):i*10+sk[i][0]};
   return subj.bank.map(b=>({...b,why:(sk.find(([v,n])=>b.k&&new RegExp(b.k).test(n)&&v<9)||[])[1]||''})).sort((a,b)=>score(a)-score(b)).slice(0,3)}
@@ -440,11 +465,12 @@ function notesHtml(){
       (subj.kind==='skills'?'<label>היעד הבא שלי<textarea data-goal="'+s.id+'" style="min-height:58px" placeholder="בוחרים מההצעות, עורכים, או כותבים יעד משלך">'+esc(g)+'</textarea></label>'+
       '<div class="sugs"><span class="muted">הצעות לפי הנתונים:</span>'+goalSug(s.id).map(b=>'<button type="button" class="chip btn sug" data-pickgoal="'+s.id+'" data-g="'+esc(b.g)+'" aria-pressed="'+(b.g===g)+'">'+esc(b.g)+(b.why?' <i>('+esc(b.why)+')</i>':'')+'</button>').join('')+'</div>'+
       '<label style="margin-top:10px">הצעד הראשון שלי בדרך אל היעד<textarea data-step="'+s.id+'" style="min-height:58px" placeholder="נגזר מהיעד שנבחר, ואפשר לערוך">'+esc(p)+'</textarea></label>'+
+      '<div class="sugs"><button type="button" class="btng sm" data-aistep="'+s.id+'" title="'+AI_TIP+'">הצעת צעד ליעד שכתבתי</button></div>'+
       (()=>{const b=subj.bank.find(x=>x.g===g);return b&&b.s!==p?'<div class="sugs"><span class="muted">הצעד שנגזר מהיעד:</span><button type="button" class="chip btn sug" data-pickstep="'+s.id+'" data-g="'+esc(b.s)+'">'+esc(b.s)+'</button></div>':''})()+
-      '<div class="muted" style="font-size:13.5px;margin:4px 0 10px">בחירת יעד מההצעות ממלאת גם את הצעד הראשון שלו. את שניהם אפשר לערוך, או לכתוב לבד.</div>':'')+
+      '<div class="muted" style="font-size:13.5px;margin:4px 0 10px">בחירת יעד מההצעות ממלאת גם את הצעד הראשון שלו. את שניהם אפשר לערוך, או לכתוב לבד. ליעד שכתבת לבד, הכפתור מציע צעד בבינה מלאכותית. נשלח רק היעד, בלי שם התלמיד.</div>':'')+
       (subj.rated?'<label>הערכה מסכמת'+(subj.stars?' (מוצגת בכוכבים)':'')+'<select data-ach="'+s.id+'"><option value="">לבחירה…</option>'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(+D.ach[k]===v?' selected':'')+'>'+LEVELS[v]+(subj.stars?' '+STARS(v):'')+'</option>').join('')+'</select></label>':'')+
       '<label style="margin-top:10px">'+subj.wordLabel+'<textarea data-word="'+s.id+'" placeholder="פנייה אל התלמיד בגוף שני: פתיחה בטוב, מה דורש חיזוק, מה כדאי לעשות, וסיום חיובי">'+esc(D.word[k]||'')+'</textarea></label>'+
-      '<div class="chips" style="margin:6px 0"><button type="button" class="btng sm" data-sug="word" data-ssid="'+s.id+'">הצעות ניסוח</button></div>'+
+      '<div class="chips" style="margin:6px 0"><button type="button" class="btng sm" data-sug="word" data-ssid="'+s.id+'">הצעות ניסוח</button><button type="button" class="btng sm" data-ai="word|'+s.id+'" title="'+AI_TIP+'">בדיקה חכמה</button></div><div id="ai-w-'+s.id+'"></div>'+
       '<div class="checks" id="ck-'+s.id+'">'+checksFor(s.id,D.word[k])+'</div>'+
      '</div><div class="side"><h4>הנתונים של '+esc(s.name.split(' ')[0])+' ב'+subj.n+'</h4>'+sk+
       '<h4 style="margin-top:6px">מידות והרגלים שדורשים חיזוק</h4><div>'+(weak.length?esc(weak.join(' · ')):'<span class="muted">אין</span>')+'</div>'+
@@ -510,7 +536,7 @@ function vMechStu(){
     return '<tr><td class="rh">'+esc(n)+'</td><td style="font-size:13.5px;text-align:right">'+esc(mkTxt(s.id,m))+'</td>'+
     '<td>'+(marks.length?marks.map(x=>'<div style="font-size:13px">'+esc(x.t)+': <span class="lvtag" data-v="'+x.v+'">'+LEVELS[x.v]+'</span></div>').join(''):'<span class="muted" style="font-size:13px">לא סימנו</span>')+'</td>'+
     '<td><select data-sum="'+m+'" style="min-width:250px">'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+LEVELS[v]+(v===sg?' (מפת הכיתה)':'')+'</option>').join('')+'</select>'+(own?'<div style="font-size:12.5px;color:var(--orange-ink)">שונה מברירת המחדל</div>':'')+'</td>'+
-    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button>'+'<div class="mmwarn" id="mm-'+m+'">'+mmHtml(cur,D.sumNote[s.id+'|'+m])+'</div></td></tr>'}).join('')+'</table></div>';
+    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button> <button type="button" class="btng sm" style="margin-top:4px" data-ai="sum|'+s.id+'|'+m+'" title="'+AI_TIP+'">בדיקה חכמה</button><div id="ai-s-'+m+'"></div>'+'<div class="mmwarn" id="mm-'+m+'">'+mmHtml(cur,D.sumNote[s.id+'|'+m])+'</div></td></tr>'}).join('')+'</table></div>';
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
    '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
@@ -767,6 +793,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.msum){const [sid,m]=b.dataset.msum.split('|'),nv=sumOf(sid,m)>1?sumOf(sid,m)-1:4,k=sid+'|'+m;act('הערכה מסכמת "'+LEVELS[nv]+'" · '+sName(sid)+' · '+mName(m),()=>{if(nv===suggest(sid,m))delete D.sum[k];else D.sum[k]=nv});return render()}
   if(b.dataset.mtab){S.mtab=b.dataset.mtab;S.msort='';return render()}
   if(b.dataset.msort){S.msort=S.msort===b.dataset.msort?'':b.dataset.msort;return render()}
+  if(b.dataset.ai)return aiCheck(b);
+  if(b.dataset.aistep)return aiStep(b);
   if(b.dataset.fixopen)return openFix(b.dataset.fixopen);
   if(b.dataset.fixsave)return saveFix(b.dataset.fixsave);
   if(b.dataset.sug)return openSug(b.dataset.sug,b.dataset.ssid,b.dataset.sm);
