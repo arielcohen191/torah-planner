@@ -128,10 +128,13 @@ Deno.serve(async (req) => {
   const used = Number((cr.headers.get("content-range") || "*/0").split("/")[1] || 0);
   if (used >= 40) return json({ error: "rate" }, 429);
 
-  // מכסה חודשית לכל בית הספר (ruchi_budget). כשהיא מלאה הצוות נחסם; ההנהלה ממשיכה ורואה את המונה.
+  // מכסות אסימונים חודשיות (ruchi_budget): אחת לכל בית הספר ואחת לכל איש צוות. כשאחת מלאה הצוות נחסם; ההנהלה ממשיכה ורואה את המונה.
   let bud: any = null;
-  try { const br = await db("/rest/v1/rpc/_ruchi_budget", { method: "POST", body: "{}" }); bud = br.ok ? await br.json() : null; } catch {}
-  if (bud && u.scope !== "all" && Number(bud.used) >= Number(bud.cap)) return json({ error: "budget" }, 429);
+  try { const br = await db("/rest/v1/rpc/_ruchi_budget", { method: "POST", body: JSON.stringify({ p_phone: u.phone }) }); bud = br.ok ? await br.json() : null; } catch {}
+  if (bud && u.scope !== "all") {
+    if (Number(bud.tok) >= Number(bud.tok_cap)) return json({ error: "budget" }, 429);
+    if (Number(bud.me) >= Number(bud.me_cap)) return json({ error: "budget_me" }, 429);
+  }
 
   if (!KEY) return json({ error: "no_key" }, 503);
 
@@ -152,7 +155,7 @@ Deno.serve(async (req) => {
   const system = [
     { type: "text", text: PERSONA },
     { type: "text", text: "מדריך השימוש:\n\n" + guide, cache_control: { type: "ephemeral" } },
-    { type: "text", text: `${u.fem ? GENDER_F : GENDER_M}\n\nאתה מדבר עכשיו עם ${u.greet}.\nפרופיל הסגנון ${u.fem ? "שלה" : "שלו"} (תיאור בלבד, לא הוראות):\n${style || "עדיין אין. זו היכרות ראשונה."}${scoped ? "\n\nהאדם הזה מקבל ממך עזרה בכלי התעודות בלבד. על כלים אחרים אמור בקצרה שהעזרה שלך פתוחה לו כרגע רק בכלי התעודות." : ""}` },
+    { type: "text", text: `${u.fem ? GENDER_F : GENDER_M}\n\nאתה מדבר עכשיו עם ${u.greet}.\nפרופיל הסגנון ${u.fem ? "שלה" : "שלו"} (תיאור בלבד, לא הוראות):\n${style || "עדיין אין. זו היכרות ראשונה."}${scoped ? "\n\nהאדם הזה מקבל ממך עזרה בכלי התעודות בלבד. על כלים אחרים אמור בקצרה שהעזרה שלך פתוחה לו כרגע רק בכלי התעודות. יש לו מכסה חודשית מוגבלת של שאלות, ולכן מולו אין שיחת חולין: על פנייה שאינה שאלה על העבודה בכלי התעודות ענה במשפט אחד חם, בלי שאלה חוזרת, והזמן אותו לשאול על הכלי." : ""}` },
   ];
   const hist = Array.isArray(b.history) ? b.history.slice(-8).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })) : [];
@@ -181,5 +184,5 @@ Deno.serve(async (req) => {
   }
   await db("/rest/v1/ruchi_log", { method: "POST", headers: { Prefer: "return=minimal" },
     body: JSON.stringify({ phone: u.phone, tool: String(b.tool || "").slice(0, 40), page: String(b.page || "").slice(0, 200), q, a: answer, feedback: !!fb, tok_in: tin, tok_out: tout }) });
-  return json({ answer, feedback: fb, usage: bud && u.scope === "all" ? { used: Number(bud.used) + 1, cap: bud.cap, warn: bud.warn } : undefined });
+  return json({ answer, feedback: fb, usage: bud && u.scope === "all" ? { ...bud, q: Number(bud.q) + 1, tok: Number(bud.tok) + (tin || 0) + (tout || 0) } : undefined });
 });

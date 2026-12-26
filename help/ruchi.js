@@ -1,6 +1,6 @@
 /* רוחי · בוט העזרה הטכנית של כנפי רוח.
    נטען אוטומטית מ-feedback/badge.js בכל הכלים. מופיע רק למי שהשרת מאשר: ההנהלה (ruchi_roles) בכל הכלים, וכל איש צוות מחובר בכלי התעודות.
-   מכסה חודשית של שאלות לכל בית הספר (ruchi_budget); ההנהלה רואה את המונה בכותרת החלון.
+   מכסות אסימונים חודשיות, לכל בית הספר ולכל איש צוות (ruchi_budget); ההנהלה רואה את המונה בכותרת החלון.
    1. כפתור עם הדמות מעל כפתור "משוב" → חלון שיחה (שיחה / מה חדש).
    2. הכרזות: הכרזה חדשה קופצת פעם אחת לכל משתמש, עם הדמות. */
 (function(){
@@ -64,9 +64,10 @@
   var ME=null,HIST=[],pan,btn,body,inp,busy=false;
   function addMsg(cls,html){var m=document.createElement('div');m.className='rch-m '+cls;m.innerHTML=html;body.appendChild(m);body.scrollTop=body.scrollHeight;return m}
   /* מונה השימוש החודשי: מוצג רק להנהלה (השרת מחזיר usage רק לה). מ-warn אחוזים ומעלה הוא מודגש. */
-  function meter(){var el=pan&&pan.querySelector('.rch-use'),u=ME&&ME.usage;if(!el)return;if(!u||!u.cap){el.hidden=true;return}
-    var pct=Math.round(u.used*100/u.cap),hot=pct>=(u.warn||80);el.hidden=false;el.className='rch-use'+(hot?' hot':'');
-    el.textContent='החודש: '+u.used+' מתוך '+u.cap+' שאלות'+(pct>=100?' · המכסה מלאה, הצוות חסום':hot?' · כדאי להגדיל את המכסה':'')}
+  function tk(n){n=Number(n)||0;return n>=1e6?(Math.round(n/1e5)/10)+' מיליון':n>=1e3?Math.round(n/1e3)+' אלף':String(n)}
+  function meter(){var el=pan&&pan.querySelector('.rch-use'),u=ME&&ME.usage;if(!el)return;if(!u||!u.tok_cap){el.hidden=true;return}
+    var pct=Math.round(u.tok*100/u.tok_cap),hot=pct>=(u.warn||80);el.hidden=false;el.className='rch-use'+(hot?' hot':'');
+    el.textContent='החודש: '+u.q+' שאלות · '+tk(u.tok)+' מתוך '+tk(u.tok_cap)+' אסימונים ('+pct+'%)'+(pct>=100?' · המכסה מלאה, הצוות חסום':hot?' · כדאי להגדיל את המכסה':'')}
   function greet(){body.innerHTML='';
     addMsg('bot','<b>שלום '+esc(ME.greet)+', כאן רוחי 🪶</b><br>אני '+(ME.fem?'עוזרת טכנית':'עוזר טכני')+' לכלים של כנפי רוח. אפשר לשאול אותי איך עושים משהו באתר, או למה משהו מוצג ככה.<br>במה אפשר לעזור?');
     var c=document.createElement('div');c.className='rch-chips';c.innerHTML=(CHIPS[TOOL]||[]).map(function(q){return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('');body.appendChild(c)}
@@ -78,7 +79,7 @@
       if(r&&r.answer){HIST.push({role:'user',content:q},{role:'assistant',content:r.answer});HIST=HIST.slice(-8);var bm=addMsg('bot',br(r.answer));
         if(r.feedback)fbLink(bm,r.feedback);return}
       var e=r&&r.error;
-      var em=addMsg('bot',e==='no_key'?'עוד לא חיברו אותי לשרת, אז אני לא יכול לענות כרגע. 🙂':e==='rate'?'שאלו אותי הרבה בשעה האחרונה. נסו שוב בעוד קצת.':e==='budget'?'המכסה החודשית של השאלות אליי התמלאה. אחזור לענות בתחילת החודש, או כשאריאל יגדיל אותה. בינתיים אפשר לשלוח משוב.':e==='forbidden'?(TOOL==='תעודות'?'צריך להתחבר מחדש כדי שאוכל לענות.':'כאן אני זמין כרגע רק להנהלה. בכלי התעודות אני פתוח לכל הצוות.'):'משהו השתבש בדרך. אפשר לנסות שוב, או לשלוח משוב לאריאל.');
+      var em=addMsg('bot',e==='no_key'?'עוד לא חיברו אותי לשרת, אז אני לא יכול לענות כרגע. 🙂':e==='rate'?'שאלו אותי הרבה בשעה האחרונה. נסו שוב בעוד קצת.':e==='budget'?'המכסה החודשית של השאלות אליי התמלאה. אחזור לענות בתחילת החודש, או כשאריאל יגדיל אותה. בינתיים אפשר לשלוח משוב.':e==='budget_me'?'המכסה האישית שלך לשאלות אליי התמלאה לחודש הזה. היא מתחדשת בתחילת החודש, ואריאל יכול להגדיל אותה. בינתיים יש "סיור עם רוחי" בתפריט, ואפשר לשלוח משוב.':e==='forbidden'?(TOOL==='תעודות'?'צריך להתחבר מחדש כדי שאוכל לענות.':'כאן אני זמין כרגע רק להנהלה. בכלי התעודות אני פתוח לכל הצוות.'):'משהו השתבש בדרך. אפשר לנסות שוב, או לשלוח משוב לאריאל.');
       if(e&&e!=='rate'&&e!=='forbidden')fbLink(em,{kind:'question',body:q});
     }).catch(function(){w.remove();busy=false;addMsg('bot','אין חיבור כרגע. נסו שוב בעוד רגע.')})}
   /* משוב: קישור קצר בתוך הבועה של רוחי, שפותח את חלון המשוב עם ההודעה המוכנה (בלי חלונית נוספת בתוך השיחה) */
