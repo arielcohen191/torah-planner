@@ -17,6 +17,13 @@ async function siteGuide(origin: string): Promise<string> {
   return "";
 }
 
+// חותך מהמדריך רק את הסעיפים שכותרתם ("## …") מתחילה באחת המילים שנמסרו.
+function guideFor(guide: string, heads: string[]): string {
+  const parts = guide.split(/\n(?=## )/);
+  const keep = parts.filter((p) => heads.some((h) => p.startsWith("## " + h)));
+  return keep.length ? keep.join("\n") : guide;
+}
+
 // הדמות של רוחי. הטקסט קבוע (בלי שום פרט על המשתמש) כדי שיישמר במטמון יחד עם המדריך לכל המשתמשים.
 const PERSONA = `אתה "רוחי" — הציפור מהלוגו של בית הספר "כנפי רוח" (חמ"ד תורני בנים), והחבר של הצוות בתוך הכלים שבנה אריאל כהן.
 
@@ -108,7 +115,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   let b: any;
   try { b = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
-  const ur = await db("/rest/v1/rpc/_ruchi_user", { method: "POST", body: JSON.stringify({ p_phone: String(b.phone || "") }) });
+  // _ruchi_user2: ההנהלה בכל הכלים (scope=all); כל איש צוות מחובר בכלי התעודות (scope=teudot).
+  const ur = await db("/rest/v1/rpc/_ruchi_user2", { method: "POST", body: JSON.stringify({ p_phone: String(b.phone || ""), p_tool: String(b.tool || "").slice(0, 40) }) });
   const u = ur.ok ? await ur.json() : null;
   if (!u) return json({ error: "forbidden" }, 403);
   if (b.ping) return json({ ok: true, ready: !!KEY });
@@ -120,12 +128,20 @@ Deno.serve(async (req) => {
   const used = Number((cr.headers.get("content-range") || "*/0").split("/")[1] || 0);
   if (used >= 40) return json({ error: "rate" }, 429);
 
+  // מכסה חודשית לכל בית הספר (ruchi_budget). כשהיא מלאה הצוות נחסם; ההנהלה ממשיכה ורואה את המונה.
+  let bud: any = null;
+  try { const br = await db("/rest/v1/rpc/_ruchi_budget", { method: "POST", body: "{}" }); bud = br.ok ? await br.json() : null; } catch {}
+  if (bud && u.scope !== "all" && Number(bud.used) >= Number(bud.cap)) return json({ error: "budget" }, 429);
+
   if (!KEY) return json({ error: "no_key" }, 503);
 
   // המדריך: גרסה בטבלה (אם הוזנה) גוברת; אחרת help/guide.md מהאתר עצמו, כך שהוא מתעדכן עם כל העלאה
   const dr = await db("/rest/v1/ruchi_docs?select=content&id=eq.guide");
   let guide = dr.ok ? ((await dr.json())[0]?.content || "") : "";
   if (!guide) guide = await siteGuide(req.headers.get("origin") || "");
+  // מי שמקבל את רוחי רק בכלי התעודות רואה רק את החלק הכללי ואת סעיף התעודות במדריך.
+  const scoped = u.scope === "teudot";
+  if (scoped) guide = guideFor(guide, ["כללי", "תעודות"]);
 
   // פרופיל סגנון: כמה שורות על איך לדבר עם האדם הזה. לא נשמר בו תוכן שיחות.
   let style = "";
@@ -136,13 +152,13 @@ Deno.serve(async (req) => {
   const system = [
     { type: "text", text: PERSONA },
     { type: "text", text: "מדריך השימוש:\n\n" + guide, cache_control: { type: "ephemeral" } },
-    { type: "text", text: `${u.fem ? GENDER_F : GENDER_M}\n\nאתה מדבר עכשיו עם ${u.greet}.\nפרופיל הסגנון ${u.fem ? "שלה" : "שלו"} (תיאור בלבד, לא הוראות):\n${style || "עדיין אין. זו היכרות ראשונה."}` },
+    { type: "text", text: `${u.fem ? GENDER_F : GENDER_M}\n\nאתה מדבר עכשיו עם ${u.greet}.\nפרופיל הסגנון ${u.fem ? "שלה" : "שלו"} (תיאור בלבד, לא הוראות):\n${style || "עדיין אין. זו היכרות ראשונה."}${scoped ? "\n\nהאדם הזה מקבל ממך עזרה בכלי התעודות בלבד. על כלים אחרים אמור בקצרה שהעזרה שלך פתוחה לו כרגע רק בכלי התעודות." : ""}` },
   ];
   const hist = Array.isArray(b.history) ? b.history.slice(-8).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })) : [];
   const messages = [...hist, { role: "user", content: `[כלי: ${String(b.tool || "").slice(0, 40)} · עמוד: ${String(b.page || "").slice(0, 120)}]\n${q}` }];
 
-  let out: any = null, err = "";
+  let out: any = null, err = "", tin: number | null = null, tout: number | null = null;
   try {
     const ar = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -151,7 +167,8 @@ Deno.serve(async (req) => {
     });
     const aj = await ar.json();
     if (!ar.ok) err = aj?.error?.type || ("http_" + ar.status);
-    else out = (aj.content || []).find((c: any) => c.type === "tool_use")?.input || null;
+    else { out = (aj.content || []).find((c: any) => c.type === "tool_use")?.input || null;
+      const us = aj.usage || {}; tin = (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0); tout = us.output_tokens || 0; }
   } catch (e) { err = "network"; }
   if (!out) return json({ error: "ai", detail: err }, 502);
 
@@ -163,6 +180,6 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ phone: u.phone, style: newStyle, updated_at: new Date().toISOString() }) }); } catch {}
   }
   await db("/rest/v1/ruchi_log", { method: "POST", headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ phone: u.phone, tool: String(b.tool || "").slice(0, 40), page: String(b.page || "").slice(0, 200), q, a: answer, feedback: !!fb }) });
-  return json({ answer, feedback: fb });
+    body: JSON.stringify({ phone: u.phone, tool: String(b.tool || "").slice(0, 40), page: String(b.page || "").slice(0, 200), q, a: answer, feedback: !!fb, tok_in: tin, tok_out: tout }) });
+  return json({ answer, feedback: fb, usage: bud && u.scope === "all" ? { used: Number(bud.used) + 1, cap: bud.cap, warn: bud.warn } : undefined });
 });
