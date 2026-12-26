@@ -508,6 +508,8 @@ function useSug(b){const kind=b.dataset.skind,sid=b.dataset.ssid,m=b.dataset.sm,
 /* ===== בדיקה חכמה והצעת צעד בבינה מלאכותית (משוב הרב חגי) =====
    לפני השליחה מחליפים את שמות תלמידי הכיתה במילה "התלמיד". נשלחים רק המשפט, הרמה ושם המדד או המקצוע. בלי שם תלמיד, כיתה או מורה.
    השרת (supabase/functions/teudot-ai) בודק כניסה תקפה ולא שומר דבר. */
+/* בנתונים האמיתיים הבדיקה החכמה כבויה עד אישור מפורש של הרב חגי לשליחת מלל (בלי שמות) לבינה מלאכותית. להפעלה: AI_REAL=true */
+const AI_REAL=false,aiOn=()=>!REAL||AI_REAL;
 const AI_TIP='נשלחים לבינה המלאכותית רק המשפט והרמה, בלי שם התלמיד, הכיתה או המורה';
 function anon(text){let t=String(text||'');
   STUDENTS.forEach(s=>s.name.split(' ').forEach(w=>{if(w.length>1)t=t.replace(new RegExp('(^|[^א-ת])([ולש]?)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![א-ת])','g'),'$1$2התלמיד')}));
@@ -574,12 +576,12 @@ function notesHtml(){
       (subj.kind==='skills'?'<label>היעד הבא שלי<textarea data-goal="'+s.id+'" style="min-height:58px" placeholder="בוחרים מההצעות, עורכים, או כותבים יעד משלך">'+esc(g)+'</textarea></label>'+
       '<div class="sugs"><span class="muted">הצעות לפי הנתונים:</span>'+goalSug(s.id).map(b=>'<button type="button" class="chip btn sug" data-pickgoal="'+s.id+'" data-g="'+esc(b.g)+'" aria-pressed="'+(b.g===g)+'">'+esc(b.g)+(b.why?' <i>('+esc(b.why)+')</i>':'')+'</button>').join('')+'</div>'+
       '<label style="margin-top:10px">הצעד הראשון שלי בדרך אל היעד<textarea data-step="'+s.id+'" style="min-height:58px" placeholder="נגזר מהיעד שנבחר, ואפשר לערוך">'+esc(p)+'</textarea></label>'+
-      '<div class="sugs"><button type="button" class="btng sm" data-aistep="'+s.id+'" title="'+AI_TIP+'">הצעת צעד ליעד שכתבתי</button></div>'+
+      (aiOn()?'<div class="sugs"><button type="button" class="btng sm" data-aistep="'+s.id+'" title="'+AI_TIP+'">הצעת צעד ליעד שכתבתי</button></div>':'')+
       (()=>{const b=subj.bank.find(x=>x.g===g);return b&&b.s!==p?'<div class="sugs"><span class="muted">הצעד שנגזר מהיעד:</span><button type="button" class="chip btn sug" data-pickstep="'+s.id+'" data-g="'+esc(b.s)+'">'+esc(b.s)+'</button></div>':''})()+
-      '<div class="muted" style="font-size:13.5px;margin:4px 0 10px">בחירת יעד מההצעות ממלאת גם את הצעד הראשון שלו. את שניהם אפשר לערוך, או לכתוב לבד. ליעד שכתבת לבד, הכפתור מציע צעד בבינה מלאכותית. נשלח רק היעד, בלי שם התלמיד.</div>':'')+
+      '<div class="muted" style="font-size:13.5px;margin:4px 0 10px">בחירת יעד מההצעות ממלאת גם את הצעד הראשון שלו. את שניהם אפשר לערוך, או לכתוב לבד. '+(aiOn()?'ליעד שכתבת לבד, הכפתור מציע צעד בבינה מלאכותית. נשלח רק היעד, בלי שם התלמיד.':'')+'</div>':'')+
       (subj.rated?'<label>הערכה מסכמת'+(subj.stars?' (מוצגת בכוכבים)':'')+'<select data-ach="'+s.id+'"><option value="">לבחירה…</option>'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(+D.ach[k]===v?' selected':'')+'>'+LEVELS[v]+(subj.stars?' '+STARS(v):'')+'</option>').join('')+'</select></label>':'')+
       '<label style="margin-top:10px">'+subj.wordLabel+'<textarea data-word="'+s.id+'" placeholder="פנייה אל התלמיד בגוף שני: פתיחה בטוב, מה דורש חיזוק, מה כדאי לעשות, וסיום חיובי">'+esc(D.word[k]||'')+'</textarea></label>'+
-      '<div class="chips" style="margin:6px 0"><button type="button" class="btng sm" data-sug="word" data-ssid="'+s.id+'">הצעות ניסוח</button><button type="button" class="btng sm" data-ai="word|'+s.id+'" title="'+AI_TIP+'">בדיקה חכמה</button></div><div id="ai-w-'+s.id+'"></div>'+
+      '<div class="chips" style="margin:6px 0"><button type="button" class="btng sm" data-sug="word" data-ssid="'+s.id+'">הצעות ניסוח</button>'+(aiOn()?'<button type="button" class="btng sm" data-ai="word|'+s.id+'" title="'+AI_TIP+'">בדיקה חכמה</button>':'')+'</div><div id="ai-w-'+s.id+'"></div>'+
       '<div class="checks" id="ck-'+s.id+'">'+checksFor(s.id,D.word[k])+'</div>'+
      '</div><div class="side"><h4>הנתונים של '+esc(fName(s.id))+' ב'+subj.n+'</h4>'+sk+
       '<h4 style="margin-top:6px">מידות והרגלים שדורשים חיזוק</h4><div>'+(weak.length?esc(weak.join(' · ')):'<span class="muted">אין</span>')+'</div>'+
@@ -647,7 +649,7 @@ function vMechStu(){
     return '<tr><td class="rh">'+esc(n)+'</td><td style="font-size:13.5px;text-align:right">'+esc(mkTxt(s.id,m))+'</td>'+
     '<td>'+(marks.length?marks.map(x=>'<div style="font-size:13px">'+esc(x.t)+': <span class="lvtag" data-v="'+x.v+'">'+LEVELS[x.v]+'</span></div>').join(''):'<span class="muted" style="font-size:13px">לא סימנו</span>')+'</td>'+
     '<td><select data-sum="'+m+'" style="min-width:250px">'+[4,3,2,1].map(v=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+LEVELS[v]+(v===sg?' (מפת הכיתה)':'')+'</option>').join('')+'</select>'+(own?'<div style="font-size:12.5px;color:var(--orange-ink)">שונה מברירת המחדל</div>':'')+'</td>'+
-    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button> <button type="button" class="btng sm" style="margin-top:4px" data-ai="sum|'+s.id+'|'+m+'" title="'+AI_TIP+'">בדיקה חכמה</button><div id="ai-s-'+m+'"></div>'+'<div class="mmwarn" id="mm-'+m+'">'+mmHtml(cur,D.sumNote[s.id+'|'+m])+'</div></td></tr>'}).join('')+'</table></div>';
+    '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button>'+(aiOn()?' <button type="button" class="btng sm" style="margin-top:4px" data-ai="sum|'+s.id+'|'+m+'" title="'+AI_TIP+'">בדיקה חכמה</button>':'')+'<div id="ai-s-'+m+'"></div>'+'<div class="mmwarn" id="mm-'+m+'">'+mmHtml(cur,D.sumNote[s.id+'|'+m])+'</div></td></tr>'}).join('')+'</table></div>';
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
    '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
