@@ -160,6 +160,22 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
  .card.topbar>div:first-child{flex:1 1 160px}
  .kpi{min-height:88px;padding:14px}.kpi .n{font-size:40px;line-height:40px}
  .rc{padding:20px 16px}.rc .sig{grid-template-columns:repeat(2,1fr)}
+ /* טבלאות בטלפון: עמודת שם צרה, כותרות עומדות, ורמות בשם קצר, כדי שחמישה מדדים ייכנסו לרוחב המסך בלי גלילה לצדדים */
+ .grid th,.grid td{padding:5px 3px}
+ .grid th.rh,.grid td.rh{white-space:normal;width:84px;max-width:84px;font-size:13.5px;line-height:1.25;padding-right:6px}
+ .tw.fit{overflow:visible;border-radius:0}.tw.fit table{table-layout:fixed}
+ .tw.fit th:not(.rh){writing-mode:vertical-rl;text-align:right;vertical-align:bottom;padding:8px 0;font-size:13px;line-height:1.15;height:132px;white-space:normal}
+ .tw.fit th:not(.rh) button{writing-mode:vertical-rl;white-space:normal;text-align:right}
+ .tw.fit .cw{display:block}
+ .tw.fit .lv{min-width:0;width:100%;min-height:42px;font-size:0;padding:2px 0}
+ .tw.fit .lv::after{content:"—";font-size:12.5px}
+ .tw.fit .lv[data-v="4"]::after,.cmap .lvtag[data-v="4"]::after{content:"מבוסס"}.tw.fit .lv[data-v="3"]::after,.cmap .lvtag[data-v="3"]::after{content:"מתקדם"}
+ .tw.fit .lv[data-v="2"]::after,.cmap .lvtag[data-v="2"]::after{content:"בתהליך"}.tw.fit .lv[data-v="1"]::after,.cmap .lvtag[data-v="1"]::after{content:"חיזוק"}
+ .tw.fit .inote{font-size:11px;line-height:1.15;padding:3px 0;white-space:normal}
+ .tw.fit .fh{left:-3px;bottom:-6px}
+ .cmap td button{display:block;width:100%;min-height:42px;font-size:12px}
+ .cmap .lvtag{display:block;font-size:0;padding:6px 0;border-radius:8px}.cmap .lvtag::after{font-size:12.5px}
+ .tabs{flex-wrap:wrap}
 }
 @media print{
  .runname{display:block;position:fixed;top:0;left:0;font-weight:700;font-size:13px}.rc .pname{display:none}.rc .pb{break-before:page}
@@ -351,9 +367,9 @@ function gridHtml(){
   const ms=measuresFor(S.tab),st=stuList();
   if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
   if(S.orient==='stu')
-    return '<div class="tw"><table class="grid"><tr><th class="rh">תלמיד</th>'+ms.map(([m,n])=>'<th><button class="colfill" data-fill="'+m+'" title="מילוי כל הריקים בעמודה">'+esc(n)+'</button></th>').join('')+'</tr>'+
+    return '<div class="tw'+(ms.length<=5?' fit':'')+'"><table class="grid"><tr><th class="rh">תלמיד</th>'+ms.map(([m,n])=>'<th><button class="colfill" data-fill="'+m+'" title="מילוי כל הריקים בעמודה">'+esc(n)+'</button></th>').join('')+'</tr>'+
      st.map(s=>'<tr><td class="rh"><button class="stu" data-card="'+s.id+'">'+esc(s.name)+'</button></td>'+ms.map(([m])=>cell(m,s.id)).join('')+'</tr>').join('')+'</table></div>';
-  return '<div class="tw"><table class="grid"><tr><th class="rh">מדד</th>'+st.map(s=>'<th><button class="stu" data-card="'+s.id+'">'+esc(s.name)+'</button></th>').join('')+'</tr>'+
+  return '<div class="tw'+(st.length<=5?' fit':'')+'"><table class="grid"><tr><th class="rh">מדד</th>'+st.map(s=>'<th><button class="stu" data-card="'+s.id+'">'+esc(s.name)+'</button></th>').join('')+'</tr>'+
    ms.map(([m,n])=>'<tr><td class="rh"><button class="colfill" data-fill="'+m+'">'+esc(n)+'</button></td>'+st.map(s=>cell(m,s.id)).join('')+'</tr>').join('')+'</table></div>';
 }
 /* ===== הצעות ניסוח (משוב הרב חגי, 25.12.2026) =====
@@ -514,21 +530,21 @@ function vMech(){
   if(S.stu)return vMechStu();
   const st=stuList();
   return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>')+
-   '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
-   Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh">'+v.n+'</td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>'+
    '<div class="card"><div class="tabs" role="tablist">'+[['list','רשימת התלמידים'],['midot','מפה כיתתית · מידות והליכות'],['hergelim','מפה כיתתית · הרגלי למידה']].map(([k,l])=>'<button type="button" role="tab" data-mtab="'+k+'" aria-selected="'+((S.mtab||'list')===k)+'">'+l+'</button>').join('')+'</div></div>'+
    ((S.mtab||'list')==='list'?
    '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים</h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
    '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim();
-    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>':classMap(S.mtab==='midot'?MIDOT:HERGELIM,st));
+    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>'+
+   '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
+   Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+v.n+'</button></td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>':classMap(S.mtab==='midot'?MIDOT:HERGELIM,st));
 }
 /* מפה כיתתית למחנך: כל התלמידים מול כל המדדים בתחום, לפי ההערכה המסכמת. לחיצה על תא מחליפה רמה, לחיצה על כותרת מדד ממיינת לפיו */
 function classMap(ms,st){const srt=S.msort&&ms.find(x=>x[0]===S.msort)?[...st].sort((a,b)=>sumOf(a.id,S.msort)-sumOf(b.id,S.msort)):st;
   return '<div class="card"><div class="row" style="justify-content:space-between"><div class="muted" style="max-width:720px">ההערכה המסכמת של כל הכיתה. לחיצה על תא מחליפה רמה, לחיצה על שם מדד ממיינת את הכיתה לפיו (מהחלש לחזק), ולחיצה על שם תלמיד פותחת את הכרטיס שלו. נקודה כתומה: שונה מברירת המחדל של מפת הכיתה. מספר קטן: כמה מורים מקצועיים סימנו.</div><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
-   '<div class="tw" style="margin-top:12px"><table class="grid cmap"><tr><th class="rh">תלמיד</th>'+ms.map(([m,n])=>'<th><button type="button" data-msort="'+m+'" title="מיון לפי המדד">'+esc(n)+(S.msort===m?' ▲':'')+'</button></th>').join('')+'</tr>'+
+   '<div class="tw fit" style="margin-top:12px"><table class="grid cmap"><tr><th class="rh">תלמיד</th>'+ms.map(([m,n])=>'<th><button type="button" data-msort="'+m+'" title="מיון לפי המדד">'+esc(n)+(S.msort===m?' ▲':'')+'</button></th>').join('')+'</tr>'+
    srt.map(s=>'<tr><td class="rh"><button type="button" class="btng sm" data-stu="'+s.id+'">'+esc(s.name)+'</button></td>'+ms.map(([m])=>{const v=sumOf(s.id,m),mk=((D.others[s.id]||{})[m]||[]).length;
      return '<td><button type="button" data-msum="'+s.id+'|'+m+'" title="לחיצה מחליפה רמה"><span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span>'+(D.sum[s.id+'|'+m]?' <span style="color:var(--orange)">●</span>':'')+(mk?' <sup class="muted">'+mk+'</sup>':'')+'</button></td>'}).join('')+'</tr>').join('')+
-   '<tr><td class="rh"><b>דורשים חיזוק</b></td>'+ms.map(([m])=>'<td><b>'+st.filter(s=>sumOf(s.id,m)<=2).length+'</b> מתוך '+st.length+'</td>').join('')+'</tr></table></div></div>'}
+   '<tr><td class="rh"><b>דורשים חיזוק</b></td>'+ms.map(([m])=>'<td><button type="button" data-msort="'+m+'" title="מיון הכיתה לפי המדד"><b>'+st.filter(s=>sumOf(s.id,m)<=2).length+'</b> מתוך '+st.length+'</button></td>').join('')+'</tr></table></div></div>'}
 function vMechStu(){
   const s=STUDENTS.find(x=>x.id===S.stu);
   const rows=(title,ms)=>'<h3 style="margin:16px 0 8px">'+title+'</h3><div class="tw"><table class="grid"><tr><th class="rh">מדד</th><th>במפת הכיתה</th><th>מה סימנו המורים</th><th>הערכה מסכמת</th><th style="min-width:220px">מילה מהמחנך (בתעודה)</th></tr>'+
