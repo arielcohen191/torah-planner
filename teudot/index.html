@@ -127,6 +127,13 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .rc th,.rc td{border:1px solid #cfd6de;padding:6px 8px;text-align:right;vertical-align:top}
 .rc th{background:#eaf3fc}
 .rc .letter{background:#f7fafd;border-right:4px solid var(--brand);padding:12px 16px;white-space:pre-wrap}
+.steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:12px}
+.step{border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);padding:10px 8px;text-align:right;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.step .sn{width:26px;height:26px;border-radius:50%;background:#e8edf3;display:grid;place-items:center;font-weight:700;font-size:14px}
+.step b{font-size:14.5px;line-height:1.25}.step .sw{font-size:12.5px;color:var(--ink-muted);line-height:1.25}
+.step.done{background:#eef7ea;border-color:#b9dcab}.step.done .sn{background:#4f9a3a;color:#fff}
+.step.cur{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}.step.cur .sn{background:var(--brand);color:#fff}
+@media (max-width:1000px){.steps{grid-template-columns:1fr}.step{flex-direction:row;align-items:center;gap:10px}.step .sw{margin-right:auto;text-align:left;max-width:45%}}
 .sugs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.chip.sug{white-space:normal;text-align:right;font-size:13.5px;line-height:1.35;border-radius:12px}.chip.sug i{color:var(--ink-muted);font-style:normal;font-size:12.5px}
 .mmwarn{font-size:12.5px;color:var(--orange-ink);margin-top:3px}
 .cmap td button{border:0;background:none;cursor:pointer;padding:0}.cmap th button{border:0;background:none;font:inherit;font-weight:700;cursor:pointer;color:inherit}
@@ -277,7 +284,22 @@ const OTHER_TEACHERS=['המורה לתורה','המורה לחינוך לשונ�
 const S={phone:null,me:null,view:'home',as:'teacher',grade:'ו',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
 try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
 // נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
-const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{}};
+const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},stage:3};
+/* ===== תהליך העבודה: שבעת השלבים שקבע הרב חגי (משוב 98). [שם, מי אחראי, המסך של השלב, מה קורה בו] ===== */
+const STAGES=[
+ ['נושאים ומיומנויות','מורים מקצועיים, רכזי המקצוע והרכזת הפדגוגית','set','לכל מקצוע ושכבה. המורים המקצועיים מעבירים לרכזי המקצוע, והרכזים מעבירים מרוכז שש־שנתי לרכזת הפדגוגית. השלב מסתיים באישור סופי של הרכזת הפדגוגית ובהצגה מרוכזת בפני המנהל.'],
+ ['הערכות המורה המקצועי','מורים מקצועיים','teach','המורה המקצועי מזין מידות והליכות והרגלי למידה בכל הכיתות שלו. המידע עובר למחנכים.'],
+ ['הזנה במקביל','מורים מקצועיים ומחנכים','teach','המורה המקצועי ממלא הערכות, מילה מהמורה או מהמלמד, יעדים וצעדים. המחנך ממלא הערכה מסכמת ומילה מהמחנך במידות והליכות ובהרגלי למידה, ויכול למלא גם "מלב אל לב".'],
+ ['סגירת הזנת התעודה','הנהלה','home','ההזנה נסגרת. מכאן הגהה ואישורים בלבד.'],
+ ['אישור המחנך','מחנכים','mech','המחנך משלים הגהה ומאשר כל תעודה בכיתה שלו.'],
+ ['אישור מנהלת הבית','מנהלות הבתים','check','מנהלת הבית בודקת, מתקנת תיקון קטן בעצמה ומאשרת, או מחזירה למורה לכתיבה מחדש.'],
+ ['הדפסה וחתימת מנהל','מזכירות והמנהל','glufa','הפקת התעודות על הגלופה, הדפסה וחתימת המנהל.']];
+function stageCard(){const cur=D.stage||1,c=STAGES[cur-1];
+  return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">תהליך העבודה</h2><span class="chip">שלב '+cur+' מתוך '+STAGES.length+'</span></div>'+
+   '<div class="steps">'+STAGES.map(([n,who,go],i)=>'<button type="button" class="step'+(i+1<cur?' done':i+1===cur?' cur':'')+'" data-go="'+go+'"'+(i+1===cur?' aria-current="step"':'')+'><span class="sn">'+(i+1<cur?'✓':i+1)+'</span><b>'+n+'</b><span class="sw">'+who+'</span></button>').join('')+'</div>'+
+   '<div class="demo" style="margin:12px 0 0;border-right-color:var(--brand);background:#eaf3fc"><b>עכשיו: '+c[0]+'.</b> '+c[3]+'</div>'+
+   '<div class="chips" style="margin-top:12px"><button type="button" class="btng sm" data-stage="-1"'+(cur<=1?' disabled':'')+'>חזרה לשלב הקודם</button><button type="button" class="btnp sm" data-stage="1"'+(cur>=STAGES.length?' disabled':'')+'>'+(cur===3?'סגירת ההזנה ומעבר לשלב הבא':'סיום השלב ומעבר לבא')+'</button><span class="muted" style="font-size:13.5px">בגרסה המלאה רק ההנהלה מעבירה שלב.</span></div></div>'}
+const stageChip=()=>'<button type="button" class="chip btn" data-go="home" title="תהליך העבודה">שלב '+(D.stage||1)+' · '+STAGES[(D.stage||1)-1][0]+'</button>';
 (function seed(){
   // דירוגים מדומים של מורים אחרים, כדי שלמחנך תהיה תמונה
   let x=7;const rnd=()=>{x=(x*9301+49297)%233280;return x/233280};
@@ -314,7 +336,7 @@ function shell(inner){
    '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
    '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
 }
-function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(S.view!=='check'?gradeChips():'')+(extra||'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
+function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(S.view!=='check'?gradeChips():'')+(extra||'')+(S.view!=='home'?stageChip():'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
 /* ===== ביטול ושחזור: כל שינוי בנתונים עובר דרך act, ששומר תמונת מצב לפני ואחרי ===== */
 const snap=()=>JSON.stringify(D);
 function restore(js){const o=JSON.parse(js);Object.keys(D).forEach(k=>{D[k]=o[k]})}
@@ -341,7 +363,7 @@ function fillPct(subj){const ms=SUBJECTS[subj].skills;let n=0,f=0;ms.forEach(([m
 function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
-  return topbar()+'<div class="kpis">'+
+  return topbar()+stageCard()+'<div class="kpis">'+
    kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
    kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',2,'הוחזרו לתיקון','חלקים שמנהלת הבית החזירה',"check")+
@@ -363,6 +385,7 @@ function cell(m,sid){const v=rateOf(S.subj,m,sid),k=S.subj+'|'+m+'|'+sid,n=D.ino
   return '<td data-m="'+m+'" data-sid="'+sid+'"><span class="cw"><button type="button" class="lv" data-v="'+v+'" data-cell="'+m+'|'+sid+'" aria-label="'+esc(LEVELS[v]||'לא הוזן')+'">'+(v?LEVELS[v]:'—')+'</button>'+
    (v?'<span class="fh" data-fh="'+m+'|'+sid+'" title="גרירה מעתיקה את הסימון לתאים הסמוכים · לחיצה כפולה ממלאת עד סוף העמודה"></span>':'')+'</span>'+
    (S.tab!=='skills'?'<br><button type="button" class="inote" data-inote="'+m+'|'+sid+'">'+(n?'הערה פנימית ✓':'+ הערה פנימית')+'</button>':'')+'</td>'}
+const closedNote=()=>(D.stage||1)>=4?'<div class="demo" style="margin-bottom:12px"><b>ההזנה נסגרה (שלב '+D.stage+').</b> מכאן הגהה ואישורים בלבד. בגרסה המלאה השדות יינעלו לפי מה שיוחלט.</div>':'';
 function gridHtml(){
   const ms=measuresFor(S.tab),st=stuList();
   if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
@@ -496,7 +519,7 @@ function vTeach(){
   const subjChips=Object.entries(SUBJECTS).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
   const ms=S.tab==='notes'?null:measuresFor(S.tab);
   const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;if(t!=='skills')return 'סומנו '+marked(t);const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
-  return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>'+subjChips)+
+  return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>'+subjChips)+closedNote()+
    '<div class="card"><div class="tabs" role="tablist">'+tabsFor().map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
    '<div class="row" style="margin:14px 0">'+
     '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
@@ -532,9 +555,9 @@ function vMech(){
   return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>')+
    '<div class="card"><div class="tabs" role="tablist">'+[['list','רשימת התלמידים'],['midot','מפה כיתתית · מידות והליכות'],['hergelim','מפה כיתתית · הרגלי למידה']].map(([k,l])=>'<button type="button" role="tab" data-mtab="'+k+'" aria-selected="'+((S.mtab||'list')===k)+'">'+l+'</button>').join('')+'</div></div>'+
    ((S.mtab||'list')==='list'?
-   '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים</h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
-   '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim();
-    return '<button type="button" class="card item '+(lt?'s-ok':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+'</span></div></button>'}).join('')+'</div></div>'+
+   closedNote()+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים <span class="muted" style="font-size:15px;font-weight:400">· אושרו על ידי המחנך: '+st.filter(x=>(D.mok||{})[x.id]).length+' מתוך '+st.length+'</span></h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
+   '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim(),ok=!!(D.mok||{})[s.id];
+    return '<button type="button" class="card item '+(ok?'s-ok':lt?'':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+' · אישור מחנך: '+(ok?'✓':'עוד לא')+'</span></div></button>'}).join('')+'</div></div>'+
    '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
    Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+v.n+'</button></td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>':classMap(S.mtab==='midot'?MIDOT:HERGELIM,st));
 }
@@ -558,7 +581,8 @@ function vMechStu(){
    rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
    '<div class="card"><h2>מלב אל לב...</h2><div class="muted">המכתב האישי שפותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea><div class="chips" style="margin-top:8px"><button type="button" class="btng sm" data-sug="letter" data-ssid="'+s.id+'">הצעות ניסוח</button></div></div>'+
    '<div class="card"><h2>תפילה באהבה</h2><div class="muted">הערכה לתפילה, נפרדת מהמידות ומהרגלי הלמידה. מילה מהמחנך בלבד.</div><textarea data-tefila="'+s.id+'" placeholder="בגוף שני: הינך מתפלל…" style="min-height:110px;margin-top:10px">'+esc(D.tefila[s.id]||'')+'</textarea>'+
-   '<div class="chips" style="margin-top:10px"><button class="btnp sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>';
+   '<div class="chips" style="margin-top:10px"><button class="btng sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>'+
+   '<div class="card"><h2>אישור המחנך</h2><div class="muted">אחרי שסיימת הגהה על כל התעודה של התלמיד (שלב 5 בתהליך). התעודה עוברת לאישור מנהלת הבית.</div><div class="chips" style="margin-top:10px"><button class="'+((D.mok||{})[s.id]?'btng':'btnp')+' sm" data-mok="'+s.id+'">'+((D.mok||{})[s.id]?'✓ אישרתי · ביטול האישור':'סיימתי הגהה, אני מאשר את התעודה')+'</button></div></div>';
 }
 
 // ===== בקרה ואישור =====
@@ -786,7 +810,7 @@ async function loadMe(){
 function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.me=null;try{localStorage.removeItem('teudot_phone')}catch(e){};renderLogin(msg)}
 
 // ===== אירועים =====
-function go(v){S.view=v;S.q='';if(v!=='mech')S.stu=null;closeOv();render();window.scrollTo(0,0)}
+function go(v){const same=S.view===v;S.view=v;S.q='';if(v!=='mech'||same)S.stu=null;closeOv();render();window.scrollTo(0,0)}
 function closeOv(){ov.classList.remove('on')}
 document.addEventListener('click',e=>{
   const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
@@ -811,6 +835,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.msort){S.msort=S.msort===b.dataset.msort?'':b.dataset.msort;return render()}
   if(b.dataset.ai)return aiCheck(b);
   if(b.dataset.aistep)return aiStep(b);
+  if(b.dataset.stage){const n=Math.min(STAGES.length,Math.max(1,(D.stage||1)+(+b.dataset.stage)));act('מעבר לשלב '+n+' · '+STAGES[n-1][0],()=>{D.stage=n});render();return toast('שלב '+n+': '+STAGES[n-1][0])}
+  if(b.dataset.mok){const sid=b.dataset.mok,on=!(D.mok||{})[sid];act((on?'אישור מחנך':'ביטול אישור מחנך')+' · '+sName(sid),()=>{D.mok=D.mok||{};if(on)D.mok[sid]=1;else delete D.mok[sid]});render();return toast(on?'התעודה אושרה על ידך':'האישור בוטל')}
   if(b.dataset.fixopen)return openFix(b.dataset.fixopen);
   if(b.dataset.fixsave)return saveFix(b.dataset.fixsave);
   if(b.dataset.sug)return openSug(b.dataset.sug,b.dataset.ssid,b.dataset.sm);
