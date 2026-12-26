@@ -112,6 +112,13 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 .err{color:var(--red);font-weight:600}
 .credit{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-muted);font-size:13px;margin-top:12px}
 .credit img{width:28px;height:28px;object-fit:contain}
+/* סיור עם רוחי: שכבה שקופה שחוסמת לחיצות, מסגרת אור סביב מה שמוסבר, ובועה עם הטקסט */
+#tourBlock{position:fixed;inset:0;z-index:70;display:none}#tourHL{position:absolute;z-index:71;display:none;border-radius:12px;box-shadow:0 0 0 4px var(--brand),0 0 0 9999px rgba(20,30,45,.55);pointer-events:none;transition:all .25s}
+#tourBox{position:fixed;z-index:72;display:none;left:50%;transform:translateX(-50%);bottom:18px;width:min(560px,calc(100vw - 24px));background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(20,30,45,.35);padding:16px 18px;gap:14px;align-items:flex-start}
+#tourBox img{width:60px;height:60px;border-radius:50%;flex:none;background:#cfe6fb;object-fit:cover}#tourBox .tx{font-size:16.5px;line-height:1.55}#tourBox .tn{font-size:13px;color:var(--ink-muted);margin-bottom:2px}
+#tourBox .chips{margin-top:10px}.tour-on #tourBlock,.tour-on #tourHL{display:block}.tour-on #tourBox{display:flex}
+@media (max-width:760px){#tourBox{bottom:86px;padding:12px 14px}#tourBox img{width:44px;height:44px}#tourBox .tx{font-size:15.5px}}
+@media print{#tourBlock,#tourHL,#tourBox{display:none!important}}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:14px 24px;border-radius:var(--r-md);z-index:60;transition:.25s;opacity:0}
 #toast.on{transform:translateX(-50%);opacity:1}
 
@@ -201,6 +208,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 <body>
 <div id="app"></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="card" id="ovc"></div></div>
+<div id="tourBlock"></div><div id="tourHL"></div><div id="tourBox" role="dialog" aria-live="polite" aria-label="סיור עם רוחי"></div>
 <script>
 'use strict';
 {
@@ -393,7 +401,7 @@ const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect 
  teach:SVG('<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4M8 9h8M8 12h5"/>'),mech:SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
  check:SVG('<path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>'),glufa:SVG('<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/>'),prev:SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
  set:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
- fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>')};
+ fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>'),tour:SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>')};
 
 // ===== מעטפת =====
 const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה'],['set','מקצועות ומיומנויות']];
@@ -403,6 +411,7 @@ function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
    '<button type="button" data-href="/hanhala/" title="ללוח ההנהלה">'+ICON.main+'ראשי</button>'+
    NAV.filter(([k])=>viewOk(k)).map(([k,l])=>'<button type="button" data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+(REAL?'<button type="button" data-href="/teudot/?demo=1" title="נתונים בדויים להתנסות">'+ICON.set+'גרסת הדגמה</button>':'')+
+   '<button type="button" data-act="tour" title="סיור מודרך בכלי">'+ICON.tour+'סיור עם רוחי</button>'+
    '<div class="spacer"></div><button type="button" data-act="mine">'+ICON.fb+'פניות המשוב שלי</button>'+
    '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
    '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
@@ -438,6 +447,7 @@ function render(){
   applyNames();if(REAL)buildOthers();
   root.innerHTML=shell(demoNote()+v());
   if(window.KRUndo)KRUndo.sync();
+  if(TOUR)tourPlace();
   if(S.view==='prev'&&S.prevMode!=='html')renderGlufa();
 }
 
@@ -446,7 +456,7 @@ function fillPct(subj){const ms=SUBJECTS[subj].skills;let n=0,f=0;ms.forEach(([m
 function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
-  return topbar()+stageCard()+'<div class="kpis">'+
+  return topbar()+tourInvite()+stageCard()+'<div class="kpis">'+
    kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
    kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',REAL?checkRows().filter(r=>r.st==='returned').length:2,'הוחזרו לתיקון','תעודות שמנהלת הבית החזירה',canCk()?"check":"mech")+
@@ -953,6 +963,40 @@ async function loadMe(){
 }
 function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.me=null;try{localStorage.removeItem('teudot_phone')}catch(e){};renderLogin(msg)}
 
+/* ===== סיור עם רוחי =====
+   רוחי עובר עם איש הצוות על המסכים שפתוחים בפניו, צעד אחרי צעד. הסיור רק מנווט ומאיר: הוא לא משנה נתונים, ובזמן הסיור אי אפשר ללחוץ על המסך עצמו.
+   הנוסח ניטרלי (בלי פנייה בזכר או בנקבה). כל צעד: מסך, מה להאיר, טקסט, ולפעמים לשונית. צעד שהמסך שלו סגור למשתמש מדולג. */
+let TOUR=null;
+function tourSteps(){const L=[
+  {v:'home',sel:'.steps',t:'שלום, אני רוחי. נעבור יחד על כלי התעודות בכמה צעדים קצרים. כאן רואים את שבעת שלבי העבודה ואיפה בית הספר נמצא עכשיו. לחיצה על שלב פותחת את המסך שלו.'},
+  {v:'home',sel:'.topbar .chips',t:REAL?'כאן בוחרים כיתה. מופיעות רק הכיתות שלך. לידן כתוב "נשמר ✓": הכול נשמר לבד, ואין כפתור שמירה.':'כאן בוחרים שכבה. זו גרסת הדגמה: הנתונים בדויים, ושום דבר לא נשמר, כך שאפשר לנסות הכול בלי חשש.'},
+  {v:'home',sel:'.kpis',t:'האריחים מראים מה מחכה לטיפול. כל אריח לחיץ, ומוביל ישר למסך המתאים.'},
+  {v:'teach',tab:'midot',sel:'#gridbox',t:'זה המסך של המורה המקצועי. בוחרים מקצוע למעלה, ולוחצים על תא כדי לסמן רמה. לחיצה נוספת מחליפה רמה. במידות ובהרגלי הלמידה לא חובה למלא הכול: מסמנים רק את מי שחשוב להעביר עליו מסר למחנך.'},
+  {v:'teach',tab:'midot',sel:'#gridbox table tr:first-child',t:'כדי לחסוך זמן: הריבוע הכחול בפינת תא מסומן מעתיק את הסימון לתאים הסמוכים, כמו באקסל. לחיצה על שם של מדד בכותרת ממלאת את כל התאים הריקים בעמודה.'},
+  {v:'teach',tab:'notes',sel:'#notesbox .card, #notesbox',t:'בלשונית האחרונה כותבים מילה אישית לכל תלמיד, בגוף שני: "הינך…". הכפתור "הצעות ניסוח" נותן שלוש טיוטות מהנתונים שהוזנו, והבדיקות שמתחת מתריעות על שם שגוי, אורך חריג וחוסר התאמה להערכה.'},
+  {v:'mech',mtab:'list',sel:'.tabs',t:'זה המסך של מחנך הכיתה. יש בו רשימת תלמידים, שתי מפות כיתתיות, ולשונית שבה קובעים איך שם התלמיד ייכתב בתעודה.'},
+  {v:'mech',mtab:'midot',sel:'.cmap',t:'במפה הכיתתית רואים את כל הכיתה מול כל המדדים. ההערכה מגיעה מראש ממפת הכיתה, ולחיצה על תא משנה אותה. לחיצה על שם של מדד ממיינת את הכיתה לפיו.'},
+  {v:'mech',mtab:'list',sel:'.list .card.item',t:'לחיצה על תלמיד פותחת את הכרטיס שלו: הערכה מסכמת, מילה מהמחנך, "מלב אל לב" ותפילה. בסוף הכרטיס, אחרי הגהה, מאשרים את התעודה.'},
+  {v:'check',sel:'.kpis',t:'כאן מנהלת הבית בודקת תעודות שהמחנך אישר. תיקון קטן אפשר לעשות במקום ולאשר. מחזירים למורה רק כשצריך לכתוב חלק מחדש.'},
+  {v:'prev',sel:'.rc, .gluview, main .card:nth-of-type(2)',t:'כך התעודה תיראה בהדפסה. בוחרים תלמיד למעלה, ואפשר להדפיס אותו או את כל הכיתה.'},
+  {v:'set',sel:REAL?'.topg':'main .card:nth-of-type(2)',t:REAL?'כאן כותבים את הנושאים והמיומנויות שנלמדו, לכל מקצוע ושכבה. תא עם מסגרת כחולה פתוח לעריכה שלך. המורה כותב, רכז המקצוע מאשר, והרכזת הפדגוגית נותנת אישור סופי.':'כאן רואים את הנושאים, המיומנויות ומאגר היעדים של כל מקצוע.'},
+  {v:REAL&&!CLS?'set':'home',sel:'[data-kr-undo]',t:'טעות? "ביטול פעולה" מחזיר את השינוי האחרון. ואם משהו לא ברור, הכפתור "סיור עם רוחי" בתפריט מחזיר לכאן בכל רגע. בהצלחה!'}];
+  return L.filter(x=>viewOk(x.v)&&(x.v!=='teach'||Object.keys(SUBJECTS).length))}
+function tourInvite(){let seen='1';try{seen=localStorage.getItem('teudot_tour')||''}catch(e){}if(seen||TOUR)return '';
+  return '<div class="card noprint" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-right:6px solid var(--brand)"><img src="/help/avatar-96.webp" alt="" style="width:52px;height:52px;border-radius:50%;background:#cfe6fb"><div style="flex:1 1 240px"><b>פעם ראשונה כאן?</b><div class="muted">סיור של שתי דקות עם רוחי מראה מה עושים בכל מסך.</div></div><div class="chips"><button type="button" class="btnp" data-act="tour">יוצאים לסיור</button><button type="button" class="btng" data-act="tour-skip">לא עכשיו</button></div></div>'}
+function tourStart(){try{localStorage.setItem('teudot_tour','1')}catch(e){}closeOv();TOUR={i:0,steps:tourSteps(),back:{view:S.view,tab:S.tab,mtab:S.mtab,stu:S.stu}};if(!TOUR.steps.length){TOUR=null;return}document.body.classList.add('tour-on');tourShow()}
+function tourGo(d){if(!TOUR)return;const n=TOUR.i+d;if(n<0)return;if(n>=TOUR.steps.length)return tourEnd();TOUR.i=n;tourShow()}
+function tourShow(){const st=TOUR.steps[TOUR.i];S.view=st.v;S.stu=null;S.q='';if(st.tab){S.tab=SUBJECTS[S.subj]&&st.tab==='notes'?'notes':st.tab}if(st.mtab)S.mtab=st.mtab;window.scrollTo(0,0);render()}
+function tourPlace(){const st=TOUR.steps[TOUR.i],hl=document.getElementById('tourHL'),bx=document.getElementById('tourBox');let el=null;
+  for(const q of st.sel.split(',')){el=document.querySelector(q.trim());if(el&&el.getBoundingClientRect().width)break;el=null}
+  bx.innerHTML='<img src="/help/avatar-96.webp" alt="רוחי"><div style="flex:1"><div class="tn">רוחי · צעד '+(TOUR.i+1)+' מתוך '+TOUR.steps.length+'</div><div class="tx">'+esc(st.t)+'</div>'+
+    '<div class="chips">'+(TOUR.i?'<button type="button" class="btng sm" data-act="tour-prev">הקודם</button>':'')+'<button type="button" class="btnp sm" data-act="tour-next">'+(TOUR.i===TOUR.steps.length-1?'סיום':'הבא')+'</button><button type="button" class="btng sm" data-act="tour-end">יציאה מהסיור</button></div></div>';
+  if(!el){hl.style.display='none';return}
+  hl.style.display='';const vh=window.innerHeight;window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-90));const r=el.getBoundingClientRect(),h=Math.min(r.height,vh*0.42);
+  hl.style.top=(r.top+window.scrollY-6)+'px';hl.style.left=(r.left+window.scrollX-6)+'px';hl.style.width=(r.width+12)+'px';hl.style.height=(h+12)+'px';
+  const b=bx.querySelector('[data-act=tour-next]');if(b)b.focus({preventScroll:true})}
+function tourEnd(){const bk=TOUR&&TOUR.back;TOUR=null;document.body.classList.remove('tour-on');if(bk){S.view=viewOk(bk.view)?bk.view:S.view;S.tab=bk.tab;S.mtab=bk.mtab}render();window.scrollTo(0,0);toast('הסיור הסתיים. אפשר לחזור אליו מהתפריט, "סיור עם רוחי"')}
+
 // ===== אירועים =====
 function go(v){if(!viewOk(v))return toast('המסך הזה פתוח למחנך הכיתה ולהנהלה');
   if(REAL&&CLS&&SYNC.st==='ok'&&!SYNC.busy&&Date.now()-SYNC.loaded>30000&&JSON.stringify(flat())===JSON.stringify(LAST)){S.view=v;S.q='';if(v!=='mech')S.stu=null;closeOv();window.scrollTo(0,0);return loadClass(CLS.key,true).catch(()=>render())}
@@ -1010,6 +1054,11 @@ document.addEventListener('click',e=>{
     if(sid)act('החזרה לתיקון · '+sName(sid),()=>{(D.ck=D.ck||{})[sid]={st:'returned',part,note,by:REAL?'הוחזר על ידי '+(S.me.name||''):'מנהלת הבית'};if(D.mok)delete D.mok[sid]});
     closeOv();render();return toast(sid?'התעודה הוחזרה. המחנך יראה את זה ברשימת התלמידים':'בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
   if(a==='soon')return toast('העריכה תיפתח בחיבור לנתונים');
+  if(a==='tour')return tourStart();
+  if(a==='tour-skip'){try{localStorage.setItem('teudot_tour','1')}catch(x){}return render()}
+  if(a==='tour-next')return tourGo(1);
+  if(a==='tour-prev')return tourGo(-1);
+  if(a==='tour-end')return tourEnd();
   if(a==='mine')return window.KFB&&KFB.mine?KFB.mine():toast('המשוב לא נטען');
   if(a==='logout')return logout();
 });
@@ -1047,7 +1096,8 @@ document.addEventListener('pointerup',fillEnd);document.addEventListener('pointe
 document.addEventListener('dblclick',e=>{const h=e.target.closest('.fh');if(!h)return;const [m,sid]=h.dataset.fh.split('|'),v=rateOf(S.subj,m,sid);
   let list=[];if(S.orient==='stu'){const st=stuList().map(x=>x.id);list=st.slice(st.indexOf(sid)+1).map(x=>[m,x])}else{const ms=measuresFor(S.tab).map(x=>x[0]);list=ms.slice(ms.indexOf(m)+1).map(x=>[x,sid])}
   list=list.filter(([a,b])=>!rateOf(S.subj,a,b));act('מילוי '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"',()=>list.forEach(([a,b])=>setRate(S.subj,a,b,v)));render();toast(list.length?'מולאו '+list.length+' תאים ריקים ב"'+LEVELS[v]+'"':'אין תאים ריקים בהמשך')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
+document.addEventListener('keydown',e=>{if(TOUR){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowLeft'||e.key==='Enter')tourGo(1);else if(e.key==='ArrowRight')tourGo(-1);return}if(e.key==='Escape')closeOv()});
+window.addEventListener('resize',()=>{if(TOUR)tourPlace()});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='q'){S.q=t.value;const g=document.getElementById('gridbox'),n=document.getElementById('notesbox');if(g)g.innerHTML=gridHtml();else if(n)n.innerHTML=notesHtml();else{const pos=t.selectionStart;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos)}return}
