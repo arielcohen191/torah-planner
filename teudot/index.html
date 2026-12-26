@@ -268,15 +268,32 @@ const SUBJ_DEF={
 };
 const KODESH_ORDER=['torah','navi','mishna','gemara','halacha','parasha'],OTHER_ORDER=['eng','sci','zahav','sport','life','music'];
 const DEMO_TOPICS={torah:'פרשיות לך לך, וירא וחיי שרה; היכרות עם דמויות, אירועים ורעיונות מרכזיים בפרשיות.',ivrit:'קריאה שוטפת ומדויקת, הבנת הנקרא, הרחבת אוצר מילים, כתיבת פסקה וסימני פיסוק.',math:'ארבע פעולות החשבון, שברים וגאומטריה.'};
-function buildSubjects(gr){const o={};Object.entries(SUBJ_DEF).forEach(([k,d])=>{if(!d.g.includes(gr))return;
-  o[k]={n:d.n,kind:d.kind,teacher:(d.kind==='kodesh'||d.kind==='word'?'המלמד ל':'המורה ל')+d.n,topics:DEMO_TOPICS[k]||'',
+function buildSubjects(gr){const o={},real=typeof REAL!=='undefined'&&REAL&&CLS;Object.entries(SUBJ_DEF).forEach(([k,d])=>{if(!d.g.includes(gr))return;
+  if(real&&CLS.role==='teach'&&!(CLS.subj[k]&&CLS.subj[k].mine))return;
+  o[k]={n:d.n,kind:d.kind,teacher:real?(CLS.subj[k]?CLS.subj[k].t.join(' · '):(CLS.home&&CLS.home.name||'')):(d.kind==='kodesh'||d.kind==='word'?'המלמד ל':'המורה ל')+d.n,topics:real?'':(DEMO_TOPICS[k]||''),
    skills:d.kind==='skills'?d.skills[gr].map((n,i)=>[k.slice(0,2)+(i+1),n]):[],bank:d.bank||[],goals:(d.bank||[]).map(x=>x.g),steps:(d.bank||[]).map(x=>x.s),
    rated:!!(d.rated&&d.rated.includes(gr)),stars:!!(d.stars&&d.stars.includes(gr)),
    wordLabel:d.kind==='general'||d.kind==='skills'?'מילה מהמורה':'מילה מהמלמד'}});return o}
+/* ===== מצב אמיתי (מחובר לשרת) מול מצב הדגמה (?demo=1, נתונים בדויים) =====
+   REAL: התלמידים ממפת הכיתה, המורים ממערכת השעות, וכל שינוי נשמר בשרת (supabase/087_teudot.sql).
+   BOOT = מי אני, השלב והכיתות שלי · CLS = הכיתה הפתוחה · התפקיד בכיתה: admin / house / home / teach */
+const DEMO=/[?&]demo=1/.test(location.search);
+let REAL=false,BOOT=null,CLS=null;
+const role=()=>REAL&&CLS?CLS.role:'admin';
+const isAdmin=()=>!REAL||!!(BOOT&&BOOT.me.admin);
+const canHome=()=>['admin','house','home'].includes(role());
+const canCk=()=>['admin','house'].includes(role());
+/* מי רשאי לשנות מקצוע: מנהל ומנהלת בית תמיד; מחנך במקצועות שלו ובמקצוע בלי מורה, ומסגירת ההזנה (שלב 4) בכל המקצועות; מורה מקצועי במקצועות שלו עד הסגירה */
+function canSubj(k){if(!REAL)return true;const r=role(),x=CLS.subj[k],st=D.stage||1;if(r==='admin'||r==='house')return true;
+  if(r==='home')return st>=4||!x||x.mine;return st<4&&!!(x&&x.mine)}
+const viewOk=v=>!REAL||v==='home'||v==='teach'||v==='set'||(v==='check'?canCk():canHome());
+/* שם פרטי לפנייה ("דוד היקר"): במפת הכיתה השם רשום "משפחה פרטי". ניחוש: המילה הראשונה היא שם המשפחה (שתיים אחרי בן, בר, אבו וכדומה) */
+function firstOf(n){const w=String(n||'').trim().split(/\s+/);if(w.length<2)return w[0]||'';const k=/^(בן|בר|אבו|אבן|דה|די|ון|בית|אל)$/.test(w[0])&&w.length>2?2:1;return w.slice(k).join(' ')}
+const fName=sid=>{const x=STUDENTS.find(q=>q.id===sid);return x?(x.first||x.name.split(' ')[0]):''};
 let SUBJECTS=buildSubjects('ו');
-const DEMO_CLASS_OF=g=>g+'׳1';
-const TEACHER_OF=g=>g==='ו'?{t:'הרב',n:'אריאל כהן'}:{t:'הרב',n:'(שם המחנך)'};   /* מחנך = "הרב", מחנכת = "המורה" */
-const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','יהונתן כהן'],['s4','אליה מזרחי'],['s5','דביר פרץ'],['s6','הראל אברהם'],['s7','עמית דוד'],['s8','אוריה ביטון']].map(([id,name])=>({id,name}));
+const DEMO_CLASS_OF=g=>REAL&&CLS?CLS.name.replace("' ",'׳'):g+'׳1';
+const TEACHER_OF=g=>REAL&&CLS?{t:CLS.home&&CLS.home.f?'המורה':'הרב',n:CLS.home&&CLS.home.name||''}:g==='ו'?{t:'הרב',n:'אריאל כהן'}:{t:'הרב',n:'(שם המחנך)'};   /* מחנך = "הרב", מחנכת = "המורה" */
+const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','יהונתן כהן'],['s4','אליה מזרחי'],['s5','דביר פרץ'],['s6','הראל אברהם'],['s7','עמית דוד'],['s8','אוריה ביטון']].map(([id,name])=>({id,name,first:name.split(' ')[0]}));
 // דמה של שלושה מורים נוספים שכבר דירגו מידות והרגלים (לתצוגת המחנך)
 const OTHER_TEACHERS=['המורה לתורה','המורה לחינוך לשוני','המורה למתמטיקה'];
 
@@ -298,7 +315,7 @@ function stageCard(){const cur=D.stage||1,c=STAGES[cur-1];
   return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">תהליך העבודה</h2><span class="chip">שלב '+cur+' מתוך '+STAGES.length+'</span></div>'+
    '<div class="steps">'+STAGES.map(([n,who,go],i)=>'<button type="button" class="step'+(i+1<cur?' done':i+1===cur?' cur':'')+'" data-go="'+go+'"'+(i+1===cur?' aria-current="step"':'')+'><span class="sn">'+(i+1<cur?'✓':i+1)+'</span><b>'+n+'</b><span class="sw">'+who+'</span></button>').join('')+'</div>'+
    '<div class="demo" style="margin:12px 0 0;border-right-color:var(--brand);background:#eaf3fc"><b>עכשיו: '+c[0]+'.</b> '+c[3]+'</div>'+
-   '<div class="chips" style="margin-top:12px"><button type="button" class="btng sm" data-stage="-1"'+(cur<=1?' disabled':'')+'>חזרה לשלב הקודם</button><button type="button" class="btnp sm" data-stage="1"'+(cur>=STAGES.length?' disabled':'')+'>'+(cur===3?'סגירת ההזנה ומעבר לשלב הבא':'סיום השלב ומעבר לבא')+'</button><span class="muted" style="font-size:13.5px">בגרסה המלאה רק ההנהלה מעבירה שלב.</span></div></div>'}
+   (isAdmin()?'<div class="chips" style="margin-top:12px"><button type="button" class="btng sm" data-stage="-1"'+(cur<=1?' disabled':'')+'>חזרה לשלב הקודם</button><button type="button" class="btnp sm" data-stage="1"'+(cur>=STAGES.length?' disabled':'')+'>'+(cur===3?'סגירת ההזנה ומעבר לשלב הבא':'סיום השלב ומעבר לבא')+'</button>'+(REAL?'':'<span class="muted" style="font-size:13.5px">בגרסה המלאה רק המנהל מעביר שלב.</span>')+'</div>':'<div class="muted" style="font-size:13.5px;margin-top:10px">את המעבר בין השלבים עושה מנהל בית הספר.</div>')+'</div>'}
 const stageChip=()=>'<button type="button" class="chip btn" data-go="home" title="תהליך העבודה">שלב '+(D.stage||1)+' · '+STAGES[(D.stage||1)-1][0]+'</button>';
 (function seed(){
   // דירוגים מדומים של מורים אחרים, כדי שלמחנך תהיה תמונה
@@ -314,6 +331,54 @@ const stageChip=()=>'<button type="button" class="chip btn" data-go="home" title
   D.letter.s1='איתן היקר,\nבמהלך המחצית ראיתי אותך מתקדם ומתפתח, מגלה סקרנות ורצון ללמוד, ומשקיע מאמץ גם כשלא הכול פשוט.\n\nבהערכה ובאמונה,\nהמחנך';
 })();
 const rateOf=(subj,m,sid)=>((D.rate[subj]||{})[m]||{})[sid]||0;
+/* כל מה שנשמר בשרת, כמפה שטוחה: "תלמיד|סוג|מפתח" ← ערך. ההשוואה בין המפה הזו למה שכבר נשמר (LAST) היא רשימת השינויים לשליחה */
+const SEP='\u0001';let LAST={},LAST_STAGE=1,SYNC={st:'ok',busy:false,timer:0,loaded:0};
+function flat(){const o={},put=(sid,kd,k,v)=>{if(v==null)return;v=String(v);if(!v.trim()||v==='0')return;o[sid+SEP+kd+SEP+k]=v};
+  for(const sj in D.rate)for(const m in D.rate[sj])for(const sid in D.rate[sj][m])put(sid,'rate',sj+'|'+m,D.rate[sj][m][sid]);
+  for(const k in D.inote){const q=k.split('|');put(q[2],'inote',q[0]+'|'+q[1],D.inote[k])}
+  ['goal','step','word','ach'].forEach(kd=>{for(const k in D[kd]){const q=k.split('|');put(q[1],kd,q[0],D[kd][k])}});
+  for(const k in D.sum){const q=k.split('|');put(q[0],'sum',q[1],D.sum[k])}
+  for(const k in D.sumNote){const q=k.split('|');put(q[0],'sumnote',q[1],D.sumNote[k])}
+  for(const sid in D.letter)put(sid,'letter','',D.letter[sid]);for(const sid in D.tefila)put(sid,'tefila','',D.tefila[sid]);
+  for(const sid in (D.mok||{}))if(D.mok[sid])put(sid,'mok','','1');
+  for(const sid in (D.ck||{}))if(D.ck[sid])put(sid,'ck','',JSON.stringify(D.ck[sid]));
+  return o}
+function fillD(rows){Object.assign(D,{rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{}});
+  rows.forEach(([sid,kd,k,v])=>{const q=k.split('|');
+    if(kd==='rate')setRate(q[0],q[1],sid,+v);else if(kd==='inote')D.inote[q[0]+'|'+q[1]+'|'+sid]=v;
+    else if(kd==='goal'||kd==='step'||kd==='word')D[kd][k+'|'+sid]=v;else if(kd==='ach')D.ach[k+'|'+sid]=+v;
+    else if(kd==='sum')D.sum[sid+'|'+k]=+v;else if(kd==='sumnote')D.sumNote[sid+'|'+k]=v;
+    else if(kd==='letter'||kd==='tefila')D[kd][sid]=v;else if(kd==='mok')D.mok[sid]=1;
+    else if(kd==='ck'){try{D.ck[sid]=JSON.parse(v)}catch(e){}}})}
+/* מה סימנו המורים המקצועיים במידות ובהרגלים, לתמונה של המחנך: נגזר מהדירוגים של כל המקצועות */
+function buildOthers(){const ms=[...MIDOT,...HERGELIM];D.others={};STUDENTS.forEach(s=>{D.others[s.id]={};ms.forEach(([m])=>{D.others[s.id][m]=Object.keys(D.rate).filter(sj=>SUBJECTS[sj]&&rateOf(sj,m,s.id)).map(sj=>({t:SUBJECTS[sj].n,v:rateOf(sj,m,s.id)}))})})}
+const saveTxt=()=>BOOT&&BOOT.me.view_only?'מצב צפייה':({ok:'נשמר ✓',dirty:'שומר…',saving:'שומר…',err:'לא נשמר · מנסה שוב'})[SYNC.st];
+function saveSt(st){SYNC.st=st;const e=document.getElementById('savest');if(e){e.textContent=saveTxt();e.style.background=st==='err'?'#fde2e2':''}}
+function schedSync(){if(!REAL||!CLS||BOOT.me.view_only)return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(sync,700)}
+async function sync(){if(!REAL||!CLS||BOOT.me.view_only)return true;if(SYNC.busy){schedSync();return false}
+  const cur=flat(),ops=[];
+  for(const k in cur)if(LAST[k]!==cur[k])ops.push([...k.split(SEP),cur[k]]);
+  for(const k in LAST)if(!(k in cur))ops.push([...k.split(SEP),null]);
+  const stg=D.stage||1,stgCh=stg!==LAST_STAGE&&isAdmin();
+  if(!ops.length&&!stgCh){if(SYNC.st!=='err')saveSt('ok');return true}
+  SYNC.busy=true;saveSt('saving');
+  try{if(ops.length)await rpc('teudot_save',{p_phone:S.phone,p_class:CLS.key,p_ops:ops});
+    if(stgCh){await rpc('teudot_save',{p_phone:S.phone,p_class:'@',p_ops:[['','stage','',String(stg)]]});LAST_STAGE=stg;BOOT.stage=stg}
+    LAST=cur;SYNC.busy=false;saveSt('ok');if(JSON.stringify(flat())!==JSON.stringify(cur)||(D.stage||1)!==LAST_STAGE)schedSync();return true}
+  catch(e){SYNC.busy=false;const m=String(e&&e.message||e);
+    if(/forbidden|view_only|no_access|bad_op/.test(m)){toast(/view_only/.test(m)?'מצב צפייה: שינויים לא נשמרים':'אין הרשאה לשינוי הזה. הנתונים נטענו מחדש');await loadClass(CLS.key,true);return false}
+    saveSt('err');clearTimeout(SYNC.timer);SYNC.timer=setTimeout(sync,5000);return false}}
+/* טעינת כיתה מהשרת. מחליפה את כל הנתונים שבזיכרון ומנקה את היסטוריית הביטול (כדי שביטול לא יחזיר ערך ישן על שינוי של מורה אחר) */
+async function loadClass(key,force){const c=BOOT.classes.find(x=>x.key===key)||BOOT.classes[0];if(!c)return;
+  if(!force&&CLS)await sync();
+  const r=await rpc('teudot_class',{p_phone:S.phone,p_class:c.key});
+  CLS=c;CLS.role=r.role;S.cls=c.key;try{localStorage.setItem('teudot_cls',c.key)}catch(e){}
+  STUDENTS.splice(0,STUDENTS.length,...r.students.map(x=>({id:x.id,name:x.name,first:firstOf(x.name)})));
+  fillD(r.data);r.students.forEach(x=>{D.mk[x.id]=x.mk||{}});D.stage=r.stage;LAST_STAGE=r.stage;BOOT.stage=r.stage;
+  setGrade(c.grade);buildOthers();LAST=flat();SYNC.loaded=Date.now();SYNC.st='ok';
+  if(!STUDENTS.find(x=>x.id===S.prev))S.prev=STUDENTS[0]?STUDENTS[0].id:null;if(S.stu&&!STUDENTS.find(x=>x.id===S.stu))S.stu=null;
+  if(!viewOk(S.view))S.view='home';if(window.KRUndo)KRUndo.clear();render()}
+window.addEventListener('beforeunload',e=>{if(REAL&&(SYNC.st==='dirty'||SYNC.st==='saving'||SYNC.st==='err')){e.preventDefault();e.returnValue=''}});
 function setRate(subj,m,sid,v){((D.rate[subj]=D.rate[subj]||{})[m]=D.rate[subj][m]||{})[sid]=v}
 
 // ===== אייקונים =====
@@ -331,29 +396,34 @@ const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצו�
 function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
    '<button type="button" data-href="/hanhala/" title="ללוח ההנהלה">'+ICON.main+'ראשי</button>'+
-   NAV.map(([k,l])=>'<button type="button" data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+
+   NAV.filter(([k])=>viewOk(k)).map(([k,l])=>'<button type="button" data-go="'+k+'"'+(S.view===k?' aria-current="page"':'')+'>'+ICON[k]+l+'</button>').join('')+(REAL?'<button type="button" data-href="/teudot/?demo=1" title="נתונים בדויים להתנסות">'+ICON.set+'גרסת הדגמה</button>':'')+
    '<div class="spacer"></div><button type="button" data-act="mine">'+ICON.fb+'פניות המשוב שלי</button>'+
    '<div class="who">'+esc(S.me&&S.me.name||'')+'<br><a href="/hanhala/">ללוח ההנהלה</a><br><button type="button" data-act="logout">יציאה</button></div></nav>'+
    '<main>'+inner+'<div class="credit noprint"><img src="'+LOGO+'" alt=""><span>תעודות · כנפי רוח · נבנה על ידי אריאל כהן</span></div></main></div>';
 }
-function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(S.view!=='check'?gradeChips():'')+(extra||'')+(S.view!=='home'?stageChip():'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
+function topbar(extra){const t=TITLES[S.view];return '<header class="card topbar"><div><h1>'+t[0]+'</h1><div class="muted">'+t[1]+'</div></div><div class="chips">'+(S.view!=='check'||REAL?gradeChips():'')+(extra||'')+(S.view!=='home'?stageChip():'')+'<span class="noprint">'+(window.KRUndo?KRUndo.buttons():'')+'</span></div></header>'}
 /* ===== ביטול ושחזור: כל שינוי בנתונים עובר דרך act, ששומר תמונת מצב לפני ואחרי ===== */
 const snap=()=>JSON.stringify(D);
-function restore(js){const o=JSON.parse(js);Object.keys(D).forEach(k=>{D[k]=o[k]})}
+function restore(js){const o=JSON.parse(js);Object.keys(D).forEach(k=>{D[k]=o[k]});schedSync()}
 function undoable(label,before){const after=snap();if(after===before||!window.KRUndo)return;KRUndo.push({label,undo:()=>{restore(before);render()},redo:()=>{restore(after);render()}})}
-function act(label,fn){const b=snap();const r=fn();undoable(label,b);return r}
+function act(label,fn){const b=snap();const r=fn();undoable(label,b);schedSync();return r}
 const sName=sid=>(STUDENTS.find(x=>x.id===sid)||{}).name||'';
 const mName=m=>([...MIDOT,...HERGELIM,...Object.values(SUBJECTS).flatMap(v=>v.skills)].find(x=>x[0]===m)||[])[1]||'';
 /* כוכבים: 4 = מבוסס ועצמאי ... 1 = נדרש חיזוק וליווי */
 const STARS=v=>v?'★'.repeat(v)+'☆'.repeat(4-v):'';
-function setGrade(g){S.grade=g;SUBJECTS=buildSubjects(g);if(!SUBJECTS[S.subj])S.subj=Object.keys(SUBJECTS)[0];if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes'}
-const gradeChips=()=>'<span class="chips noprint" role="group" aria-label="שכבה"><span class="muted">שכבה</span>'+[...GRADES].map(g=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-grade="'+g+'" aria-pressed="'+(S.grade===g)+'">'+g+'׳</button>').join('')+'</span>';
-const DEMO_NOTE='<div class="demo noprint"><b>שלד לבדיקה.</b> הנתונים כאן לדוגמה ושום דבר לא נשמר. המטרה: לראות את המסכים ואת זרימת העבודה לפני החיבור לנתונים האמיתיים.</div>';
+function setGrade(g){S.grade=g;SUBJECTS=buildSubjects(g);const ks=Object.keys(SUBJECTS);if(!SUBJECTS[S.subj]||!canSubj(S.subj))S.subj=ks.find(canSubj)||ks[0];if(S.subj&&S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes'}
+const gradeChips=()=>REAL?classChips():'<span class="chips noprint" role="group" aria-label="שכבה"><span class="muted">שכבה</span>'+[...GRADES].map(g=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-grade="'+g+'" aria-pressed="'+(S.grade===g)+'">'+g+'׳</button>').join('')+'</span>';
+function classChips(){const gs=[...GRADES].filter(g=>BOOT.classes.some(c=>c.grade===g)),cs=BOOT.classes.filter(c=>c.grade===S.grade);
+  return '<span class="chips noprint" role="group" aria-label="שכבה וכיתה">'+(gs.length>1?'<span class="muted">שכבה</span>'+gs.map(g=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-grade="'+g+'" aria-pressed="'+(S.grade===g)+'">'+g+'׳</button>').join(''):'')+
+   '<span class="muted">כיתה</span>'+cs.map(c=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-cls="'+c.key+'" aria-pressed="'+(CLS&&CLS.key===c.key)+'">'+c.name.replace("' ",'׳')+'</button>').join('')+'</span><span class="chip noprint" id="savest" aria-live="polite">'+saveTxt()+'</span>'}
+const DEMO_NOTE_TXT='<div class="demo noprint"><b>גרסת הדגמה.</b> הנתונים כאן בדויים ושום דבר לא נשמר. אפשר להתנסות בחופשיות. <a href="/teudot/">מעבר לכיתות שלי, עם הנתונים האמיתיים</a></div>';
+const demoNote=()=>!REAL?DEMO_NOTE_TXT:(BOOT.me.view_only?'<div class="demo noprint"><b>מצב צפייה ("בנעליים של").</b> רואים את מה שאיש הצוות רואה, ושינויים לא נשמרים.</div>':'');
 function render(){
   if(!S.phone)return renderLogin();
-  if(!S.me){root.innerHTML='<div class="loading">טוען…</div>';return}
+  if(!S.me||(!DEMO&&!REAL)){root.innerHTML='<div class="loading">טוען…</div>';return}
   const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
-  root.innerHTML=shell(DEMO_NOTE+v());
+  if(REAL)buildOthers();
+  root.innerHTML=shell(demoNote()+v());
   if(window.KRUndo)KRUndo.sync();
   if(S.view==='prev'&&S.prevMode!=='html')renderGlufa();
 }
@@ -366,8 +436,8 @@ function vHome(){
   return topbar()+stageCard()+'<div class="kpis">'+
    kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
    kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
-   kpi('k-red',2,'הוחזרו לתיקון','חלקים שמנהלת הבית החזירה',"check")+
-   kpi('k-gray',0,'תעודות מאושרות','מוכנות להדפסה',"prev")+'</div>'+
+   kpi('k-red',REAL?checkRows().filter(r=>r.st==='returned').length:2,'הוחזרו לתיקון','תעודות שמנהלת הבית החזירה',canCk()?"check":"mech")+
+   kpi('k-gray',REAL?checkRows().filter(r=>r.st==='approved').length:0,'תעודות מאושרות','מוכנות להדפסה',"prev")+'</div>'+
    '<div class="card"><h2>מצב ההזנה בכיתה '+DEMO_CLASS_OF(S.grade)+'</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th>הישגים מולאו</th><th style="width:30%">התקדמות</th><th>מילה מהמורה / מהמלמד</th></tr>'+
    subs.map(k=>{const p=fillPct(k),sk=SUBJECTS[k].skills.length;return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+SUBJECTS[k].n+'</button></td><td>'+SUBJECTS[k].teacher+'</td><td>'+(sk?p+'%':'—')+'</td><td>'+(sk?'<div class="prog"><i style="width:'+p+'%"></i></div>':'<span class="muted" style="font-size:13px">אין מיומנויות עם סולם</span>')+'</td><td>'+wordsDone(k)+'/'+STUDENTS.length+'</td></tr>'}).join('')+
    '</table></div></div>';
@@ -385,7 +455,7 @@ function cell(m,sid){const v=rateOf(S.subj,m,sid),k=S.subj+'|'+m+'|'+sid,n=D.ino
   return '<td data-m="'+m+'" data-sid="'+sid+'"><span class="cw"><button type="button" class="lv" data-v="'+v+'" data-cell="'+m+'|'+sid+'" aria-label="'+esc(LEVELS[v]||'לא הוזן')+'">'+(v?LEVELS[v]:'—')+'</button>'+
    (v?'<span class="fh" data-fh="'+m+'|'+sid+'" title="גרירה מעתיקה את הסימון לתאים הסמוכים · לחיצה כפולה ממלאת עד סוף העמודה"></span>':'')+'</span>'+
    (S.tab!=='skills'?'<br><button type="button" class="inote" data-inote="'+m+'|'+sid+'">'+(n?'הערה פנימית ✓':'+ הערה פנימית')+'</button>':'')+'</td>'}
-const closedNote=()=>(D.stage||1)>=4?'<div class="demo" style="margin-bottom:12px"><b>ההזנה נסגרה (שלב '+D.stage+').</b> מכאן הגהה ואישורים בלבד. בגרסה המלאה השדות יינעלו לפי מה שיוחלט.</div>':'';
+const closedNote=()=>(D.stage||1)>=4?'<div class="demo" style="margin-bottom:12px"><b>ההזנה נסגרה (שלב '+D.stage+').</b> '+(role()==='teach'?'אפשר לראות את מה שהוזן, ואי אפשר לשנות. לתיקון פונים למחנך הכיתה.':'מכאן הגהה ואישורים בלבד: המחנך ומנהלת הבית יכולים לתקן.')+'</div>':'';
 function gridHtml(){
   const ms=measuresFor(S.tab),st=stuList();
   if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
@@ -420,7 +490,7 @@ function sugItems(kind,sid){const out=[];
     [...MIDOT,...HERGELIM].forEach(([m])=>{const v=rateOf(S.subj,m,sid);if(v&&PHR[m])out.push([v,...PHR[m]])})}
   return out}
 function suggestText(kind,sid,m){
-  const first=sName(sid).split(' ')[0];
+  const first=fName(sid);
   if(kind==='sumnote'){const v=sumOf(sid,m),p=PHR[m];if(!p)return [];
     return v>=3?[p[0]+'. המשך כך!','כל הכבוד: '+p[0]+'.',p[0]+', וזה משמח מאוד.']:[p[1]+'. '+p[2]+'.',p[2]+', וכך תתקדם.','יש בך הכוחות לכך: '+p[2]+'.']}
   const it=sugItems(kind,sid),good=it.filter(x=>x[0]>=3).sort((a,b)=>b[0]-a[0]),weak=it.filter(x=>x[0]<=2).sort((a,b)=>a[0]-b[0]);
@@ -482,11 +552,11 @@ function checkList(sid,text){
   const dup=STUDENTS.find(s=>s.id!==sid&&sents.some(x=>(D.word[S.subj+'|'+s.id]||'').includes(x)));
   out.push(dup?['warn','משפט זהה גם אצל '+dup.name]:['ok','אין כפילות']);
   // שם של תלמיד אחר בתוך ההערה
-  const other=STUDENTS.find(s=>s.id!==sid&&t.includes(s.name.split(' ')[0])&&!STUDENTS.find(x=>x.id===sid).name.includes(s.name.split(' ')[0]));
-  out.push(other?['warn','מופיע השם '+other.name.split(' ')[0]]:['ok','שם התלמיד תקין']);
+  const other=STUDENTS.find(s=>s.id!==sid&&fName(s.id).length>1&&new RegExp('(^|[^א-ת])[ולש]?'+fName(s.id).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![א-ת])').test(t)&&!STUDENTS.find(x=>x.id===sid).name.includes(fName(s.id)));
+  out.push(other?['warn','מופיע השם '+fName(other.id)]:['ok','שם התלמיד תקין']);
   out.push(/[.!?]$/.test(t)?['ok','פיסוק תקין']:['warn','חסרה נקודה בסוף']);
   if(/ {2,}|\s[,.]/.test(t))out.push(['warn','רווח מיותר']);
-  if(!t.startsWith(STUDENTS.find(x=>x.id===sid).name.split(' ')[0]))out.push(['warn','אין פנייה אל התלמיד בשמו בפתיחה']);
+  if(!t.startsWith(fName(sid).split(' ')[0]))out.push(['warn','אין פנייה אל התלמיד בשמו בפתיחה']);
   if(/[\[\]]/.test(t))out.push(['warn','נשאר חלק בסוגריים להשלמה']);
   {const mm=mismatch(subjLevel(sid),t);if(mm)out.push(['warn',mm])}
   if(/(^|[\s,.])(הוא|שלו|אותו|עליו)([\s,.]|$)/.test(t))out.push(['warn','ייתכן שכתוב בגוף שלישי. כותבים בגוף שני: הינך, שלך']);
@@ -511,21 +581,23 @@ function notesHtml(){
       '<label style="margin-top:10px">'+subj.wordLabel+'<textarea data-word="'+s.id+'" placeholder="פנייה אל התלמיד בגוף שני: פתיחה בטוב, מה דורש חיזוק, מה כדאי לעשות, וסיום חיובי">'+esc(D.word[k]||'')+'</textarea></label>'+
       '<div class="chips" style="margin:6px 0"><button type="button" class="btng sm" data-sug="word" data-ssid="'+s.id+'">הצעות ניסוח</button><button type="button" class="btng sm" data-ai="word|'+s.id+'" title="'+AI_TIP+'">בדיקה חכמה</button></div><div id="ai-w-'+s.id+'"></div>'+
       '<div class="checks" id="ck-'+s.id+'">'+checksFor(s.id,D.word[k])+'</div>'+
-     '</div><div class="side"><h4>הנתונים של '+esc(s.name.split(' ')[0])+' ב'+subj.n+'</h4>'+sk+
+     '</div><div class="side"><h4>הנתונים של '+esc(fName(s.id))+' ב'+subj.n+'</h4>'+sk+
       '<h4 style="margin-top:6px">מידות והרגלים שדורשים חיזוק</h4><div>'+(weak.length?esc(weak.join(' · ')):'<span class="muted">אין</span>')+'</div>'+
       '<h4 style="margin-top:6px">הערות פנימיות שלך</h4><div>'+(ins.length?ins.map(esc).join('<br>'):'<span class="muted">אין</span>')+'</div></div></div></div>'}).join('')+'</div>';
 }
 function vTeach(){
-  const subjChips=Object.entries(SUBJECTS).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
+  if(!Object.keys(SUBJECTS).length)return topbar()+'<div class="card empty">אין בכיתה הזו מקצוע שלך שמופיע בתעודה של השכבה.</div>';
+  const edK=Object.keys(SUBJECTS).filter(canSubj),ed=canSubj(S.subj);
+  const subjChips=Object.entries(SUBJECTS).filter(([k])=>!edK.length||edK.includes(k)).map(([k,v])=>'<button type="button" class="chip btn" data-subj="'+k+'" aria-pressed="'+(S.subj===k)+'">'+v.n+'</button>').join('');
   const ms=S.tab==='notes'?null:measuresFor(S.tab);
   const cnt=t=>{if(t==='notes')return wordsDone(S.subj)+'/'+STUDENTS.length;if(t!=='skills')return 'סומנו '+marked(t);const m=measuresFor(t);let f=0;m.forEach(([x])=>STUDENTS.forEach(s=>{if(rateOf(S.subj,x,s.id))f++}));return f+'/'+m.length*STUDENTS.length};
   return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>'+subjChips)+closedNote()+
-   '<div class="card"><div class="tabs" role="tablist">'+tabsFor().map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
+   '<div'+(ed?'':' inert style="opacity:.75"')+'><div class="card"><div class="tabs" role="tablist">'+tabsFor().map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+' <span class="cnt">'+cnt(k)+'</span></button>').join('')+'</div>'+
    '<div class="row" style="margin:14px 0">'+
     '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
     (ms?'<div class="chips" role="group" aria-label="תצוגה"><button type="button" class="chip btn" data-orient="stu" aria-pressed="'+(S.orient==='stu')+'">תלמיד בכל שורה</button><button type="button" class="chip btn" data-orient="m" aria-pressed="'+(S.orient==='m')+'">מדד בכל שורה</button></div>':'')+
    '</div>'+(ms&&S.tab!=='skills'?'<div class="demo" style="margin-bottom:12px;border-right-color:var(--brand);background:#eaf3fc">לא חובה למלא הכל. מסמנים רק תלמידים שחשוב לך להעביר עליהם מסר למחנך. ברירת המחדל בתעודה נשאבת ממפת הכיתה, והמחנך מחליט.</div>':'')+(ms?legend()+'<div style="margin-top:12px" id="gridbox">'+gridHtml()+'</div>':
-    '<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div><div id="notesbox">'+notesHtml()+'</div>')+'</div>';
+    '<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div><div id="notesbox">'+notesHtml()+'</div>')+'</div></div>';
 }
 
 // ===== כרטיס תלמיד =====
@@ -557,7 +629,7 @@ function vMech(){
    ((S.mtab||'list')==='list'?
    closedNote()+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים <span class="muted" style="font-size:15px;font-weight:400">· אושרו על ידי המחנך: '+st.filter(x=>(D.mok||{})[x.id]).length+' מתוך '+st.length+'</span></h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
    '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim(),ok=!!(D.mok||{})[s.id];
-    return '<button type="button" class="card item '+(ok?'s-ok':lt?'':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+' · אישור מחנך: '+(ok?'✓':'עוד לא')+'</span></div></button>'}).join('')+'</div></div>'+
+    return '<button type="button" class="card item '+(ok?'s-ok':lt?'':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+' · אישור מחנך: '+(ok?'✓':'עוד לא')+'</span></div>'+(((D.ck||{})[s.id]||{}).st==='returned'?'<div style="color:var(--l1);font-size:14px;margin-top:4px">הוחזר לתיקון: '+esc(D.ck[s.id].part||'')+(D.ck[s.id].note?' · '+esc(D.ck[s.id].note):'')+'</div>':'')+'</button>'}).join('')+'</div></div>'+
    '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
    Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+v.n+'</button></td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>':classMap(S.mtab==='midot'?MIDOT:HERGELIM,st));
 }
@@ -589,15 +661,19 @@ function vMechStu(){
 const CHECK_ROWS=[{cls:'ו׳1',stu:'איתן ישראלי',st:'pending',by:'המחנך'},{cls:'ו׳1',stu:'נועם לוי',st:'returned',part:'תורה · מילה מהמלמד',by:'מנהלת הבית'},{cls:'ו׳1',stu:'יהונתן כהן',st:'returned',part:'מלב אל לב',by:'מנהלת הבית'},{cls:'ו׳2',stu:'(דוגמה) תלמיד',st:'waiting',by:'—'},{cls:'ה׳1',stu:'(דוגמה) תלמיד',st:'approved',by:'הרב חגי'}];
 const CK={pending:['ממתינות לבדיקה','k-blue','s-warn'],returned:['הוחזרו לתיקון','k-red','s-bad'],approved:['אושרו','k-green','s-ok'],waiting:['טרם הוגשו','k-gray','']};
 /* מצב התעודה בבקרה: ברירת המחדל מהדוגמה, ומעליה מה שהמאשר עשה (נשמר ב-D כדי שביטול פעולה יחזיר גם אותו) */
-function ckRow(r){return Object.assign({},r,(D.ck||{})[r.stu]||{})}
+/* מצב כל תעודה בבקרה. אמיתי: אושרה (מנהלת הבית) · ממתינה (המחנך אישר) · הוחזרה · טרם הוגשה. הדגמה: שורות הדוגמה, ומעליהן מה שנעשה במסך */
+function checkRows(){
+  if(REAL)return STUDENTS.map(s=>{const c=(D.ck||{})[s.id]||{},mk=!!(D.mok||{})[s.id];
+    return {sid:s.id,stu:s.name,cls:DEMO_CLASS_OF(S.grade),st:c.st==='approved'?'approved':mk?'pending':c.st==='returned'?'returned':'waiting',by:c.by||(mk?'אושר על ידי המחנך':'—'),part:c.st==='returned'?c.part:'',note:c.note,fixed:c.fixed}});
+  return CHECK_ROWS.map(r=>{const st=STUDENTS.find(x=>x.name===r.stu);return Object.assign({},r,{sid:st&&st.id},st&&(D.ck||{})[st.id]||{})})}
 function vCheck(){
-  const rows=CHECK_ROWS.map(ckRow),list=rows.filter(r=>r.st===S.bk);
-  return topbar('<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+
+  const rows=checkRows(),list=rows.filter(r=>r.st===S.bk);
+  return topbar(REAL?'':'<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+
    '<div class="kpis">'+Object.entries(CK).map(([k,[t,c]])=>'<button type="button" class="kpi '+c+'" data-bk="'+k+'" aria-pressed="'+(S.bk===k)+'"><div><b>'+t+'</b><span class="go">הצג ←</span></div><span class="n">'+rows.filter(r=>r.st===k).length+'</span></button>').join('')+'</div>'+
-   '<div class="card muted" style="font-size:14.5px">תיקון קטן (שגיאת כתיב, ניסוח, פיסוק) המאשר מתקן בעצמו ומאשר, והמורה שכתב מקבל הודעה על מה שתוקן. מחזירים למורה רק כשצריך לכתוב חלק מחדש.</div>'+
-   '<div class="list">'+(list.length?list.map(r=>{const st=STUDENTS.find(x=>x.name===r.stu);return '<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+' · ':'')+esc(r.by)+'</span></div>'+
+   '<div class="card muted" style="font-size:14.5px">תעודה מגיעה לכאן אחרי שהמחנך אישר אותה. תיקון קטן (שגיאת כתיב, ניסוח, פיסוק) המאשר מתקן בעצמו ומאשר. מחזירים למורה רק כשצריך לכתוב חלק מחדש, והמחנך רואה את ההחזרה ברשימת התלמידים שלו.</div>'+
+   '<div class="list">'+(list.length?list.map(r=>'<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+(r.note?' ('+esc(r.note)+')':'')+' · ':'')+esc(r.by)+'</span></div>'+
      (r.fixed&&r.fixed.length?'<div class="muted" style="font-size:14px">תוקן על ידי המאשר: '+esc(r.fixed.join(' · '))+'</div>':'')+
-     (r.st==='pending'&&st?'<div class="chips"><button class="btng sm" data-prev="'+st.id+'">פתיחת התעודה</button><button class="btnp sm" data-fixopen="'+st.id+'">בדיקה, תיקון ואישור</button><button class="btng sm" data-act="return">החזרה למורה לכתיבה מחדש</button></div>':'')+'</div>'}).join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
+     (r.sid&&r.st!=='waiting'?'<div class="chips"><button class="btng sm" data-prev="'+r.sid+'">פתיחת התעודה</button>'+(r.st==='pending'?'<button class="btnp sm" data-fixopen="'+r.sid+'">בדיקה, תיקון ואישור</button><button class="btng sm" data-act="return" data-sid="'+r.sid+'">החזרה למורה לכתיבה מחדש</button>':r.st==='approved'?'<button class="btng sm" data-unappr="'+r.sid+'">ביטול האישור</button>':'')+'</div>':'')+'</div>').join(''):'<div class="card empty">אין תעודות בתצוגה הזו.</div>')+'</div>';
 }
 /* כל המלל שנכתב לתלמיד, במקום אחד: המאשר קורא, מתקן אם צריך, ומאשר */
 function fixParts(sid){const out=[['letter','מלב אל לב',D.letter[sid]||'',''],['tefila','תפילה באהבה',D.tefila[sid]||'','']];
@@ -613,13 +689,13 @@ function saveFix(sid){const s=STUDENTS.find(x=>x.id===sid),parts=fixParts(sid),c
   const vals={};ovc.querySelectorAll('[data-fix]').forEach(t=>vals[t.dataset.fix]=t.value.trim());
   parts.forEach(([k,l,t])=>{if(k in vals&&vals[k]!==t.trim())ch.push([k,l,vals[k]])});
   act((ch.length?'תיקון ואישור':'אישור')+' · '+s.name,()=>{ch.forEach(([k,,v])=>{const [a,b]=k.split('|');if(a==='letter')D.letter[sid]=v;else if(a==='tefila')D.tefila[sid]=v;else if(a==='sum')D.sumNote[sid+'|'+b]=v;else D.word[b+'|'+sid]=v});
-    (D.ck=D.ck||{})[s.name]={st:'approved',by:'מנהלת הבית',fixed:ch.map(c=>c[1])}});
+    (D.ck=D.ck||{})[sid]={st:'approved',by:REAL?'אושר על ידי '+(S.me.name||''):'מנהלת הבית',fixed:ch.map(c=>c[1])}});
   closeOv();render();toast(ch.length?'התעודה אושרה. תוקנו '+ch.length+' חלקים, והמורים שכתבו יקבלו הודעה (בגרסה המלאה)':'התעודה אושרה')}
-function openReturn(){
+function openReturn(sid){
   const parts=['מלב אל לב...','תפילה באהבה','מידות והליכות','הרגלי למידה',...Object.values(SUBJECTS).map(v=>v.n+' · '+(v.kind==='skills'?'הערכות, יעד, צעד ומילה':v.rated?'הערכה ו'+v.wordLabel:v.wordLabel))];
   ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>החזרה למורה לכתיבה מחדש</h2><div class="muted">רק כשצריך לכתוב חלק מחדש. תיקון קטן אפשר לעשות לבד ב\"בדיקה, תיקון ואישור\". החלק חוזר רק למי שכתב אותו, ושאר התעודה ממשיכה להתקדם.</div>'+
-   '<label style="margin-top:12px">איזה חלק<select>'+parts.map(p=>'<option>'+esc(p)+'</option>').join('')+'</select></label><label style="margin-top:10px">מה לתקן<textarea placeholder="הערה למורה"></textarea></label>'+
-   '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="return-send">שליחה</button><button class="btng" data-act="close">ביטול</button></div>';
+   '<label style="margin-top:12px">איזה חלק<select id="retPart">'+parts.map(p=>'<option>'+esc(p)+'</option>').join('')+'</select></label><label style="margin-top:10px">מה לתקן<textarea id="retNote" placeholder="הערה למורה"></textarea></label>'+
+   '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="return-send" data-sid="'+(sid||'')+'">שליחה</button><button class="btng" data-act="close">ביטול</button></div>';
   ov.classList.add('on');
 }
 
@@ -804,13 +880,21 @@ function renderLogin(err){
 }
 async function loadMe(){
   render();
-  try{const me=await rpc('hanhala_me',{p_phone:S.phone});if(!me||!me.name)throw new Error('forbidden');S.me=me;render()}
-  catch(e){logout('המספר הזה עדיין לא פתוח לכלי התעודות.')}
+  try{const me=await rpc('hanhala_me',{p_phone:S.phone});if(!me||!me.name)throw new Error('forbidden');S.me=me}
+  catch(e){return logout('המספר הזה עדיין לא פתוח לכלי התעודות.')}
+  if(DEMO)return render();
+  try{BOOT=await rpc('teudot_boot',{p_phone:S.phone});
+    if(!BOOT.classes.length){root.innerHTML=shell('<div class="card"><h1>תעודות</h1><p>לא נמצאו כיתות שמשויכות אליך במערכת השעות, ולכן אין לך תעודות למלא.</p><p class="muted">אם זו טעות, כדאי לבדוק את מערכת השעות בכלי מילוי מקום, או לפנות לאריאל.</p><div class="chips" style="margin-top:12px"><a class="btnp" href="/teudot/?demo=1" style="text-decoration:none">גרסת הדגמה להתנסות</a></div></div>');return}
+    REAL=true;D.stage=BOOT.stage;let k='';try{k=localStorage.getItem('teudot_cls')||''}catch(e){}
+    const c=BOOT.classes.find(x=>x.key===k)||BOOT.classes.find(x=>x.role==='home')||BOOT.classes[0];S.grade=c.grade;await loadClass(c.key,true)}
+  catch(e){REAL=false;root.innerHTML=shell('<div class="card"><h1>תעודות</h1><p>לא הצלחנו לטעון את הנתונים מהשרת.</p><div class="chips" style="margin-top:12px"><button class="btnp" data-act="reload">ניסיון נוסף</button><a class="btng" href="/teudot/?demo=1" style="text-decoration:none">גרסת הדגמה</a></div></div>')}
 }
 function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.me=null;try{localStorage.removeItem('teudot_phone')}catch(e){};renderLogin(msg)}
 
 // ===== אירועים =====
-function go(v){const same=S.view===v;S.view=v;S.q='';if(v!=='mech'||same)S.stu=null;closeOv();render();window.scrollTo(0,0)}
+function go(v){if(!viewOk(v))return toast('המסך הזה פתוח למחנך הכיתה ולהנהלה');
+  if(REAL&&CLS&&SYNC.st==='ok'&&!SYNC.busy&&Date.now()-SYNC.loaded>30000&&JSON.stringify(flat())===JSON.stringify(LAST)){S.view=v;S.q='';if(v!=='mech')S.stu=null;closeOv();window.scrollTo(0,0);return loadClass(CLS.key,true).catch(()=>render())}
+  const same=S.view===v;S.view=v;S.q='';if(v!=='mech'||same)S.stu=null;closeOv();render();window.scrollTo(0,0)}
 function closeOv(){ov.classList.remove('on')}
 document.addEventListener('click',e=>{
   const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
@@ -818,7 +902,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.subjGo){S.subj=b.dataset.subjGo;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return go('teach')}
   if(b.dataset.subj){S.subj=b.dataset.subj;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return render()}
-  if(b.dataset.grade){setGrade(b.dataset.grade);return render()}
+  if(b.dataset.grade){if(REAL){const c=BOOT.classes.find(x=>x.grade===b.dataset.grade);return c&&loadClass(c.key).catch(()=>toast('הכיתה לא נטענה. נסו שוב'))}setGrade(b.dataset.grade);return render()}
+  if(b.dataset.cls)return loadClass(b.dataset.cls).catch(()=>toast('הכיתה לא נטענה. נסו שוב'));
   if(b.dataset.tab){S.tab=b.dataset.tab;return render()}
   if(b.dataset.orient){S.orient=b.dataset.orient;return render()}
   if(b.dataset.cell){const [m,sid]=b.dataset.cell.split('|'),v=rateOf(S.subj,m,sid),nv=CYCLE[(CYCLE.indexOf(v)+1)%CYCLE.length];act((nv?'סימון "'+LEVELS[nv]+'"':'מחיקת סימון')+' · '+sName(sid)+' · '+mName(m),()=>setRate(S.subj,m,sid,nv));
@@ -837,6 +922,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.aistep)return aiStep(b);
   if(b.dataset.stage){const n=Math.min(STAGES.length,Math.max(1,(D.stage||1)+(+b.dataset.stage)));act('מעבר לשלב '+n+' · '+STAGES[n-1][0],()=>{D.stage=n});render();return toast('שלב '+n+': '+STAGES[n-1][0])}
   if(b.dataset.mok){const sid=b.dataset.mok,on=!(D.mok||{})[sid];act((on?'אישור מחנך':'ביטול אישור מחנך')+' · '+sName(sid),()=>{D.mok=D.mok||{};if(on)D.mok[sid]=1;else delete D.mok[sid]});render();return toast(on?'התעודה אושרה על ידך':'האישור בוטל')}
+  if(b.dataset.unappr){const sid=b.dataset.unappr;act('ביטול אישור · '+sName(sid),()=>{if(D.ck)delete D.ck[sid]});return render()}
   if(b.dataset.fixopen)return openFix(b.dataset.fixopen);
   if(b.dataset.fixsave)return saveFix(b.dataset.fixsave);
   if(b.dataset.sug)return openSug(b.dataset.sug,b.dataset.ssid,b.dataset.sm);
@@ -851,8 +937,11 @@ document.addEventListener('click',e=>{
   if(a==='back'){S.stu=null;return render()}
   if(a==='print')return window.print();
   if(a==='docx')return makeDocx();
-  if(a==='return')return openReturn();
-  if(a==='return-send'){closeOv();return toast('בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
+  if(a==='return')return openReturn(b.dataset.sid);
+  if(a==='reload')return location.reload();
+  if(a==='return-send'){const sid=b.dataset.sid,part=(document.getElementById('retPart')||{}).value||'',note=((document.getElementById('retNote')||{}).value||'').trim();
+    if(sid)act('החזרה לתיקון · '+sName(sid),()=>{(D.ck=D.ck||{})[sid]={st:'returned',part,note,by:REAL?'הוחזר על ידי '+(S.me.name||''):'מנהלת הבית'};if(D.mok)delete D.mok[sid]});
+    closeOv();render();return toast(sid?'התעודה הוחזרה. המחנך יראה את זה ברשימת התלמידים':'בגרסה המלאה: החלק חוזר למורה, עם ההערה')}
   if(a==='soon')return toast('העריכה תיפתח בחיבור לנתונים');
   if(a==='mine')return window.KFB&&KFB.mine?KFB.mine():toast('המשוב לא נטען');
   if(a==='logout')return logout();
@@ -914,6 +1003,7 @@ document.addEventListener('change',e=>{
   if(t.id==='prevStu'){S.prev=t.value;render();return}
   if(t.dataset.gmap){gSet(t.dataset.star?t.dataset.gmap+'_תמונה1_50_160':t.dataset.gmap,t.value);render();toast('נשמר לשכבה '+S.grade+'׳');return}
 });
+['input','change','click'].forEach(ev=>document.addEventListener(ev,()=>{if(REAL){if(SYNC.st==='ok'&&JSON.stringify(flat())!==JSON.stringify(LAST))saveSt('dirty');schedSync()}}));
 if(S.phone)loadMe();else renderLogin();
 }
 </script>
