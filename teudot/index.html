@@ -119,6 +119,10 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 #tourBox .chips{margin-top:10px}.tour-on #tourBlock,.tour-on #tourHL{display:block}.tour-on #tourBox{display:flex}
 @media (max-width:760px){#tourBox{bottom:86px;padding:12px 14px}#tourBox img{width:44px;height:44px}#tourBox .tx{font-size:15.5px}}
 @media print{#tourBlock,#tourHL,#tourBox{display:none!important}}
+.ponly{display:none}@media print{.ponly{display:block;font-size:20px;margin:0 0 10px}}
+.glist{margin:0;padding:0 22px 0 0;display:flex;flex-direction:column;gap:12px}.glist li{padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r-md);background:#fff;line-height:1.6}.glist li.now{border-color:var(--brand);background:#f3f8fe}
+.glist .gt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px}.glist button{margin-top:8px}.gul{margin:0;padding:0 20px 0 0;display:flex;flex-direction:column;gap:8px;line-height:1.6}
+@media print{.gsec{box-shadow:none;border:0;padding:0 0 10px;break-inside:auto}.glist li{break-inside:avoid;border-color:#999}.glist li.now{background:none}}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:14px 24px;border-radius:var(--r-md);z-index:60;transition:.25s;opacity:0}
 #toast.on{transform:translateX(-50%);opacity:1}
 
@@ -295,7 +299,7 @@ const canCk=()=>['admin','house'].includes(role());
 /* מי רשאי לשנות מקצוע: מנהל ומנהלת בית תמיד; מחנך במקצועות שלו ובמקצוע בלי מורה, ומסגירת ההזנה (שלב 4) בכל המקצועות; מורה מקצועי במקצועות שלו עד הסגירה */
 function canSubj(k){if(!REAL)return true;const r=role(),x=CLS.subj[k],st=D.stage||1;if(r==='admin'||r==='house')return true;
   if(r==='home')return st>=4||!x||x.mine;return st<4&&!!(x&&x.mine)}
-const viewOk=v=>!REAL||(CLS?true:v==='set')&&(v==='home'||v==='teach'||v==='set'||(v==='check'?canCk():canHome()));
+const viewOk=v=>!REAL||(CLS?true:v==='set'||v==='guide')&&(v==='home'||v==='teach'||v==='set'||v==='guide'||(v==='check'?canCk():canHome()));
 /* שם פרטי לפנייה ("דוד היקר"): במפת הכיתה השם רשום "משפחה פרטי". ניחוש: המילה הראשונה היא שם המשפחה (שתיים אחרי בן, בר, אבו וכדומה) */
 function firstOf(n){const w=String(n||'').trim().split(/\s+/);if(w.length<2)return w[0]||'';const k=/^(בן|בר|אבו|אבן|דה|די|ון|בית|אל)$/.test(w[0])&&w.length>2?2:1;return w.slice(k).join(' ')}
 /* השם שמוצג ושם הפנייה: מה שהמחנך ערך, ואם לא ערך, השם הרשמי ממפת הכיתה והניחוש לשם הפרטי */
@@ -311,7 +315,7 @@ const STUDENTS=[['s1','איתן ישראלי'],['s2','נועם לוי'],['s3','�
 const OTHER_TEACHERS=['המורה לתורה','המורה לחינוך לשוני','המורה למתמטיקה'];
 
 // ===== מצב =====
-const S={phone:null,me:null,view:'home',as:'teacher',grade:'ו',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
+const S={phone:null,me:null,view:/[?&]guide=1/.test(location.search)?'guide':'home',as:'teacher',grade:'ו',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
 try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
 // נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
 const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},name:{},first:{},stage:3};
@@ -397,15 +401,15 @@ function setRate(subj,m,sid,v){((D.rate[subj]=D.rate[subj]||{})[m]=D.rate[subj][
 
 // ===== אייקונים =====
 const SVG=p=>'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
-const ICON={main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+const ICON={guide:SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'),main:SVG('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),home:SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
  teach:SVG('<path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4M8 9h8M8 12h5"/>'),mech:SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
  check:SVG('<path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>'),glufa:SVG('<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/>'),prev:SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
  set:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
  fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>'),tour:SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>')};
 
 // ===== מעטפת =====
-const NAV=[['home','סקירה'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה'],['set','מקצועות ומיומנויות']];
-const TITLES={home:['תעודות',PERIOD],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת, מלב אל לב ותפילה'],
+const NAV=[['home','סקירה'],['guide','דף הנחיות'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה'],['set','מקצועות ומיומנויות']];
+const TITLES={home:['תעודות',PERIOD],guide:['דף הנחיות לצוות','מה עושים בכלי התעודות, לפי תפקיד'],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת, מלב אל לב ותפילה'],
  check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],glufa:['גלופות והפקה','הגלופות של בית הספר: כל שדה בגלופה ממולא מהנתון המתאים בכלי, וכל הכיתה יוצאת בקובץ וורד אחד'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
 function shell(inner){
   return '<div class="app"><nav class="rail" aria-label="תפריט ראשי"><div class="brand" role="link" tabindex="0" data-href="/hanhala/" title="לדף הראשי"><img src="'+LOGO+'" alt="כנפי רוח" class="klogo">תעודות</div>'+
@@ -443,7 +447,7 @@ const demoNote=()=>!REAL?DEMO_NOTE_TXT:(BOOT.me.view_only?'<div class="demo nopr
 function render(){
   if(!S.phone)return renderLogin();
   if(!S.me||(!DEMO&&!REAL)){root.innerHTML='<div class="loading">טוען…</div>';return}
-  const v={home:vHome,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
+  const v={home:vHome,guide:vGuide,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
   applyNames();if(REAL)buildOthers();
   root.innerHTML=shell(demoNote()+v());
   if(window.KRUndo)KRUndo.sync();
@@ -456,7 +460,7 @@ function fillPct(subj){const ms=SUBJECTS[subj].skills;let n=0,f=0;ms.forEach(([m
 function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
-  return topbar()+tourInvite()+stageCard()+'<div class="kpis">'+
+  return topbar()+tourInvite()+guideCard()+stageCard()+'<div class="kpis">'+
    kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
    kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',REAL?checkRows().filter(r=>r.st==='returned').length:2,'הוחזרו לתיקון','תעודות שמנהלת הבית החזירה',canCk()?"check":"mech")+
@@ -955,7 +959,7 @@ async function loadMe(){
   if(DEMO)return render();
   try{BOOT=await rpc('teudot_boot',{p_phone:S.phone});
     if(!BOOT.classes.length){const tp=BOOT.tperm||{};
-      if(tp.ped||(tp.coord||[]).length){REAL=true;CLS=null;STUDENTS.length=0;fillD([]);D.stage=BOOT.stage;LAST_STAGE=BOOT.stage;LAST=flat();S.view='set';return render()}
+      if(tp.ped||(tp.coord||[]).length){REAL=true;CLS=null;STUDENTS.length=0;fillD([]);D.stage=BOOT.stage;LAST_STAGE=BOOT.stage;LAST=flat();S.view=S.view==='guide'?'guide':'set';return render()}
       root.innerHTML=shell('<div class="card"><h1>תעודות</h1><p>לא נמצאו כיתות שמשויכות אליך במערכת השעות, ולכן אין לך תעודות למלא.</p><p class="muted">אם זו טעות, כדאי לבדוק את מערכת השעות בכלי מילוי מקום, או לפנות לאריאל.</p><div class="chips" style="margin-top:12px"><a class="btnp" href="/teudot/?demo=1" style="text-decoration:none">גרסת הדגמה להתנסות</a></div></div>');return}
     REAL=true;D.stage=BOOT.stage;let k='';try{k=localStorage.getItem('teudot_cls')||''}catch(e){}
     const c=BOOT.classes.find(x=>x.key===k)||BOOT.classes.find(x=>x.role==='home')||BOOT.classes[0];S.grade=c.grade;await loadClass(c.key,true)}
@@ -967,6 +971,63 @@ function logout(msg){if(!msg&&window.KRAuth)KRAuth.out();S.phone=null;S.me=null;
    רוחי עובר עם איש הצוות על המסכים שפתוחים בפניו, צעד אחרי צעד. הסיור רק מנווט ומאיר: הוא לא משנה נתונים, ובזמן הסיור אי אפשר ללחוץ על המסך עצמו.
    הנוסח ניטרלי (בלי פנייה בזכר או בנקבה). כל צעד: מסך, מה להאיר, טקסט, ולפעמים לשונית. צעד שהמסך שלו סגור למשתמש מדולג. */
 let TOUR=null;
+/* ===== דף הנחיות לצוות (משוב 98): מה עושים בכלי, לפי תפקיד, עם כפתור לכל מסך. קישור ישיר: /teudot/?guide=1 ===== */
+const GROLES=[['teach','מורה מקצועי'],['home','מחנך'],['coord','רכז מקצוע ורכזת פדגוגית'],['house','מנהלת בית'],['admin','מנהל']];
+/* [כותרת, הסבר, המסך שנפתח, השלב בתהליך] */
+const GUIDE={
+ teach:['ממלאים רק את המקצועות שלך, בכיתות שלך. כל מה שמסמנים וכותבים נשמר לבד.',[
+  ['בוחרים כיתה ומקצוע','במסך "הזנה כמורה מקצועי" בוחרים למעלה כיתה ואז מקצוע. מוצגות רק הכיתות שמלמדים בהן, ובכל כיתה רק המקצועות שלך.','teach'],
+  ['כותבים נושאים ומיומנויות','במסך "מקצועות ומיומנויות" לוחצים על התא של המקצוע והשכבה שלך (תא שמותר לערוך מסומן במסגרת כחולה), וכותבים מה נלמד במחצית. זה הטקסט שיופיע בתעודה. אחרי שרכז המקצוע מאשר, התא נסגר לעריכה.','set',1],
+  ['מידות והליכות והרגלי למידה','לא חובה. מסמנים רק תלמידים שחשוב להעביר עליהם מסר למחנך. מתחת לכל תא אפשר להוסיף "הערה פנימית", שגלויה רק למורה ולמחנך ולא מופיעה בתעודה.','teach',2],
+  ['הישגים מקצועיים','בחינוך לשוני ובמתמטיקה. לחיצה על תא מחליפה רמה. לחיצה על כותרת עמודה ממלאת רמה אחת בכל התאים הריקים. גרירת הריבוע הכחול שבפינת תא מעתיקה את הסימון לתאים שבדרך, כמו באקסל.','teach',3],
+  ['יעד, צעד ומילה אישית','בלשונית האחרונה, לכל תלמיד. בחינוך לשוני ובמתמטיקה בוחרים הצעה ליעד או כותבים יעד משלך, והצעד הראשון מתמלא לפיו. אחר כך כותבים "מילה מהמורה" (בקודש: "מילה מהמלמד"). הכפתור "הצעות ניסוח" נותן נוסח התחלתי לעריכה.','teach',3],
+  ['עד סגירת ההזנה','כשהמנהל סוגר את ההזנה (שלב 4), רואים את מה שהוזן ואי אפשר לשנות. מכאן המחנך ומנהלת הבית מתקנים בהגהה.',null,4]]],
+ home:['רואים את כל הכיתה, כולל מה שהזינו המורים המקצועיים, וכותבים את החלק של המחנך.',[
+  ['מסדרים את שמות התלמידים','במסך "הכיתה שלי", בלשונית "שמות התלמידים". השם מגיע כשם משפחה ואחריו שם פרטי. הכפתור "מילוי פרטי ואחריו משפחה" הופך את כולם בלחיצה אחת, ואחריו עוברים ומתקנים שמות משפחה של שתי מילים. השם הפרטי משמש בפנייה לתלמיד.','mech'],
+  ['מזינים את המקצועות שלך','במקצועות שמלמדים בכיתה ממלאים כמו מורה מקצועי, במסך "הזנה כמורה מקצועי".','teach',3],
+  ['עוברים על המפה הכיתתית','במסך "הכיתה שלי" יש שתי מפות: מידות והליכות, והרגלי למידה. ההערכה המסכמת של כל תלמיד מגיעה מראש ממפת הכיתה, ולחיצה על תא משנה אותה. מספר קטן בתא מראה כמה מורים מקצועיים סימנו את התלמיד, ונקודה כתומה מסמנת הערכה ששונתה.','mech',3],
+  ['כותבים לכל תלמיד','לחיצה על שם תלמיד פותחת את הכרטיס שלו: "מילה מהמחנך" במדדים, ולמטה "מלב אל לב", המכתב האישי שפותח את התעודה, ו"תפילה באהבה".','mech',3],
+  ['עוקבים אחרי המורים המקצועיים','מתחת לרשימת התלמידים מופיע מה כל מורה מקצועי כבר מילא. לחיצה על שם מקצוע פותחת את ההזנה שלו.','mech',3],
+  ['מגיהים ומאשרים','אחרי סגירת ההזנה קוראים כל תעודה במסך "תצוגת תעודה", מתקנים מה שצריך, ובכרטיס התלמיד לוחצים "סיימתי הגהה, אני מאשר את התעודה". רק תעודה שאושרה עוברת למנהלת הבית.','prev',5],
+  ['תעודה שחזרה לתיקון','ברשימת התלמידים רואים איזה חלק הוחזר ומה ההערה. מתקנים ומאשרים שוב, והתעודה חוזרת לבדיקה.','mech',6]]],
+ coord:['מאשרים את "נושאים ומיומנויות שנלמדו במחצית" לכל מקצוע ושכבה. זה הטקסט שמופיע בתעודה.',[
+  ['פותחים את הטבלה','במסך "מקצועות ומיומנויות": כל המקצועות מול כל השכבות, ובכל תא המצב שלו. האריחים למעלה סופרים כל מצב, ולחיצה על אריח מדגישה את התאים שבמצב הזה. תאים שמותר לך לערוך מסומנים במסגרת כחולה.','set',1],
+  ['רכז המקצוע: עורך ומאשר','לוחצים על תא, קוראים את הטיוטה של המורה, מתקנים ולוחצים "שמירה ואישור רכז המקצוע". מרגע זה המורה לא יכול לשנות. אפשר לפתוח מחדש תא שאישרת, כל עוד אין אישור סופי. אי אפשר לאשר תא ריק.','set',1],
+  ['הרכזת הפדגוגית: אישור סופי','אחרי אישור הרכז לוחצים "אישור סופי". מכאן רק הרכזת הפדגוגית והמנהל משנים, או פותחים מחדש ב"פתיחה מחדש לעריכה". בחנ"ג, בכישורי חיים ובבית ספר מנגן אין רכז מקצוע, ולכן המורה כותב והרכזת הפדגוגית מאשרת.','set',1]]],
+ house:['רואים את כל הכיתות בשכבות שלך, ואפשר לתקן בהן הכול.',[
+  ['פותחים את התעודות שממתינות','במסך "בקרה ואישור" האריחים מראים כמה תעודות ממתינות לבדיקה, הוחזרו, אושרו וטרם הוגשו. תעודה מגיעה לבדיקה רק אחרי שהמחנך אישר אותה.','check',6],
+  ['בודקים, מתקנים ומאשרים','הכפתור "בדיקה, תיקון ואישור" פותח את כל המלל של התלמיד במקום אחד, עם ההתרעות של הבדיקות האוטומטיות. תיקון קטן, כמו כתיב, ניסוח או פיסוק, עושים במקום ולוחצים "שמירת התיקונים ואישור".','check',6],
+  ['מחזירים רק כשצריך לכתוב מחדש','"החזרה למורה לכתיבה מחדש": בוחרים איזה חלק חוזר וכותבים מה לתקן. לתעודה שאושרה יש כפתור "ביטול האישור".','check',6],
+  ['רואים את התעודה כמו שתודפס','במסך "תצוגת תעודה" בוחרים תלמיד ורואים את התעודה שלו.','prev']]],
+ admin:['מובילים את התהליך: מעבירים שלב, רואים תמונה מרוכזת ומפיקים את התעודות.',[
+  ['מעבירים שלב','במסך "סקירה", בכרטיס "תהליך העבודה": "סיום השלב ומעבר לבא" ו"חזרה לשלב הקודם". המעבר לשלב 4 סוגר את ההזנה למורים המקצועיים.','home'],
+  ['רואים את הנושאים של כל השכבות','במסך "מקצועות ומיומנויות" מוצגת התמונה המרוכזת של שש השכבות, ואפשר לתת אישור סופי.','set',1],
+  ['בקרה ואישור','אותו מסך של מנהלות הבתים, לכל בית הספר.','check',6],
+  ['הפקה והדפסה','במסך "גלופות והפקה" בוחרים שכבה ולוחצים "הפקת קובץ וורד לכיתה": יורד קובץ אחד עם תעודה לכל תלמיד, ומדפיסים ממנו.','glufa',7]]]};
+const GWRITE=['כותבים אל התלמיד, בגוף שני ובלשון "הינך", ופותחים בפנייה בשמו. למשל: "נועם היקר, הינך משתתף בשיעורים ברצינות".',
+ 'מבנה שעובד: פותחים בטוב, אומרים מה דורש חיזוק, מציעים מה כדאי לעשות, ומסיימים בחיוב.',
+ 'המלל צריך להתאים להערכה שסומנה. כשהם לא מתאימים מופיעה התרעה כתומה מתחת לשדה, והכפתור "בדיקה חכמה" בודק את זה לעומק.',
+ 'מתחת לכל שדה מופיעות בדיקות אוטומטיות: אורך, משפט שחוזר אצל תלמיד אחר, שם של תלמיד אחר, נקודה בסוף, וחלק בסוגריים מרובעים שנשאר להשלמה.',
+ 'לא כותבים בהערה פרטים מזהים על אנשים אחרים, למשל שם של אח.',
+ 'התעודה מילולית, בלי ציונים, בסולם של ארבע רמות: מבוסס ועצמאי, מתקדם, בתהליך רכישה, נדרש חיזוק וליווי.'];
+const GKNOW=['הכול נשמר לבד. ליד כפתורי הכיתה כתוב "נשמר ✓". כשכתוב "לא נשמר · מנסה שוב" אין קליטה, והכלי ממשיך לנסות.',
+ 'טעות מתקנים ב"ביטול פעולה" שבראש המסך. הביטול נוגע רק לשינוי האחרון שלך.',
+ 'כמה מורים יכולים לעבוד על אותה כיתה באותו זמן. כדי לראות מה שמורה אחר הזין בינתיים, עוברים מסך או בוחרים שוב את הכיתה.',
+ 'רוצים להתנסות בלי לחשוש? ב"גרסת הדגמה" שבתפריט יש כיתה בדויה, ושום דבר לא נשמר בה.',
+ 'שאלה על הכלי שואלים את רוחי, בכפתור עם הציפור. תקלה או רעיון שולחים בכפתור "משוב".'];
+const gRole=()=>S.grole||(S.grole=!REAL?'teach':!CLS?'coord':({teach:'teach',home:'home',house:'house',admin:'admin'})[role()]||'teach');
+function vGuide(){const r=gRole(),cur=D.stage||1,list=r==='all'?GROLES.map(x=>x[0]):[r];
+  const sec=k=>{const g=GUIDE[k],nm=GROLES.find(x=>x[0]===k)[1];
+    return '<div class="card gsec"><h2>'+nm+'</h2><p class="muted" style="margin:0 0 12px">'+g[0]+'</p><ol class="glist">'+g[1].map(([t,x,v,st])=>'<li'+(st===cur?' class="now"':'')+'><div class="gt"><b>'+t+'</b>'+(st?'<span class="chip">שלב '+st+(st===cur?' · עכשיו':'')+'</span>':'')+'</div><div>'+x+'</div>'+(v&&viewOk(v)?'<button type="button" class="btng sm noprint" data-go="'+v+'">פתיחת המסך "'+NAV.find(n=>n[0]===v)[1]+'"</button>':'')+'</li>').join('')+'</ol></div>'};
+  return '<h1 class="ponly">דף הנחיות לצוות · כלי התעודות · '+PERIOD+'</h1>'+topbar('<button type="button" class="btng sm noprint" data-act="print">הדפסת הדף</button><button type="button" class="btng sm noprint" data-act="glink">העתקת קישור לדף</button>')+
+   '<div class="card noprint"><div class="chips"><span class="muted">התפקיד שלי</span>'+GROLES.concat([['all','כל התפקידים']]).map(([k,n])=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-grole="'+k+'" aria-pressed="'+(r===k)+'">'+n+'</button>').join('')+'</div>'+
+   '<div class="demo" style="margin:12px 0 0;border-right-color:var(--brand);background:#eaf3fc"><b>עכשיו שלב '+cur+' מתוך '+STAGES.length+': '+STAGES[cur-1][0]+'.</b> '+STAGES[cur-1][3]+'</div></div>'+
+   list.map(sec).join('')+
+   '<div class="card gsec"><h2>איך כותבים את המילה האישית</h2><ul class="gul">'+GWRITE.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'+
+   '<div class="card gsec"><h2>טוב לדעת</h2><ul class="gul">'+GKNOW.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="chips noprint" style="margin-top:12px"><button type="button" class="btng sm" data-act="tour">סיור עם רוחי</button>'+(REAL?'<button type="button" class="btng sm" data-href="/teudot/?demo=1">גרסת הדגמה</button>':'')+'</div></div>';
+}
+const guideCard=()=>'<div class="card noprint" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-right:6px solid var(--green,#4f9a2a)"><div style="flex:1;min-width:220px"><b style="font-size:18px">דף הנחיות לצוות</b><div class="muted">מה עושים בכלי התעודות, צעד אחרי צעד, לפי התפקיד שלך.</div></div><button type="button" class="btnp sm" data-go="guide">פתיחת דף ההנחיות</button></div>';
+
 function tourSteps(){const L=[
   {v:'home',sel:'.steps',t:'שלום, אני רוחי. נעבור יחד על כלי התעודות בכמה צעדים קצרים. כאן רואים את שבעת שלבי העבודה ואיפה בית הספר נמצא עכשיו. לחיצה על שלב פותחת את המסך שלו.'},
   {v:'home',sel:'.topbar .chips',t:REAL?'כאן בוחרים כיתה. מופיעות רק הכיתות שלך. לידן כתוב "נשמר ✓": הכול נשמר לבד, ואין כפתור שמירה.':'כאן בוחרים שכבה. זו גרסת הדגמה: הנתונים בדויים, ושום דבר לא נשמר, כך שאפשר לנסות הכול בלי חשש.'},
@@ -1005,6 +1066,7 @@ function closeOv(){ov.classList.remove('on')}
 document.addEventListener('click',e=>{
   const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.grole){S.grole=b.dataset.grole;return render()}
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.subjGo){S.subj=b.dataset.subjGo;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return go('teach')}
   if(b.dataset.subj){S.subj=b.dataset.subj;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return render()}
@@ -1045,6 +1107,7 @@ document.addEventListener('click',e=>{
   if(a==='close')return closeOv();
   if(a==='back'){S.stu=null;return render()}
   if(a==='print')return window.print();
+  if(a==='glink'){const u=location.origin+'/teudot/?guide=1';return (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('הקישור הועתק'),()=>toast(u))}
   if(a==='docx')return makeDocx();
   if(a==='return')return openReturn(b.dataset.sid);
   if(a==='reload')return location.reload();
