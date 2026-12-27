@@ -119,6 +119,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 #tourBox .chips{margin-top:10px}.tour-on #tourBlock,.tour-on #tourHL{display:block}.tour-on #tourBox{display:flex}
 @media (max-width:760px){#tourBox{bottom:86px;padding:12px 14px}#tourBox img{width:44px;height:44px}#tourBox .tx{font-size:15.5px}}
 @media print{#tourBlock,#tourHL,#tourBox{display:none!important}}
+.ltrs{display:flex;flex-direction:column;gap:14px;margin-top:14px}.ltr{border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px 12px;background:#fff}.ltr.miss{border-right:6px solid var(--orange)}.ltr textarea{min-height:120px;margin-top:8px;width:100%}
 .ponly{display:none}@media print{.ponly{display:block;font-size:20px;margin:0 0 10px}}
 .glist{margin:0;padding:0 22px 0 0;display:flex;flex-direction:column;gap:12px}.glist li{padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r-md);background:#fff;line-height:1.6}.glist li.now{border-color:var(--brand);background:#f3f8fe}
 .glist .gt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px}.glist button{margin-top:8px}.gul{margin:0;padding:0 20px 0 0;display:flex;flex-direction:column;gap:8px;line-height:1.6}
@@ -252,6 +253,8 @@ const MK_TO_LEVEL={1:4,2:2,3:1};
    kind: kodesh = מקצוע קודש: נושאים שנלמדו + "מילה מהמלמד" · general = נושאים + "מילה מהמורה" (ובחלק מהשכבות גם הערכה מסכמת)
          word = מילה מהמלמד בלבד (פרשת שבוע) · skills = כמו בתצוגת התעודה: מיומנויות עם סולם, יעד, צעד ומילה מהמורה */
 const GRADES='אבגדהו';
+/* משוב 103 (הרב חגי): "נושאים ומיומנויות שנלמדו" נכתבים רק במקצועות האלה. בשאר המקצועות אין שורה כזו בתעודה ואין תא בטבלת הנושאים. */
+const NEED_TOPICS=['torah','navi','mishna','gemara','halacha','eng','sci'],needT=k=>NEED_TOPICS.includes(k);
 const SUBJ_DEF={
  torah:{n:'תורה',kind:'kodesh',g:'אבגדהו'},
  navi:{n:'נביא',kind:'kodesh',g:'גדהו'},
@@ -408,7 +411,8 @@ const ICON={guide:SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 1
  fb:SVG('<path d="M4 5h16v11H9l-5 4z"/>'),tour:SVG('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>')};
 
 // ===== מעטפת =====
-const NAV=[['home','סקירה'],['guide','דף הנחיות'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה'],['set','מקצועות ומיומנויות']];
+/* הסדר לפי התהליך: נושאים ומיומנויות (שלב 1) לפני ההזנה (משוב 101) */
+const NAV=[['home','סקירה'],['guide','דף הנחיות'],['set','מקצועות ומיומנויות'],['teach','הזנה כמורה מקצועי'],['mech','הכיתה שלי'],['check','בקרה ואישור'],['prev','תצוגת תעודה'],['glufa','גלופות והפקה']];
 const TITLES={home:['תעודות',PERIOD],guide:['דף הנחיות לצוות','מה עושים בכלי התעודות, לפי תפקיד'],teach:['הזנה כמורה מקצועי','כיתה ומקצוע · גיליון כיתתי אחד לכל התלמידים'],mech:['הכיתה שלי','תמונה מרוכזת לכל תלמיד, הערכה מסכמת, מלב אל לב ותפילה'],
  check:['בקרה ואישור','מנהלת בית ואחריה הרב חגי'],prev:['תצוגת תעודה','כך התעודה תיראה בהדפסה'],glufa:['גלופות והפקה','הגלופות של בית הספר: כל שדה בגלופה ממולא מהנתון המתאים בכלי, וכל הכיתה יוצאת בקובץ וורד אחד'],set:['מקצועות ומיומנויות','נושאים, מיומנויות ומאגר יעדים לכל מקצוע ושכבה · בעריכת רכזי המקצועות']};
 function shell(inner){
@@ -626,7 +630,7 @@ function vTeach(){
     '<label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label>'+
     (ms?'<div class="chips" role="group" aria-label="תצוגה"><button type="button" class="chip btn" data-orient="stu" aria-pressed="'+(S.orient==='stu')+'">תלמיד בכל שורה</button><button type="button" class="chip btn" data-orient="m" aria-pressed="'+(S.orient==='m')+'">מדד בכל שורה</button></div>':'')+
    '</div>'+(ms&&S.tab!=='skills'?'<div class="demo" style="margin-bottom:12px;border-right-color:var(--brand);background:#eaf3fc">לא חובה למלא הכל. מסמנים רק תלמידים שחשוב לך להעביר עליהם מסר למחנך. ברירת המחדל בתעודה נשאבת ממפת הכיתה, והמחנך מחליט.</div>':'')+(ms?legend()+'<div style="margin-top:12px" id="gridbox">'+gridHtml()+'</div>':
-    '<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div><div id="notesbox">'+notesHtml()+'</div>')+'</div></div>';
+    (needT(S.subj)?'<div class="muted" style="margin-bottom:12px">נושאים שנלמדו (משותף לכל השכבה): '+esc(SUBJECTS[S.subj].topics)+'</div>':'')+'<div id="notesbox">'+notesHtml()+'</div>')+'</div></div>';
 }
 
 // ===== כרטיס תלמיד =====
@@ -654,14 +658,18 @@ function vMech(){
   if(S.stu)return vMechStu();
   const st=stuList();
   return topbar('<span class="chip">כיתה '+DEMO_CLASS_OF(S.grade)+'</span>')+
-   '<div class="card"><div class="tabs" role="tablist">'+[['list','רשימת התלמידים'],['midot','מפה כיתתית · מידות והליכות'],['hergelim','מפה כיתתית · הרגלי למידה'],['names','שמות התלמידים']].map(([k,l])=>'<button type="button" role="tab" data-mtab="'+k+'" aria-selected="'+((S.mtab||'list')===k)+'">'+l+'</button>').join('')+'</div></div>'+
-   ((S.mtab||'list')==='list'?
+   '<div class="card"><div class="tabs" role="tablist">'+[['list','רשימת התלמידים'],['midot','מפה כיתתית · מידות והליכות'],['hergelim','מפה כיתתית · הרגלי למידה'],['letters','מלב אל לב · כל הכיתה'],['names','שמות התלמידים']].map(([k,l])=>'<button type="button" role="tab" data-mtab="'+k+'" aria-selected="'+((S.mtab||'list')===k)+'">'+l+'</button>').join('')+'</div></div>'+
+   (S.mtab==='letters'?lettersTab():(S.mtab||'list')==='list'?
    closedNote()+'<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">התלמידים <span class="muted" style="font-size:15px;font-weight:400">· אושרו על ידי המחנך: '+st.filter(x=>(D.mok||{})[x.id]).length+' מתוך '+st.length+'</span></h2><label class="search">חיפוש תלמיד<input type="search" id="q" value="'+esc(S.q)+'" placeholder="שם התלמיד"></label></div>'+
    '<div class="list" style="margin-top:12px">'+st.map(s=>{const chg=Object.keys(D.sum).filter(x=>x.startsWith(s.id+'|')).length,mk=[...MIDOT,...HERGELIM].filter(([m])=>(D.others[s.id][m]||[]).length).length,lt=!!(D.letter[s.id]||'').trim(),ok=!!(D.mok||{})[s.id];
     return '<button type="button" class="card item '+(ok?'s-ok':lt?'':'s-warn')+'" data-stu="'+s.id+'" style="text-align:right;border:0;cursor:pointer"><div class="t"><h3>'+esc(s.name)+'</h3><span class="muted">סימוני מורים: '+mk+' · שינויים מברירת המחדל: '+chg+' · מלב אל לב: '+(lt?'✓':'חסר')+' · אישור מחנך: '+(ok?'✓':'עוד לא')+'</span></div>'+(((D.ck||{})[s.id]||{}).st==='returned'?'<div style="color:var(--l1);font-size:14px;margin-top:4px">הוחזר לתיקון: '+esc(D.ck[s.id].part||'')+(D.ck[s.id].note?' · '+esc(D.ck[s.id].note):'')+'</div>':'')+'</button>'}).join('')+'</div></div>'+
    '<div class="card"><h2>מצב המורים המקצועיים</h2><div class="tw"><table class="grid"><tr><th class="rh">מקצוע</th><th>מורה</th><th style="width:40%">התקדמות</th></tr>'+
    Object.entries(SUBJECTS).map(([k,v])=>{const p=fillPct(k);return '<tr><td class="rh"><button class="stu" data-subj-go="'+k+'">'+v.n+'</button></td><td>'+v.teacher+'</td><td><div class="prog"><i style="width:'+p+'%"></i></div> '+p+'%</td></tr>'}).join('')+'</table></div></div>':S.mtab==='names'?namesTab():classMap(S.mtab==='midot'?MIDOT:HERGELIM,st));
 }
+/* מלב אל לב לכל הכיתה (משוב 104): כל המכתבים בדף אחד, כדי לעבור עליהם ולכתוב ברצף. אותו שדה שבכרטיס התלמיד. */
+function lettersTab(){const st=stuList(),done=st.filter(x=>(D.letter[x.id]||'').trim()).length;
+  return '<div class="card"><div class="row" style="justify-content:space-between"><div class="muted" style="max-width:720px">המכתב האישי שפותח את התעודה, לכל תלמידי הכיתה בדף אחד. מה שכותבים כאן הוא אותו שדה שבכרטיס התלמיד, ונשמר לבד.</div><span class="chip">נכתבו '+done+' מתוך '+st.length+'</span></div>'+
+   '<div class="ltrs">'+st.map(x=>{const v=D.letter[x.id]||'';return '<div class="ltr'+(v.trim()?'':' miss')+'"><div class="row" style="justify-content:space-between"><button type="button" class="btng sm" data-stu="'+x.id+'" title="פתיחת כרטיס התלמיד">'+esc(x.name)+'</button><button type="button" class="btng sm" data-sug="letter" data-ssid="'+x.id+'">הצעות ניסוח</button></div><textarea data-letter="'+x.id+'" aria-label="מלב אל לב · '+esc(x.name)+'" placeholder="טרם נכתב">'+esc(v)+'</textarea></div>'}).join('')+'</div></div>'}
 /* שמות התלמידים: במפת הכיתה השם רשום "משפחה פרטי". כאן המחנך קובע איך השם ייכתב בתעודה, ומה השם הפרטי לפנייה */
 function namesTab(){
   return '<div class="card"><div class="muted" style="max-width:760px">במפת הכיתה השם רשום שם משפחה ואחריו שם פרטי. כאן קובעים איך השם ייכתב בתעודה, ומה השם הפרטי שבו פונים לתלמיד בהצעות הניסוח. שדה ריק משאיר את ברירת המחדל שכתובה בו באפור. השינוי חל על כל המורים של הכיתה.</div>'+
@@ -781,7 +789,7 @@ function vPrevHtml(){
   const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>מילה מהמחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m),midStars)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
   const w=(k,v)=>esc(D.word[k+'|'+s.id]||'')||ph('טרם נכתב');
   /* מקצוע עם שתי שורות: נושאים שנלמדו, ומילה מהמלמד/מהמורה (ובמקצועות עם הערכה מסכמת גם הרמה) */
-  const twoRows=(k,v)=>{const cells=v.kind==='word'?[]:[['נושאים ומיומנויות שנלמדו',esc(v.topics)||ph('ימולא על ידי רכז המקצוע')]];
+  const twoRows=(k,v)=>{const cells=v.kind==='word'||!needT(k)?[]:[['נושאים ומיומנויות שנלמדו',esc(v.topics)||ph('ימולא על ידי רכז המקצוע')]];
     if(v.rated)cells.push(['הערכה מסכמת',lvl(+D.ach[k+'|'+s.id]||0,v.stars)]);cells.push([v.wordLabel,w(k,v)]);
     return cells.map(([l,c],i)=>'<tr>'+(i?'':'<td rowspan="'+cells.length+'" style="width:22%"><b>'+v.n+'</b><div class="muted" style="font-size:12.5px">'+v.teacher+'</div></td>')+'<td><b>'+l+':</b> '+c+'</td></tr>').join('')};
   const skillsBlock=(k)=>{const v=SUBJECTS[k];if(!v)return '';
@@ -811,11 +819,11 @@ const TST={none:['ריק','0'],draft:['טיוטה','2'],coord:['אושר על י
 const topSt=(g,k)=>{const x=TOP(g,k);return x.s==='approved'?'approved':x.s==='coord'?'coord':(x.t||'').trim()?'draft':'none'};
 function topLvl(g,k){const tp=BOOT.tperm||{};if(tp.ped)return 'ped';if((tp.coord||[]).includes(k))return 'coord';
   return BOOT.classes.some(c=>c.grade===g&&((c.subj[k]&&c.subj[k].mine)||(c.role==='home'&&!c.subj[k])))?'teach':null}
-function vTopics(){const ks=Object.keys(SUBJ_DEF),cells=[];ks.forEach(k=>[...GRADES].forEach(g=>{if(SUBJ_DEF[k].g.includes(g))cells.push(topSt(g,k))}));
+function vTopics(){const ks=Object.keys(SUBJ_DEF).filter(needT),cells=[];ks.forEach(k=>[...GRADES].forEach(g=>{if(SUBJ_DEF[k].g.includes(g))cells.push(topSt(g,k))}));
   const cnt=x=>cells.filter(y=>y===x).length,mine=ks.some(k=>[...GRADES].some(g=>SUBJ_DEF[k].g.includes(g)&&topLvl(g,k)));
   return topbar()+
    '<div class="kpis">'+[['none','k-gray','עוד ריקים'],['draft','k-orange','טיוטות'],['coord','k-blue','ממתינים לאישור סופי'],['approved','k-green','אושרו סופית']].map(([x,c,t])=>'<button type="button" class="kpi '+c+'" data-tfilter="'+x+'" aria-pressed="'+(S.tfilter===x)+'"><div><b>'+t+'</b><span>מתוך '+cells.length+' · לחיצה מסננת</span></div><span class="n">'+cnt(x)+'</span></button>').join('')+'</div>'+
-   '<div class="card"><h2>נושאים ומיומנויות שנלמדו, לכל מקצוע ושכבה</h2><div class="muted" style="max-width:820px">זה הטקסט שמופיע בתעודה ליד כל מקצוע. המורה המקצועי כותב טיוטה, רכז המקצוע עורך ומאשר, והרכזת הפדגוגית נותנת אישור סופי. לחיצה על תא פותחת אותו. '+(mine?'תאים שאפשר לערוך מסומנים במסגרת כחולה.':'אין לך כרגע תאים לעריכה, אפשר לצפות.')+'</div>'+
+   '<div class="card"><h2>נושאים ומיומנויות שנלמדו, לכל מקצוע ושכבה</h2><div class="muted" style="max-width:820px">זה הטקסט שמופיע בתעודה ליד כל מקצוע. כותבים אותו רק במקצועות שבטבלה; בשאר המקצועות אין צורך. המורה המקצועי כותב טיוטה, רכז המקצוע עורך ומאשר, והרכזת הפדגוגית נותנת אישור סופי. לחיצה על תא פותחת אותו. '+(mine?'תאים שאפשר לערוך מסומנים במסגרת כחולה.':'אין לך כרגע תאים לעריכה, אפשר לצפות.')+'</div>'+
    '<div class="tw" style="margin-top:12px"><table class="grid cmap topg"><tr><th class="rh">מקצוע</th>'+[...GRADES].map(g=>'<th>'+g+'׳</th>').join('')+'</tr>'+
    ks.map(k=>'<tr><td class="rh">'+SUBJ_DEF[k].n+'</td>'+[...GRADES].map(g=>{if(!SUBJ_DEF[k].g.includes(g))return '<td class="muted">·</td>';const st=topSt(g,k),dim=S.tfilter&&S.tfilter!==st;
      return '<td'+(dim?' style="opacity:.25"':'')+'><button type="button" data-topic="'+g+'|'+k+'"'+(topLvl(g,k)?' class="mine"':'')+' title="'+SUBJ_DEF[k].n+' · שכבה '+g+'׳"><span class="lvtag" data-v="'+TST[st][1]+'">'+TST[st][0]+'</span></button></td>'}).join('')+'</tr>').join('')+'</table></div></div>'}
@@ -893,7 +901,7 @@ function gValue(src,sid,star){const T=TEACHER_OF(S.grade);if(!src)return '';cons
   switch(a){case 'name':return sName(sid);case 'class':return DEMO_CLASS_OF(S.grade);case 'title':return T.t;case 'tname':return T.n;case 'studentWord':return 'תלמיד';
    case 'letter':return D.letter[sid]||'';case 'tefila':return D.tefila[sid]||'';
    case 'm':{const lv=lvTxt(sumOf(sid,b)),nt=D.sumNote[sid+'|'+b]||'';return lv+(nt?' · '+nt:'')}
-   case 'n':return SUBJECTS[b]?SUBJECTS[b].n:'';case 'teacher':return SUBJECTS[b]?SUBJECTS[b].teacher:'';case 'w':return D.word[b+'|'+sid]||'';case 't':return SUBJECTS[b]?SUBJECTS[b].topics:'';
+   case 'n':return SUBJECTS[b]?SUBJECTS[b].n:'';case 'teacher':return SUBJECTS[b]?SUBJECTS[b].teacher:'';case 'w':return D.word[b+'|'+sid]||'';case 't':return SUBJECTS[b]&&needT(b)?SUBJECTS[b].topics:'';
    case 'a':return lvTxt(+D.ach[b+'|'+sid]||0);case 'g':return D.goal[b+'|'+sid]||'';case 'st':return D.step[b+'|'+sid]||'';
    case 'l':{const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];return sk?lvTxt(rateOf(b,sk[0],sid)):''}}
   return ''}
@@ -977,7 +985,7 @@ const GROLES=[['teach','מורה מקצועי'],['home','מחנך'],['coord','ר
 const GUIDE={
  teach:['ממלאים רק את המקצועות שלך, בכיתות שלך. כל מה שמסמנים וכותבים נשמר לבד.',[
   ['בוחרים כיתה ומקצוע','במסך "הזנה כמורה מקצועי" בוחרים למעלה כיתה ואז מקצוע. מוצגות רק הכיתות שמלמדים בהן, ובכל כיתה רק המקצועות שלך.','teach'],
-  ['כותבים נושאים ומיומנויות','במסך "מקצועות ומיומנויות" לוחצים על התא של המקצוע והשכבה שלך (תא שמותר לערוך מסומן במסגרת כחולה), וכותבים מה נלמד במחצית. זה הטקסט שיופיע בתעודה. אחרי שרכז המקצוע מאשר, התא נסגר לעריכה.','set',1],
+  ['כותבים נושאים ומיומנויות','במסך "מקצועות ומיומנויות" לוחצים על התא של המקצוע והשכבה שלך (תא שמותר לערוך מסומן במסגרת כחולה), וכותבים מה נלמד במחצית. זה הטקסט שיופיע בתעודה. כותבים רק בתורה, נביא, משנה, גמרא, הלכה, אנגלית ומדעים; בשאר המקצועות אין צורך. אחרי שרכז המקצוע מאשר, התא נסגר לעריכה.','set',1],
   ['מידות והליכות והרגלי למידה','לא חובה. מסמנים רק תלמידים שחשוב להעביר עליהם מסר למחנך. מתחת לכל תא אפשר להוסיף "הערה פנימית", שגלויה רק למורה ולמחנך ולא מופיעה בתעודה.','teach',2],
   ['הישגים מקצועיים','בחינוך לשוני ובמתמטיקה. לחיצה על תא מחליפה רמה. לחיצה על כותרת עמודה ממלאת רמה אחת בכל התאים הריקים. גרירת הריבוע הכחול שבפינת תא מעתיקה את הסימון לתאים שבדרך, כמו באקסל.','teach',3],
   ['יעד, צעד ומילה אישית','בלשונית האחרונה, לכל תלמיד. בחינוך לשוני ובמתמטיקה בוחרים הצעה ליעד או כותבים יעד משלך, והצעד הראשון מתמלא לפיו. אחר כך כותבים "מילה מהמורה" (בקודש: "מילה מהמלמד"). הכפתור "הצעות ניסוח" נותן נוסח התחלתי לעריכה.','teach',3],
@@ -986,14 +994,14 @@ const GUIDE={
   ['מסדרים את שמות התלמידים','במסך "הכיתה שלי", בלשונית "שמות התלמידים". השם מגיע כשם משפחה ואחריו שם פרטי. הכפתור "מילוי פרטי ואחריו משפחה" הופך את כולם בלחיצה אחת, ואחריו עוברים ומתקנים שמות משפחה של שתי מילים. השם הפרטי משמש בפנייה לתלמיד.','mech'],
   ['מזינים את המקצועות שלך','במקצועות שמלמדים בכיתה ממלאים כמו מורה מקצועי, במסך "הזנה כמורה מקצועי".','teach',3],
   ['עוברים על המפה הכיתתית','במסך "הכיתה שלי" יש שתי מפות: מידות והליכות, והרגלי למידה. ההערכה המסכמת של כל תלמיד מגיעה מראש ממפת הכיתה, ולחיצה על תא משנה אותה. מספר קטן בתא מראה כמה מורים מקצועיים סימנו את התלמיד, ונקודה כתומה מסמנת הערכה ששונתה.','mech',3],
-  ['כותבים לכל תלמיד','לחיצה על שם תלמיד פותחת את הכרטיס שלו: "מילה מהמחנך" במדדים, ולמטה "מלב אל לב", המכתב האישי שפותח את התעודה, ו"תפילה באהבה".','mech',3],
+  ['כותבים לכל תלמיד','לחיצה על שם תלמיד פותחת את הכרטיס שלו: "מילה מהמחנך" במדדים, ולמטה "מלב אל לב", המכתב האישי שפותח את התעודה, ו"תפילה באהבה". בלשונית "מלב אל לב · כל הכיתה" אפשר לכתוב את המכתבים של כל התלמידים בדף אחד.','mech',3],
   ['עוקבים אחרי המורים המקצועיים','מתחת לרשימת התלמידים מופיע מה כל מורה מקצועי כבר מילא. לחיצה על שם מקצוע פותחת את ההזנה שלו.','mech',3],
   ['מגיהים ומאשרים','אחרי סגירת ההזנה קוראים כל תעודה במסך "תצוגת תעודה", מתקנים מה שצריך, ובכרטיס התלמיד לוחצים "סיימתי הגהה, אני מאשר את התעודה". רק תעודה שאושרה עוברת למנהלת הבית.','prev',5],
   ['תעודה שחזרה לתיקון','ברשימת התלמידים רואים איזה חלק הוחזר ומה ההערה. מתקנים ומאשרים שוב, והתעודה חוזרת לבדיקה.','mech',6]]],
  coord:['מאשרים את "נושאים ומיומנויות שנלמדו במחצית" לכל מקצוע ושכבה. זה הטקסט שמופיע בתעודה.',[
-  ['פותחים את הטבלה','במסך "מקצועות ומיומנויות": כל המקצועות מול כל השכבות, ובכל תא המצב שלו. האריחים למעלה סופרים כל מצב, ולחיצה על אריח מדגישה את התאים שבמצב הזה. תאים שמותר לך לערוך מסומנים במסגרת כחולה.','set',1],
+  ['פותחים את הטבלה','במסך "מקצועות ומיומנויות": המקצועות שכותבים בהם נושאים (תורה, נביא, משנה, גמרא, הלכה, אנגלית ומדעים) מול כל השכבות, ובכל תא המצב שלו. האריחים למעלה סופרים כל מצב, ולחיצה על אריח מדגישה את התאים שבמצב הזה. תאים שמותר לך לערוך מסומנים במסגרת כחולה.','set',1],
   ['רכז המקצוע: עורך ומאשר','לוחצים על תא, קוראים את הטיוטה של המורה, מתקנים ולוחצים "שמירה ואישור רכז המקצוע". מרגע זה המורה לא יכול לשנות. אפשר לפתוח מחדש תא שאישרת, כל עוד אין אישור סופי. אי אפשר לאשר תא ריק.','set',1],
-  ['הרכזת הפדגוגית: אישור סופי','אחרי אישור הרכז לוחצים "אישור סופי". מכאן רק הרכזת הפדגוגית והמנהל משנים, או פותחים מחדש ב"פתיחה מחדש לעריכה". בחנ"ג, בכישורי חיים ובבית ספר מנגן אין רכז מקצוע, ולכן המורה כותב והרכזת הפדגוגית מאשרת.','set',1]]],
+  ['הרכזת הפדגוגית: אישור סופי','אחרי אישור הרכז לוחצים "אישור סופי". מכאן רק הרכזת הפדגוגית והמנהל משנים, או פותחים מחדש ב"פתיחה מחדש לעריכה".','set',1]]],
  house:['רואים את כל הכיתות בשכבות שלך, ואפשר לתקן בהן הכול.',[
   ['פותחים את התעודות שממתינות','במסך "בקרה ואישור" האריחים מראים כמה תעודות ממתינות לבדיקה, הוחזרו, אושרו וטרם הוגשו. תעודה מגיעה לבדיקה רק אחרי שהמחנך אישר אותה.','check',6],
   ['בודקים, מתקנים ומאשרים','הכפתור "בדיקה, תיקון ואישור" פותח את כל המלל של התלמיד במקום אחד, עם ההתרעות של הבדיקות האוטומטיות. תיקון קטן, כמו כתיב, ניסוח או פיסוק, עושים במקום ולוחצים "שמירת התיקונים ואישור".','check',6],
@@ -1006,10 +1014,13 @@ const GUIDE={
   ['הפקה והדפסה','במסך "גלופות והפקה" בוחרים שכבה ולוחצים "הפקת קובץ וורד לכיתה": יורד קובץ אחד עם תעודה לכל תלמיד, ומדפיסים ממנו.','glufa',7]]]};
 const GWRITE=['כותבים אל התלמיד, בגוף שני ובלשון "הינך", ופותחים בפנייה בשמו. למשל: "נועם היקר, הינך משתתף בשיעורים ברצינות".',
  'מבנה שעובד: פותחים בטוב, אומרים מה דורש חיזוק, מציעים מה כדאי לעשות, ומסיימים בחיוב.',
+ 'לא מסתפקים בהתרשמות כללית: המילה האישית כוללת גם הכוונה, ציפייה או כיוון להמשך. הכיוונים שבטבלת מדרג ההערכה שלמטה הם רעיון למורה, לא נוסח להעתקה, ומתאימים אותם לתלמיד ולתחום.',
  'המלל צריך להתאים להערכה שסומנה. כשהם לא מתאימים מופיעה התרעה כתומה מתחת לשדה, והכפתור "בדיקה חכמה" בודק את זה לעומק.',
  'מתחת לכל שדה מופיעות בדיקות אוטומטיות: אורך, משפט שחוזר אצל תלמיד אחר, שם של תלמיד אחר, נקודה בסוף, וחלק בסוגריים מרובעים שנשאר להשלמה.',
  'לא כותבים בהערה פרטים מזהים על אנשים אחרים, למשל שם של אח.',
- 'התעודה מילולית, בלי ציונים, בסולם של ארבע רמות: מבוסס ועצמאי, מתקדם, בתהליך רכישה, נדרש חיזוק וליווי.'];
+ 'התעודה היא כלי פדגוגי ולא רק דיווח: היא עוזרת לתלמיד להבין את מצבו, את כיוון ההתקדמות שלו ומה נדרש ממנו בהמשך. ההערכה מכבדת, מבוססת ומקדמת, בלי לתייג את הילד.'];
+/* מדרג ההערכה כפי שדייק הרב חגי (משוב 102): [רמה, הסבר, ציפייה אפשרית מהתלמיד] */
+const GLEVELS=[[4,'המיומנות מבוססת היטב, והתלמיד שולט בה ומיישם אותה באופן עצמאי.','להמשיך ליישם, לשמר ולהעמיק.'],[3,'המיומנות מבוססת ברובה, והתלמיד מיישם אותה היטב, עם מקום להמשך העמקה.','להמשיך להתקדם לקראת שליטה עצמאית ומלאה.'],[2,'התלמיד רוכש את המיומנות ומתקדם בה, אך זקוק להמשך תרגול והכוונה.','להמשיך להתנסות, לתרגל ולהתקדם.'],[1,'המיומנות עדיין אינה מבוססת דיה, והתלמיד זקוק לחיזוק ולליווי כדי להמשיך ברכישתה.','להתמיד בתהליך הרכישה ולהיעזר בהכוונה ובליווי.']];
 const GKNOW=['הכול נשמר לבד. ליד כפתורי הכיתה כתוב "נשמר ✓". כשכתוב "לא נשמר · מנסה שוב" אין קליטה, והכלי ממשיך לנסות.',
  'טעות מתקנים ב"ביטול פעולה" שבראש המסך. הביטול נוגע רק לשינוי האחרון שלך.',
  'כמה מורים יכולים לעבוד על אותה כיתה באותו זמן. כדי לראות מה שמורה אחר הזין בינתיים, עוברים מסך או בוחרים שוב את הכיתה.',
@@ -1024,6 +1035,7 @@ function vGuide(){const r=gRole(),cur=D.stage||1,list=r==='all'?GROLES.map(x=>x[
    '<div class="demo" style="margin:12px 0 0;border-right-color:var(--brand);background:#eaf3fc"><b>עכשיו שלב '+cur+' מתוך '+STAGES.length+': '+STAGES[cur-1][0]+'.</b> '+STAGES[cur-1][3]+'</div></div>'+
    list.map(sec).join('')+
    '<div class="card gsec"><h2>איך כותבים את המילה האישית</h2><ul class="gul">'+GWRITE.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'+
+   '<div class="card gsec"><h2>מדרג ההערכה</h2><div class="muted" style="margin-bottom:10px">התעודה מילולית, בלי ציונים, בסולם של ארבע רמות.</div><div class="tw"><table class="grid"><tr><th class="rh">הרמה</th><th>מה היא אומרת</th><th>ציפייה אפשרית מהתלמיד</th></tr>'+GLEVELS.map(([v,x,e])=>'<tr><td class="rh"><span class="lvtag" data-v="'+v+'">'+LEVELS[v]+'</span></td><td style="text-align:right">'+x+'</td><td style="text-align:right">'+e+'</td></tr>').join('')+'</table></div></div>'+
    '<div class="card gsec"><h2>טוב לדעת</h2><ul class="gul">'+GKNOW.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="chips noprint" style="margin-top:12px"><button type="button" class="btng sm" data-act="tour">סיור עם רוחי</button>'+(REAL?'<button type="button" class="btng sm" data-href="/teudot/?demo=1">גרסת הדגמה</button>':'')+'</div></div>';
 }
 const guideCard=()=>'<div class="card noprint" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-right:6px solid var(--green,#4f9a2a)"><div style="flex:1;min-width:220px"><b style="font-size:18px">דף הנחיות לצוות</b><div class="muted">מה עושים בכלי התעודות, צעד אחרי צעד, לפי התפקיד שלך.</div></div><button type="button" class="btnp sm" data-go="guide">פתיחת דף ההנחיות</button></div>';
