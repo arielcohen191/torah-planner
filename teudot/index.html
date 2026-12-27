@@ -119,6 +119,7 @@ body.filling,body.filling *{cursor:crosshair!important;user-select:none}
 #tourBox .chips{margin-top:10px}.tour-on #tourBlock,.tour-on #tourHL{display:block}.tour-on #tourBox{display:flex}
 @media (max-width:760px){#tourBox{bottom:86px;padding:12px 14px}#tourBox img{width:44px;height:44px}#tourBox .tx{font-size:15.5px}}
 @media print{#tourBlock,#tourHL,#tourBox{display:none!important}}
+.nabox{margin-top:8px;font-size:14.5px;line-height:1.5}.nabox.req,.nabox.ok,.nabox.no{border:1.5px solid var(--line);border-right:6px solid var(--orange);border-radius:var(--r-md);padding:8px 12px;background:#fff}.nabox.ok{border-right-color:var(--green,#4f9a2a)}.nabox.no{border-right-color:var(--l1,#c62a20)}
 .ltrs{display:flex;flex-direction:column;gap:14px;margin-top:14px}.ltr{border:1.5px solid var(--line);border-radius:var(--r-md);padding:10px 12px;background:#fff}.ltr.miss{border-right:6px solid var(--orange)}.ltr textarea{min-height:120px;margin-top:8px;width:100%}
 .ponly{display:none}@media print{.ponly{display:block;font-size:20px;margin:0 0 10px}}
 .glist{margin:0;padding:0 22px 0 0;display:flex;flex-direction:column;gap:12px}.glist li{padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r-md);background:#fff;line-height:1.6}.glist li.now{border-color:var(--brand);background:#f3f8fe}
@@ -233,7 +234,8 @@ const LOGO='/icons/kanfei-ruach-logo.png';
 
 // ===== קבועים מהאפיון =====
 const LEVELS={4:'מבוסס ועצמאי',3:'מתקדם',2:'בתהליך רכישה',1:'נדרש חיזוק וליווי'};
-const LEVEL_DESC={4:'שולט במיומנות ומיישם אותה באופן עצמאי ועקבי.',3:'עומד בדרישות ומגלה שליטה טובה, עם מקום להמשך העמקה.',2:'רוכש את המיומנות, מתקדם בה ונדרש להמשך תרגול.',1:'עדיין מתקשה במיומנות ונדרש ליווי ממוקד כדי להתקדם.'};
+/* מקרא ההערכה, בנוסח שדייק הרב חגי (משוב 102) */
+const LEVEL_DESC={4:'המיומנות מבוססת היטב, והתלמיד שולט בה ומיישם אותה באופן עצמאי.',3:'המיומנות מבוססת ברובה, והתלמיד מיישם אותה היטב, עם מקום להמשך העמקה.',2:'התלמיד רוכש את המיומנות ומתקדם בה, אך זקוק להמשך תרגול והכוונה.',1:'המיומנות עדיין אינה מבוססת דיה, והתלמיד זקוק לחיזוק ולליווי כדי להמשיך ברכישתה.'};
 const CYCLE=[0,4,3,2,1];   // לחיצה על תא: ריק → מבוסס → מתקדם → בתהליך → נדרש חיזוק → ריק
 const MIDOT=[['m1','כבוד למורים ולמבוגרים'],['m2','כבוד לחברים'],['m4','עבודת צוות ושיתוף פעולה'],['m5','עמידה בזמנים'],['m6','כבוד לערכי בית הספר ולכלליו']];
 const HERGELIM=[['h1','ביצוע משימות'],['h2','התארגנות יעילה'],['h3','הקשבה והשתתפות'],['h4','התמדה ומיצוי זמן הלמידה'],['h5','עצמאות ואחריות ללמידה']];
@@ -321,7 +323,7 @@ const OTHER_TEACHERS=['המורה לתורה','המורה לחינוך לשונ�
 const S={phone:null,me:null,view:/[?&]guide=1/.test(location.search)?'guide':'home',as:'teacher',grade:'ו',subj:'torah',tab:'midot',orient:'stu',q:'',stu:null,bk:'pending',prev:'s1'};
 try{S.phone=localStorage.getItem('teudot_phone')||null}catch(e){}
 // נתונים בזיכרון בלבד: rate[subj][measure][student]=רמה, inote[subj][measure+student]=הערה פנימית
-const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},name:{},first:{},stage:3};
+const D={rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},name:{},first:{},na:{},stage:3};
 /* ===== תהליך העבודה: שבעת השלבים שקבע הרב חגי (משוב 98). [שם, מי אחראי, המסך של השלב, מה קורה בו] ===== */
 const STAGES=[
  ['נושאים ומיומנויות','מורים מקצועיים, רכזי המקצוע והרכזת הפדגוגית','set','לכל מקצוע ושכבה. המורים המקצועיים מעבירים לרכזי המקצוע, והרכזים מעבירים מרוכז שש־שנתי לרכזת הפדגוגית. השלב מסתיים באישור סופי של הרכזת הפדגוגית ובהצגה מרוכזת בפני המנהל.'],
@@ -363,14 +365,16 @@ function flat(){const o={},put=(sid,kd,k,v)=>{if(v==null)return;v=String(v);if(!
   for(const sid in (D.name||{}))put(sid,'name','',D.name[sid]);for(const sid in (D.first||{}))put(sid,'first','',D.first[sid]);
   for(const sid in (D.mok||{}))if(D.mok[sid])put(sid,'mok','','1');
   for(const sid in (D.ck||{}))if(D.ck[sid])put(sid,'ck','',JSON.stringify(D.ck[sid]));
+  for(const k in (D.na||{}))if(D.na[k]){const q=k.split('|');put(q[0],'na',q[1],JSON.stringify(D.na[k]))}
   return o}
-function fillD(rows){Object.assign(D,{rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},name:{},first:{}});
+function fillD(rows){Object.assign(D,{rate:{},inote:{},goal:{},step:{},word:{},ach:{},sum:{},sumNote:{},letter:{},tefila:{},others:{},mk:{},ck:{},mok:{},name:{},first:{},na:{}});
   rows.forEach(([sid,kd,k,v])=>{const q=k.split('|');
     if(kd==='rate')setRate(q[0],q[1],sid,+v);else if(kd==='inote')D.inote[q[0]+'|'+q[1]+'|'+sid]=v;
     else if(kd==='goal'||kd==='step'||kd==='word')D[kd][k+'|'+sid]=v;else if(kd==='ach')D.ach[k+'|'+sid]=+v;
     else if(kd==='sum')D.sum[sid+'|'+k]=+v;else if(kd==='sumnote')D.sumNote[sid+'|'+k]=v;
     else if(kd==='letter'||kd==='tefila'||kd==='name'||kd==='first')D[kd][sid]=v;else if(kd==='mok')D.mok[sid]=1;
-    else if(kd==='ck'){try{D.ck[sid]=JSON.parse(v)}catch(e){}}})}
+    else if(kd==='ck'){try{D.ck[sid]=JSON.parse(v)}catch(e){}}
+    else if(kd==='na'){try{D.na[sid+'|'+k]=JSON.parse(v)}catch(e){}}})}
 /* מה סימנו המורים המקצועיים במידות ובהרגלים, לתמונה של המחנך: נגזר מהדירוגים של כל המקצועות */
 function buildOthers(){const ms=[...MIDOT,...HERGELIM];D.others={};STUDENTS.forEach(s=>{D.others[s.id]={};ms.forEach(([m])=>{D.others[s.id][m]=Object.keys(D.rate).filter(sj=>SUBJECTS[sj]&&rateOf(sj,m,s.id)).map(sj=>({t:SUBJECTS[sj].n,v:rateOf(sj,m,s.id)}))})})}
 const saveTxt=()=>BOOT&&BOOT.me.view_only?'מצב צפייה':({ok:'נשמר ✓',dirty:'שומר…',saving:'שומר…',err:'לא נשמר · מנסה שוב'})[SYNC.st];
@@ -464,7 +468,7 @@ function fillPct(subj){const ms=SUBJECTS[subj].skills;let n=0,f=0;ms.forEach(([m
 function wordsDone(subj){return STUDENTS.filter(s=>(D.word[subj+'|'+s.id]||'').trim()).length}
 function vHome(){
   const subs=Object.keys(SUBJECTS),pend=STUDENTS.length-Object.keys(D.letter).length;
-  return topbar()+tourInvite()+guideCard()+stageCard()+'<div class="kpis">'+
+  return topbar()+tourInvite()+guideCard()+naAdminCard()+stageCard()+'<div class="kpis">'+
    kpi('k-blue',subs.length,'מקצועות בהזנה','כיתה '+DEMO_CLASS_OF(S.grade)+' · לחצו להזנה',"teach")+
    kpi(pend?'k-orange':'k-green',pend,'"מלב אל לב" חסרים','מתוך '+STUDENTS.length+' תלמידים',"mech")+
    kpi('k-red',REAL?checkRows().filter(r=>r.st==='returned').length:2,'הוחזרו לתיקון','תעודות שמנהלת הבית החזירה',canCk()?"check":"mech")+
@@ -595,11 +599,37 @@ function checkList(sid,text){
   if(/(^|[\s,.])(הוא|שלו|אותו|עליו)([\s,.]|$)/.test(t))out.push(['warn','ייתכן שכתוב בגוף שלישי. כותבים בגוף שני: הינך, שלך']);
   return out;
 }
+/* ===== "לא ניתן להערכה" (משוב 102): אפשרות חריגה, לא רמה חמישית. המורה מגיש בקשה מנומקת, ורק המנהל מאשר. התחום: מקצוע, או midot / hergelim ===== */
+const NA_TXT='לא ניתן להערכה',naOf=(sid,dom)=>(D.na||{})[sid+'|'+dom]||null,naOk=(sid,dom)=>{const x=naOf(sid,dom);return !!x&&x.st==='ok'};
+const naDom=d=>d==='midot'?'מידות והליכות':d==='hergelim'?'הרגלי למידה ותלמידאות':(SUBJECTS[d]?SUBJECTS[d].n:d);
+const naWhen=t=>{const d=new Date(t);return isNaN(d)?'':d.getDate()+'.'+(d.getMonth()+1)};
+function naBox(sid,dom){const x=naOf(sid,dom),k=sid+'|'+dom,adm=isAdmin();
+  if(!x)return '<div class="nabox"><button type="button" class="btng sm" data-na-req="'+k+'">'+NA_TXT+' · בקשה למנהל</button></div>';
+  const why=x.why?'<div class="muted" style="font-size:13.5px">הנימוק: '+esc(x.why)+(x.by?' · '+esc(x.by):'')+(x.at?' · '+naWhen(x.at):'')+'</div>':'';
+  if(x.st==='ok')return '<div class="nabox ok"><b>אושר על ידי המנהל: '+NA_TXT+'.</b> בתעודה ייכתב כך במקום הרמות ב'+esc(naDom(dom))+'.'+why+(adm?'<div class="chips" style="margin-top:6px"><button type="button" class="btng sm" data-na-set="'+k+'|">ביטול האישור</button></div>':'')+'</div>';
+  if(x.st==='no')return '<div class="nabox no"><b>הבקשה ל"'+NA_TXT+'" נדחתה על ידי המנהל.</b> יש לסמן רמה.'+why+'<div class="chips" style="margin-top:6px"><button type="button" class="btng sm" data-na-req="'+k+'">בקשה חדשה</button><button type="button" class="btng sm" data-na-set="'+k+'|">הסרה</button></div></div>';
+  return '<div class="nabox req"><b>ממתין לאישור המנהל: '+NA_TXT+'.</b> עד האישור התעודה מציגה את הרמות כרגיל.'+why+'<div class="chips" style="margin-top:6px">'+(adm?'<button type="button" class="btnp sm" data-na-set="'+k+'|ok">אישור</button><button type="button" class="btng sm" data-na-set="'+k+'|no">דחייה</button>':'')+'<button type="button" class="btng sm" data-na-set="'+k+'|">ביטול הבקשה</button></div></div>'}
+function openNa(k){const [sid,dom]=k.split('|');
+  ovc.innerHTML='<button class="x" data-act="close" aria-label="סגירה">×</button><h2>'+NA_TXT+' · בקשה למנהל</h2><div class="muted">'+esc(sName(sid))+' · '+esc(naDom(dom))+'. זו אפשרות חריגה, ולא רמה נוספת בסולם: משתמשים בה רק כשאין בסיס מספק להערכת התלמיד בתחום הזה. הבקשה עוברת למנהל בית הספר, ורק אחרי אישורו ייכתב בתעודה "'+NA_TXT+'".</div>'+
+   '<label style="margin-top:12px">הנימוק (חובה)<textarea id="naWhy" maxlength="600" placeholder="למשל: הצטרף לכיתה לפני שבועיים, ואין עדיין בסיס להערכה"></textarea></label>'+
+   '<div class="chips" style="margin-top:12px"><button class="btnp" data-act="na-send" data-k="'+k+'">שליחת הבקשה</button><button class="btng" data-act="close">ביטול</button></div>';
+  ov.classList.add('on');const t=document.getElementById('naWhy');if(t)t.focus()}
+function naSet(k,st){const [sid,dom]=k.split('|'),x=naOf(sid,dom)||{};
+  act((st==='ok'?'אישור':st==='no'?'דחייה':'ביטול')+' · '+NA_TXT+' · '+sName(sid),()=>{if(!st)delete D.na[k];else D.na[k]=Object.assign({},x,{st:st,dby:(BOOT&&BOOT.me&&BOOT.me.name)||'',dat:new Date().toISOString()})});
+  if(REAL&&BOOT&&BOOT.na_req&&CLS){const n=Object.keys(D.na).filter(z=>D.na[z].st==='req').length;if(n)BOOT.na_req[CLS.key]=n;else delete BOOT.na_req[CLS.key]}
+  render();toast(st==='ok'?'אושר. בתעודה ייכתב "'+NA_TXT+'"':st==='no'?'הבקשה נדחתה':'הוסר')}
+/* למנהל: הבקשות שממתינות בכיתה הזו, ובאילו כיתות אחרות יש בקשות */
+function naAdminCard(){if(!isAdmin())return '';
+  const mine=Object.keys(D.na||{}).filter(k=>D.na[k].st==='req'),oth=REAL&&BOOT&&BOOT.na_req?Object.entries(BOOT.na_req).filter(([c,n])=>n&&(!CLS||c!==CLS.key)):[];
+  if(!mine.length&&!oth.length)return '';
+  return '<div class="card" style="border-right:6px solid var(--orange)"><h2>בקשות "'+NA_TXT+'" שממתינות לאישורך</h2>'+
+   (mine.length?'<div class="list" style="margin-top:8px">'+mine.map(k=>{const [sid,dom]=k.split('|'),x=D.na[k];return '<div class="card item"><div class="t"><h3>'+esc(sName(sid))+' · '+esc(naDom(dom))+'</h3><span class="muted">'+esc(x.by||'')+(x.at?' · '+naWhen(x.at):'')+'</span></div><div>'+esc(x.why||'')+'</div><div class="chips" style="margin-top:8px"><button type="button" class="btnp sm" data-na-set="'+k+'|ok">אישור</button><button type="button" class="btng sm" data-na-set="'+k+'|no">דחייה</button></div></div>'}).join('')+'</div>':'<div class="muted">בכיתה הזו אין בקשות ממתינות.</div>')+
+   (oth.length?'<div class="chips" style="margin-top:10px"><span class="muted">בקשות בכיתות אחרות:</span>'+oth.map(([c,n])=>'<button type="button" class="chip btn" data-cls="'+c+'">'+esc(c)+' · '+n+'</button>').join('')+'</div>':'')+'</div>'}
 function notesHtml(){
   const subj=SUBJECTS[S.subj],st=stuList();
   if(!st.length)return '<div class="empty">אין תלמידים שמתאימים לחיפוש.</div>';
   return '<div class="list">'+st.map(s=>{const k=S.subj+'|'+s.id,g=D.goal[k]||'',p=D.step[k]||'';
-    const sk=(subj.skills.length?'':'<div class="muted">אין במקצוע הזה מיומנויות עם סולם.</div>')+subj.skills.map(([m,n])=>'<div>'+esc(n)+': <span class="lvtag" data-v="'+rateOf(S.subj,m,s.id)+'">'+(LEVELS[rateOf(S.subj,m,s.id)]||'לא הוזן')+'</span></div>').join('');
+    const sk=(subj.skills.length?'':'<div class="muted">אין במקצוע הזה מיומנויות עם סולם.</div>')+subj.skills.map(([m,n])=>'<div>'+esc(n)+': <span class="lvtag" data-v="'+rateOf(S.subj,m,s.id)+'">'+(LEVELS[rateOf(S.subj,m,s.id)]||'לא הוזן')+'</span></div>').join('')+(subj.skills.length||subj.rated?naBox(s.id,S.subj):'');
     const weak=[...MIDOT,...HERGELIM].filter(([m])=>{const v=rateOf(S.subj,m,s.id);return v&&v<=2}).map(([,n])=>n);
     const ins=Object.keys(D.inote).filter(x=>x.startsWith(S.subj+'|')&&x.endsWith('|'+s.id)).map(x=>D.inote[x]);
     return '<div class="card item"><div class="t"><h3>'+esc(s.name)+'</h3><button class="btng sm" data-card="'+s.id+'">כרטיס תלמיד</button></div>'+
@@ -693,7 +723,7 @@ function vMechStu(){
     '<td><input data-sumnote="'+m+'" value="'+esc(D.sumNote[s.id+'|'+m]||'')+'" placeholder="משפט קצר בגוף שני: הינך…"><button type="button" class="btng sm" style="margin-top:4px" data-sug="sumnote" data-ssid="'+s.id+'" data-sm="'+m+'">הצעה</button>'+(aiOn()?' <button type="button" class="btng sm" style="margin-top:4px" data-ai="sum|'+s.id+'|'+m+'" title="'+AI_TIP+'">בדיקה חכמה</button>':'')+'<div id="ai-s-'+m+'"></div>'+'<div class="mmwarn" id="mm-'+m+'">'+mmHtml(cur,D.sumNote[s.id+'|'+m])+'</div></td></tr>'}).join('')+'</table></div>';
   return topbar('<button class="btng sm" data-act="back">→ חזרה לרשימה</button>')+
    '<div class="card"><h2>'+esc(s.name)+'</h2><div class="muted">ההערכה המסכמת מגיעה מראש לפי מפת הכיתה (המדד החלש מבין השדות של אותו מדד). סימוני המורים המקצועיים מוצגים לידה, וההחלטה שלך.</div>'+
-   rows('מידות והליכות',MIDOT)+rows('הרגלי למידה ותלמידאות',HERGELIM)+'</div>'+
+   rows('מידות והליכות',MIDOT)+naBox(s.id,'midot')+rows('הרגלי למידה ותלמידאות',HERGELIM)+naBox(s.id,'hergelim')+'</div>'+
    '<div class="card"><h2>מלב אל לב...</h2><div class="muted">המכתב האישי שפותח את התעודה. מבוסס על ההיכרות שלך עם התלמיד ועל התמונה מכל המורים.</div><textarea data-letter="'+s.id+'" style="min-height:200px;margin-top:10px">'+esc(D.letter[s.id]||'')+'</textarea><div class="chips" style="margin-top:8px"><button type="button" class="btng sm" data-sug="letter" data-ssid="'+s.id+'">הצעות ניסוח</button></div></div>'+
    '<div class="card"><h2>תפילה באהבה</h2><div class="muted">הערכה לתפילה, נפרדת מהמידות ומהרגלי הלמידה. מילה מהמחנך בלבד.</div><textarea data-tefila="'+s.id+'" placeholder="בגוף שני: הינך מתפלל…" style="min-height:110px;margin-top:10px">'+esc(D.tefila[s.id]||'')+'</textarea>'+
    '<div class="chips" style="margin-top:10px"><button class="btng sm" data-prev="'+s.id+'">תצוגת התעודה ←</button></div></div>'+
@@ -711,7 +741,7 @@ function checkRows(){
   return CHECK_ROWS.map(r=>{const st=STUDENTS.find(x=>x.name===r.stu);return Object.assign({},r,{sid:st&&st.id},st&&(D.ck||{})[st.id]||{})})}
 function vCheck(){
   const rows=checkRows(),list=rows.filter(r=>r.st===S.bk);
-  return topbar(REAL?'':'<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+
+  return topbar(REAL?'':'<span class="chip">בית ה׳–ו׳ (דוגמה)</span>')+naAdminCard()+
    '<div class="kpis">'+Object.entries(CK).map(([k,[t,c]])=>'<button type="button" class="kpi '+c+'" data-bk="'+k+'" aria-pressed="'+(S.bk===k)+'"><div><b>'+t+'</b><span class="go">הצג ←</span></div><span class="n">'+rows.filter(r=>r.st===k).length+'</span></button>').join('')+'</div>'+
    '<div class="card muted" style="font-size:14.5px">תעודה מגיעה לכאן אחרי שהמחנך אישר אותה. תיקון קטן (שגיאת כתיב, ניסוח, פיסוק) המאשר מתקן בעצמו ומאשר. מחזירים למורה רק כשצריך לכתוב חלק מחדש, והמחנך רואה את ההחזרה ברשימת התלמידים שלו.</div>'+
    '<div class="list">'+(list.length?list.map(r=>'<div class="card item '+CK[r.st][2]+'"><div class="t"><h3>'+esc(r.stu)+' · '+esc(r.cls)+'</h3><span class="muted">'+(r.part?'הוחזר: '+esc(r.part)+(r.note?' ('+esc(r.note)+')':'')+' · ':'')+esc(r.by)+'</span></div>'+
@@ -786,15 +816,16 @@ function vPrev(){
 function vPrevHtml(){
   const s=STUDENTS.find(x=>x.id===S.prev)||STUDENTS[0],ph=t=>'<span class="ph">'+t+'</span>',T=TEACHER_OF(S.grade),MW=T.t==='המורה'?'המחנכת':'המחנך',midStars=S.grade==='א';
   const lvl=(v,st)=>v?(st?'<span class="stars" title="'+LEVELS[v]+'">'+STARS(v)+'</span>':LEVELS[v]):ph('טרם הוזן');
-  const tbl=ms=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>מילה מהמחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+lvl(sumOf(s.id,m),midStars)+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
+  const naL=(dom,h)=>naOk(s.id,dom)?NA_TXT:h;
+  const tbl=(ms,dom)=>'<table><tr><th style="width:30%">מדד</th><th style="width:22%">הערכה מסכמת</th><th>מילה מהמחנך</th></tr>'+ms.map(([m,n])=>'<tr><td>'+esc(n)+'</td><td>'+naL(dom,lvl(sumOf(s.id,m),midStars))+'</td><td>'+(esc(D.sumNote[s.id+'|'+m]||'')||ph('—'))+'</td></tr>').join('')+'</table>';
   const w=(k,v)=>esc(D.word[k+'|'+s.id]||'')||ph('טרם נכתב');
   /* מקצוע עם שתי שורות: נושאים שנלמדו, ומילה מהמלמד/מהמורה (ובמקצועות עם הערכה מסכמת גם הרמה) */
   const twoRows=(k,v)=>{const cells=v.kind==='word'||!needT(k)?[]:[['נושאים ומיומנויות שנלמדו',esc(v.topics)||ph('ימולא על ידי רכז המקצוע')]];
-    if(v.rated)cells.push(['הערכה מסכמת',lvl(+D.ach[k+'|'+s.id]||0,v.stars)]);cells.push([v.wordLabel,w(k,v)]);
+    if(v.rated)cells.push(['הערכה מסכמת',naL(k,lvl(+D.ach[k+'|'+s.id]||0,v.stars))]);cells.push([v.wordLabel,w(k,v)]);
     return cells.map(([l,c],i)=>'<tr>'+(i?'':'<td rowspan="'+cells.length+'" style="width:22%"><b>'+v.n+'</b><div class="muted" style="font-size:12.5px">'+v.teacher+'</div></td>')+'<td><b>'+l+':</b> '+c+'</td></tr>').join('')};
   const skillsBlock=(k)=>{const v=SUBJECTS[k];if(!v)return '';
     return quote(k)+'<table><tr><th style="width:30%">'+v.n+'<div class="muted" style="font-size:12.5px;font-weight:400">'+v.teacher+'</div></th><th style="width:22%">הערכה</th><th>מילה מהמורה</th></tr>'+
-     v.skills.map(([m,n],i)=>'<tr><td>'+esc(n)+'</td><td>'+lvl(rateOf(k,m,s.id),v.stars)+'</td>'+(i===0?'<td rowspan="'+v.skills.length+'">'+w(k,v)+'</td>':'')+'</tr>').join('')+'</table>'+
+     v.skills.map(([m,n],i)=>'<tr><td>'+esc(n)+'</td><td>'+naL(k,lvl(rateOf(k,m,s.id),v.stars))+'</td>'+(i===0?'<td rowspan="'+v.skills.length+'">'+w(k,v)+'</td>':'')+'</tr>').join('')+'</table>'+
      '<div class="goal"><b>היעד הבא שלי:</b> '+(esc(D.goal[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div><div class="goal"><b>הצעד הראשון שלי בדרך אל היעד:</b> '+(esc(D.step[k+'|'+s.id]||'')||ph('טרם נבחר'))+'</div>'};
   const kod=KODESH_ORDER.filter(k=>SUBJECTS[k]),oth=OTHER_ORDER.filter(k=>SUBJECTS[k]),anyStars=midStars||Object.values(SUBJECTS).some(v=>v.stars);
   return topbar('<label class="noprint" style="min-width:200px">תלמיד<select id="prevStu">'+STUDENTS.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><span class="chips noprint" role="group" aria-label="סוג תצוגה"><button type="button" class="chip btn" data-pmode="glufa" aria-pressed="false">הגלופה</button><button type="button" class="chip btn" data-pmode="html" aria-pressed="true">תצוגה פשוטה</button></span><button class="btnp sm" data-act="docx">הפקה בגלופה (וורד) לכל הכיתה</button><button class="btng sm" data-act="print">הדפסת התצוגה</button>')+
@@ -803,7 +834,7 @@ function vPrevHtml(){
    '<div class="meta"><span><b>שם התלמיד:</b> '+esc(s.name)+'</span><span><b>כיתה:</b> '+DEMO_CLASS_OF(S.grade)+'</span><span><b>שם '+MW+':</b> '+T.t+' '+esc(T.n)+'</span></div>'+
    '<h3>מלב אל לב...</h3><div class="letter">'+(esc(D.letter[s.id]||'')||ph('טרם נכתב'))+'<div style="margin-top:8px;font-weight:600">'+T.t+' '+esc(T.n)+'</div></div>'+
    quote('tefila')+'<table><tr><td style="width:30%"><b>תפילה באהבה</b></td><td>'+(esc(D.tefila[s.id]||'')||ph('טרם נכתב'))+'</td></tr></table>'+
-   quote('midot')+'<h3>מידות והליכות</h3>'+tbl(MIDOT)+'<h3>הרגלי למידה ותלמידאות</h3>'+tbl(HERGELIM)+
+   quote('midot')+'<h3>מידות והליכות</h3>'+tbl(MIDOT,'midot')+'<h3>הרגלי למידה ותלמידאות</h3>'+tbl(HERGELIM,'hergelim')+
    '<div class="pb"></div>'+(kod.length?quote('kodesh')+'<h3>לימודי קודש</h3><table>'+kod.map(k=>twoRows(k,SUBJECTS[k])).join('')+'</table>':'')+
    skillsBlock('ivrit')+'<div class="pb"></div>'+skillsBlock('math')+
    (oth.length?'<h3>תחומי דעת נוספים</h3><table>'+oth.map(k=>twoRows(k,SUBJECTS[k])).join('')+'</table>':'')+
@@ -897,13 +928,14 @@ function gSet(f,v){const o=gMap();o[f]=v;try{localStorage.setItem(gMapKey(),JSON
 function gSrcOf(fd,list){const o=gMap();return fd.f in o?o[fd.f]:gDefault(fd,list)}
 function gValue(src,sid,star){const T=TEACHER_OF(S.grade);if(!src)return '';const [a,b,c]=src.split(':');
   const lvTxt=v=>v?LEVELS[v]:'';
+  if(star&&(a==='l'||a==='a')&&naOk(sid,b))return star===1?NA_TXT:'';
   if(star){let v=0;if(a==='l'){const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];v=sk?rateOf(b,sk[0],sid):0}else if(a==='a')v=+D.ach[b+'|'+sid]||0;return star<=v?'★':star<=4?'☆':''}
   switch(a){case 'name':return sName(sid);case 'class':return DEMO_CLASS_OF(S.grade);case 'title':return T.t;case 'tname':return T.n;case 'studentWord':return 'תלמיד';
    case 'letter':return D.letter[sid]||'';case 'tefila':return D.tefila[sid]||'';
-   case 'm':{const lv=lvTxt(sumOf(sid,b)),nt=D.sumNote[sid+'|'+b]||'';return lv+(nt?' · '+nt:'')}
+   case 'm':{const lv=naOk(sid,MIDOT.some(x=>x[0]===b)?'midot':'hergelim')?NA_TXT:lvTxt(sumOf(sid,b)),nt=D.sumNote[sid+'|'+b]||'';return lv+(nt?' · '+nt:'')}
    case 'n':return SUBJECTS[b]?SUBJECTS[b].n:'';case 'teacher':return SUBJECTS[b]?SUBJECTS[b].teacher:'';case 'w':return D.word[b+'|'+sid]||'';case 't':return SUBJECTS[b]&&needT(b)?SUBJECTS[b].topics:'';
-   case 'a':return lvTxt(+D.ach[b+'|'+sid]||0);case 'g':return D.goal[b+'|'+sid]||'';case 'st':return D.step[b+'|'+sid]||'';
-   case 'l':{const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];return sk?lvTxt(rateOf(b,sk[0],sid)):''}}
+   case 'a':return naOk(sid,b)?NA_TXT:lvTxt(+D.ach[b+'|'+sid]||0);case 'g':return D.goal[b+'|'+sid]||'';case 'st':return D.step[b+'|'+sid]||'';
+   case 'l':{const sk=SUBJECTS[b]&&SUBJECTS[b].skills[+c];return sk?(naOk(sid,b)?NA_TXT:lvTxt(rateOf(b,sk[0],sid))):''}}
   return ''}
 function vGlufa(){
   const list=(GF&&GF[S.grade])||[];if(!GF){loadGF().then(render);return topbar()+'<div class="loading">טוען את הגלופה…</div>'}
@@ -1018,9 +1050,10 @@ const GWRITE=['כותבים אל התלמיד, בגוף שני ובלשון "ה�
  'המלל צריך להתאים להערכה שסומנה. כשהם לא מתאימים מופיעה התרעה כתומה מתחת לשדה, והכפתור "בדיקה חכמה" בודק את זה לעומק.',
  'מתחת לכל שדה מופיעות בדיקות אוטומטיות: אורך, משפט שחוזר אצל תלמיד אחר, שם של תלמיד אחר, נקודה בסוף, וחלק בסוגריים מרובעים שנשאר להשלמה.',
  'לא כותבים בהערה פרטים מזהים על אנשים אחרים, למשל שם של אח.',
+ 'כשאין בסיס מספק להערכת תלמיד בתחום מסוים, לא מסמנים רמה סתם: לוחצים "לא ניתן להערכה · בקשה למנהל" ליד התלמיד וכותבים נימוק. זו אפשרות חריגה ולא רמה חמישית, ורק אחרי אישור המנהל היא נכתבת בתעודה.',
  'התעודה היא כלי פדגוגי ולא רק דיווח: היא עוזרת לתלמיד להבין את מצבו, את כיוון ההתקדמות שלו ומה נדרש ממנו בהמשך. ההערכה מכבדת, מבוססת ומקדמת, בלי לתייג את הילד.'];
 /* מדרג ההערכה כפי שדייק הרב חגי (משוב 102): [רמה, הסבר, ציפייה אפשרית מהתלמיד] */
-const GLEVELS=[[4,'המיומנות מבוססת היטב, והתלמיד שולט בה ומיישם אותה באופן עצמאי.','להמשיך ליישם, לשמר ולהעמיק.'],[3,'המיומנות מבוססת ברובה, והתלמיד מיישם אותה היטב, עם מקום להמשך העמקה.','להמשיך להתקדם לקראת שליטה עצמאית ומלאה.'],[2,'התלמיד רוכש את המיומנות ומתקדם בה, אך זקוק להמשך תרגול והכוונה.','להמשיך להתנסות, לתרגל ולהתקדם.'],[1,'המיומנות עדיין אינה מבוססת דיה, והתלמיד זקוק לחיזוק ולליווי כדי להמשיך ברכישתה.','להתמיד בתהליך הרכישה ולהיעזר בהכוונה ובליווי.']];
+const GLEVELS=[[4,LEVEL_DESC[4],'להמשיך ליישם, לשמר ולהעמיק.'],[3,LEVEL_DESC[3],'להמשיך להתקדם לקראת שליטה עצמאית ומלאה.'],[2,LEVEL_DESC[2],'להמשיך להתנסות, לתרגל ולהתקדם.'],[1,LEVEL_DESC[1],'להתמיד בתהליך הרכישה ולהיעזר בהכוונה ובליווי.']];
 const GKNOW=['הכול נשמר לבד. ליד כפתורי הכיתה כתוב "נשמר ✓". כשכתוב "לא נשמר · מנסה שוב" אין קליטה, והכלי ממשיך לנסות.',
  'טעות מתקנים ב"ביטול פעולה" שבראש המסך. הביטול נוגע רק לשינוי האחרון שלך.',
  'כמה מורים יכולים לעבוד על אותה כיתה באותו זמן. כדי לראות מה שמורה אחר הזין בינתיים, עוברים מסך או בוחרים שוב את הכיתה.',
@@ -1078,6 +1111,8 @@ function closeOv(){ov.classList.remove('on')}
 document.addEventListener('click',e=>{
   const h=e.target.closest('[data-href]');if(h){location.href=h.dataset.href;return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.naReq)return openNa(b.dataset.naReq);
+  if(b.dataset.naSet!=null){const q=b.dataset.naSet.split('|');return naSet(q[0]+'|'+q[1],q[2]||'')}
   if(b.dataset.grole){S.grole=b.dataset.grole;return render()}
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.subjGo){S.subj=b.dataset.subjGo;if(S.tab==='skills'&&SUBJECTS[S.subj].kind!=='skills')S.tab='notes';return go('teach')}
@@ -1119,6 +1154,8 @@ document.addEventListener('click',e=>{
   if(a==='close')return closeOv();
   if(a==='back'){S.stu=null;return render()}
   if(a==='print')return window.print();
+  if(a==='na-send'){const k=b.dataset.k,why=((document.getElementById('naWhy')||{}).value||'').trim();if(why.length<5)return toast('צריך לכתוב נימוק');
+    act('בקשה · '+NA_TXT+' · '+sName(k.split('|')[0]),()=>{D.na[k]={st:'req',why:why,by:(BOOT&&BOOT.me&&BOOT.me.name)||'',at:new Date().toISOString()}});closeOv();render();return toast('הבקשה נשלחה למנהל')}
   if(a==='glink'){const u=location.origin+'/teudot/?guide=1';return (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('הקישור הועתק'),()=>toast(u))}
   if(a==='docx')return makeDocx();
   if(a==='return')return openReturn(b.dataset.sid);
