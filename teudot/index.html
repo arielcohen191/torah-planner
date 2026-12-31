@@ -312,7 +312,10 @@ const viewOk=v=>!REAL||(CLS?true:v==='set'||v==='guide')&&(v==='home'||v==='teac
 function firstOf(n){const w=String(n||'').trim().split(/\s+/);if(w.length<2)return w[0]||'';const k=/^(בן|בר|אבו|אבן|דה|די|ון|בית|אל)$/.test(w[0])&&w.length>2?2:1;return w.slice(k).join(' ')}
 /* השם שמוצג ושם הפנייה: מה שהמחנך ערך, ואם לא ערך, השם הרשמי ממפת הכיתה והניחוש לשם הפרטי */
 const guessFirst=x=>REAL?firstOf(x.off):x.off.split(' ')[0];
-function applyNames(){STUDENTS.forEach(x=>{if(!x.off)x.off=x.name;x.name=((D.name||{})[x.id]||'').trim()||x.off;x.first=((D.first||{})[x.id]||'').trim()||guessFirst(x)})}
+function applyNames(){STUDENTS.forEach(x=>{if(!x.off)x.off=x.name;x.name=((D.name||{})[x.id]||'').trim()||x.off;x.first=((D.first||{})[x.id]||'').trim()||guessFirst(x)});
+  /* משוב 112: הרשימה ממוינת לפי שם המשפחה. כשהשם כתוב "פרטי משפחה", שם המשפחה הוא מה שנשאר אחרי השם הפרטי */
+  const fam=x=>{const n=x.name.trim(),f=(x.first||'').trim();return f&&n.startsWith(f+' ')?n.slice(f.length+1)+' '+f:n};
+  STUDENTS.sort((a,b)=>fam(a).localeCompare(fam(b),'he'))}
 const flipName=x=>{const f=guessFirst(x),w=x.off.trim().split(/\s+/);return (f+' '+w.slice(0,w.length-f.split(' ').length).join(' ')).trim()};
 const fName=sid=>{const x=STUDENTS.find(q=>q.id===sid);return x?(x.first||x.name.split(' ')[0]):''};
 let SUBJECTS=buildSubjects('ו');
@@ -455,12 +458,16 @@ function classChips(){if(!BOOT.classes.length)return '';const gs=[...GRADES].fil
    '<span class="muted">כיתה</span>'+cs.map(c=>'<button type="button" class="chip btn" style="min-height:40px;padding:0 12px" data-cls="'+c.key+'" aria-pressed="'+(CLS&&CLS.key===c.key)+'">'+c.name.replace("' ",'׳')+'</button>').join('')+'</span><span class="chip noprint" id="savest" aria-live="polite">'+saveTxt()+'</span>'}
 const DEMO_NOTE_TXT='<div class="demo noprint"><b>גרסת הדגמה.</b> הנתונים כאן בדויים ושום דבר לא נשמר. אפשר להתנסות בחופשיות. <a href="/teudot/">מעבר לכיתות שלי, עם הנתונים האמיתיים</a></div>';
 const demoNote=()=>!REAL?DEMO_NOTE_TXT:(BOOT.me.view_only?'<div class="demo noprint"><b>מצב צפייה ("בנעליים של").</b> רואים את מה שאיש הצוות רואה, ושינויים לא נשמרים.</div>':'');
+/* מקום הגלילה של הטבלאות הקפואות (.tw.frz), כדי להחזיר אותו אחרי בנייה מחדש של אותו מסך (משוב 113) */
+const FRZ={k:''};
 function render(){
   if(!S.phone)return renderLogin();
   if(!S.me||(!DEMO&&!REAL)){root.innerHTML='<div class="loading">טוען…</div>';return}
   const v={home:vHome,guide:vGuide,teach:vTeach,mech:vMech,check:vCheck,prev:vPrev,glufa:vGlufa,set:vSet}[S.view]||vHome;
   applyNames();if(REAL)buildOthers();
+  const fk=[S.view,S.subj,S.tab,S.mtab,S.stu,S.lay,CLS&&CLS.key].join('|'),fz=FRZ.k===fk?[...root.querySelectorAll('.tw.frz')].map(e=>[e.scrollTop,e.scrollLeft]):[];
   root.innerHTML=shell(demoNote()+v());
+  FRZ.k=fk;if(fz.length)root.querySelectorAll('.tw.frz').forEach((e,i)=>{if(fz[i]){e.scrollTop=fz[i][0];e.scrollLeft=fz[i][1]}});
   if(window.KRUndo)KRUndo.sync();
   if(TOUR)tourPlace();
   if(S.view==='prev'&&S.prevMode!=='html')renderGlufa();
